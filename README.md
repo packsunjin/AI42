@@ -3,6 +3,16 @@
 생기부 프로젝트 팀을 위한 협업 공간. 구글 드라이브처럼 자료를 모으고, 팀 채팅으로 소통하고,
 누가 무엇을 했는지 기록을 남긴다. 최종 목표는 **팀원 각자의 AI가 같은 작업공간에서 함께 작업**하는 것.
 
+## 바로 써보기 (설치 없이)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/packsunjin/AI42)
+
+버튼 → GitHub로 로그인 → **Deploy** 를 누르면 몇 분 뒤 `https://ai42-workspace-xxxx.onrender.com` 같은 주소가 생긴다.
+그 주소를 컴퓨터·휴대폰 브라우저에서 열면 되고, 팀원에게 보내면 같이 쓸 수 있다.
+
+무료 플랜이라서 15분 동안 아무도 안 쓰면 잠들고(다음 접속 때 30초쯤 걸림), **잠들거나 다시 배포하면 데이터가 지워진다.**
+테스트용으로만 쓰고, 실제로 쓸 때는 Render의 유료 플랜에 디스크(Disk)를 붙여 `data/` 폴더를 유지해야 한다.
+
 ## 지금 되는 것
 
 ### 1단계
