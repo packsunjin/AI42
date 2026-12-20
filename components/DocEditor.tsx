@@ -7,6 +7,9 @@ import { diff, shiftPos } from "@/lib/textDiff";
 import Comments from "./Comments";
 import Suggestions from "./Suggestions";
 import AiPanel from "./AiPanel";
+import Presence from "./Presence";
+import { listen, streamUrl } from "@/lib/stream";
+import { countText } from "@/lib/neis";
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -19,16 +22,20 @@ export default function DocEditor({
   teamId,
   title,
   initialState,
+  meId,
   readOnly = false,
 }: {
   docId: number;
   teamId: number;
   title: string;
   initialState: string;
+  meId: number;
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
+  const [count, setCount] = useState({ chars: 0, noSpace: 0, bytes: 0 });
+  const [limit, setLimit] = useState(1500);
   const [quote, setQuote] = useState("");
   const [commentsVersion, setCommentsVersion] = useState(0);
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
@@ -39,6 +46,8 @@ export default function DocEditor({
     const text = doc.getText("body");
     Y.applyUpdate(doc, fromB64(initialState), "remote");
     el.value = text.toString();
+    const recount = () => setCount(countText(el.value));
+    recount();
 
     // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
     let pending: Uint8Array[] = [];
@@ -95,6 +104,7 @@ export default function DocEditor({
       const start = shiftPos(el.selectionStart, e.delta);
       const end = shiftPos(el.selectionEnd, e.delta);
       el.value = text.toString();
+      recount();
       if (document.activeElement === el) el.setSelectionRange(start, end);
     });
 
@@ -107,6 +117,7 @@ export default function DocEditor({
 
     // 조합 중인 글자(ㅎ→하→한)는 조합이 끝났을 때 한 번만 반영한다 (기여도 글자 수가 부풀지 않게)
     const onInput = () => {
+      recount();
       if (!composing) syncLocal();
     };
     const onStart = () => (composing = true);
@@ -122,25 +133,29 @@ export default function DocEditor({
     el.addEventListener("compositionend", onEnd);
 
     // --- 실시간 수신 ---
-    const es = new EventSource(`/api/teams/${teamId}/stream`);
     let first = true;
-    es.onmessage = async (m) => {
-      const ev = JSON.parse(m.data);
-      if (ev.type === "ready") {
-        if (!first) {
-          // 다시 연결됨: 끊긴 동안의 편집을 받아 합치고, 못 보낸 편집은 다시 보낸다
-          const res = await fetch(`/api/docs/${docId}`);
-          if (res.ok) applyRemote(fromB64((await res.json()).state));
+    const stopListening = listen(
+      streamUrl(teamId, docId),
+      async (ev) => {
+        if (ev.type === "ready") {
+          if (!first) {
+            // 다시 연결됨: 끊긴 동안의 편집을 받아 합치고, 못 보낸 편집은 다시 보낸다
+            const res = await fetch(`/api/docs/${docId}`);
+            if (res.ok) applyRemote(fromB64((await res.json()).state));
+            setCommentsVersion((v) => v + 1);
+            setSuggestionsVersion((v) => v + 1);
+            flush();
+          }
+          first = false;
+        } else if (ev.docId === docId && ev.type === "doc")
+          applyRemote(fromB64(ev.update));
+        else if (ev.docId === docId && ev.type === "comments")
           setCommentsVersion((v) => v + 1);
+        else if (ev.docId === docId && ev.type === "suggestions")
           setSuggestionsVersion((v) => v + 1);
-          flush();
-        }
-        first = false;
-      } else if (ev.docId === docId && ev.type === "doc") applyRemote(fromB64(ev.update));
-      else if (ev.docId === docId && ev.type === "comments") setCommentsVersion((v) => v + 1);
-      else if (ev.docId === docId && ev.type === "suggestions") setSuggestionsVersion((v) => v + 1);
-    };
-    es.onerror = () => setStatus((s) => (s === "저장됨" ? "연결 끊김, 다시 연결 중…" : s));
+      },
+      () => setStatus((s) => (s === "저장됨" ? "연결 끊김, 다시 연결 중…" : s)),
+    );
 
     // 페이지를 떠날 때 못 보낸 편집이 있으면 경고
     const onLeave = (e: BeforeUnloadEvent) => {
@@ -149,7 +164,7 @@ export default function DocEditor({
     window.addEventListener("beforeunload", onLeave);
 
     return () => {
-      es.close();
+      stopListening();
       clearTimeout(timer);
       flush();
       el.removeEventListener("input", onInput);
@@ -168,25 +183,69 @@ export default function DocEditor({
             <span className={status === "저장됨" ? "dot on" : "dot"} />
             {status}
           </span>
+          <Presence teamId={teamId} docId={docId} meId={meId} />
           <span className="spacer" />
-          <span className="hide-sm">글을 드래그하면 그 부분에 댓글을 달 수 있어요</span>
+          <span className="counter" title="NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
+            {count.chars.toLocaleString()}자 <span className="hide-sm">(공백 제외 {count.noSpace.toLocaleString()}자)</span> ·{" "}
+            <b className={limit && count.bytes > limit ? "over" : ""}>
+              {count.bytes.toLocaleString()}
+              {limit ? ` / ${limit.toLocaleString()}` : ""} 바이트
+            </b>
+          </span>
+          <select aria-label="생기부 바이트 한도" value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
+            {[1500, 1000, 700, 500, 0].map((b) => (
+              <option key={b} value={b}>
+                {b ? `NEIS ${b}B` : "한도 없음"}
+              </option>
+            ))}
+          </select>
         </div>
+        {limit > 0 && (
+          <div className="meter" aria-hidden>
+            <span
+              className={count.bytes > limit ? "over" : ""}
+              style={{ width: `${Math.min(100, (count.bytes / limit) * 100)}%` }}
+            />
+          </div>
+        )}
         <textarea
           ref={ta}
           aria-label="문서 내용"
           readOnly={readOnly}
           rows={20}
-          placeholder={readOnly ? "" : "여기에 쓰기 시작하세요. 팀원이 쓰는 내용도 실시간으로 보여요."}
+          placeholder={
+            readOnly
+              ? ""
+              : "여기에 쓰기 시작하세요. 팀원이 쓰는 내용도 실시간으로 보여요."
+          }
           onSelect={(e) => {
             const t = e.currentTarget;
-            setQuote(t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300));
+            setQuote(
+              t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300),
+            );
           }}
         />
       </div>
       <aside className="rail">
-        {!readOnly && <AiPanel docId={docId} title={title} getText={() => ta.current?.value ?? ""} />}
-        <Suggestions docId={docId} version={suggestionsVersion} readOnly={readOnly} />
-        <Comments docId={docId} quote={quote} clearQuote={() => setQuote("")} version={commentsVersion} readOnly={readOnly} />
+        {!readOnly && (
+          <AiPanel
+            docId={docId}
+            title={title}
+            getText={() => ta.current?.value ?? ""}
+          />
+        )}
+        <Suggestions
+          docId={docId}
+          version={suggestionsVersion}
+          readOnly={readOnly}
+        />
+        <Comments
+          docId={docId}
+          quote={quote}
+          clearQuote={() => setQuote("")}
+          version={commentsVersion}
+          readOnly={readOnly}
+        />
       </aside>
     </div>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { listTeams } from "@/lib/teams";
+import { listMembers, listTeams } from "@/lib/teams";
+import Time from "@/components/Time";
 import ActionForm from "@/components/ActionForm";
 import Avatar from "@/components/Avatar";
 import { createTeam, joinTeam } from "../actions";
@@ -39,9 +40,24 @@ export default async function TeamsPage() {
                       {t.description && <p>{t.description}</p>}
                     </div>
                     <div className="foot row">
-                      <span className="badge">👥 {t.member_count}명</span>
+                      <span className="avatars">
+                        {listMembers(t.id)
+                          .slice(0, 4)
+                          .map((m) => (
+                            <Avatar key={m.id} name={m.name} />
+                          ))}
+                      </span>
+                      <small>
+                        {t.member_count}명 · 문서 {t.doc_count}개
+                      </small>
+                      <span className="spacer" />
                       {t.owner_id === user.id && <span className="badge badge-brand">팀장</span>}
                     </div>
+                    {t.last_at && (
+                      <small>
+                        최근 활동 <Time value={t.last_at} />
+                      </small>
+                    )}
                   </Link>
                 </li>
               ))}

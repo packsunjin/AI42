@@ -29,6 +29,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         teamId={doc.team_id}
         title={doc.title}
         initialState={toB64(docState(doc.id))}
+        meId={user.id}
         readOnly={teacher}
       />
     </main>

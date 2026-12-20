@@ -14,7 +14,10 @@ type FileItem = {
 };
 
 const MAX = 20 * 1024 * 1024;
-const fmtSize = (n: number) => (n < 1024 * 1024 ? `${Math.ceil(n / 1024)}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`);
+const fmtSize = (n: number) =>
+  n < 1024 * 1024
+    ? `${Math.ceil(n / 1024)}KB`
+    : `${(n / 1024 / 1024).toFixed(1)}MB`;
 
 export default function FilePanel({
   teamId,
@@ -31,17 +34,29 @@ export default function FilePanel({
 }) {
   const router = useRouter();
   const [status, setStatus] = useState("");
+  const [over, setOver] = useState(false);
 
   async function upload(input: HTMLInputElement) {
+    await uploadFiles(Array.from(input.files ?? []));
+    input.value = "";
+  }
+
+  async function uploadFiles(list: File[]) {
+    if (list.length === 0) return;
     setStatus("올리는 중…");
-    for (const file of Array.from(input.files ?? [])) {
+    for (const file of list) {
       if (file.size > MAX) return setStatus(`⚠ ${file.name}: 20MB를 넘어요.`);
       const form = new FormData();
       form.append("file", file);
-      const res = await fetch(`/api/teams/${teamId}/files`, { method: "POST", body: form });
-      if (!res.ok) return setStatus("⚠ " + ((await res.json().catch(() => ({}))).error ?? "업로드 실패"));
+      const res = await fetch(`/api/teams/${teamId}/files`, {
+        method: "POST",
+        body: form,
+      });
+      if (!res.ok)
+        return setStatus(
+          "⚠ " + ((await res.json().catch(() => ({}))).error ?? "업로드 실패"),
+        );
     }
-    input.value = "";
     setStatus("");
     router.refresh();
   }
@@ -49,7 +64,10 @@ export default function FilePanel({
   async function remove(f: FileItem) {
     if (!confirm(`"${f.name}" 파일을 삭제할까요?`)) return;
     const res = await fetch(`/api/files/${f.id}`, { method: "DELETE" });
-    if (!res.ok) setStatus("⚠ " + ((await res.json().catch(() => ({}))).error ?? "삭제 실패"));
+    if (!res.ok)
+      setStatus(
+        "⚠ " + ((await res.json().catch(() => ({}))).error ?? "삭제 실패"),
+      );
     router.refresh();
   }
 
@@ -60,10 +78,42 @@ export default function FilePanel({
         <span className="badge">{files.length}개</span>
       </div>
       {!readOnly && (
-        <p>
-          <input type="file" multiple aria-label="파일 올리기" onChange={(e) => upload(e.currentTarget)} />
-          <small>파일을 골라 올리세요 (최대 20MB) {status}</small>
-        </p>
+        <>
+          <label
+            className={"dropzone" + (over ? " over" : "")}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              uploadFiles(Array.from(e.dataTransfer.files));
+            }}
+          >
+            <input
+              type="file"
+              multiple
+              aria-label="파일 올리기"
+              className="sr-only"
+              onChange={(e) => upload(e.currentTarget)}
+            />
+            <span className="dz-icon">⬆</span>
+            <span>
+              <b>파일을 끌어다 놓거나 눌러서 올리기</b>
+              <small>최대 20MB · 여러 개 가능</small>
+            </span>
+          </label>
+          {status && (
+            <p
+              className={status.startsWith("⚠") ? "" : "muted"}
+              role={status.startsWith("⚠") ? "alert" : undefined}
+            >
+              {status}
+            </p>
+          )}
+        </>
       )}
       {files.length === 0 ? (
         <p className="empty">올린 파일이 없어요.</p>
@@ -71,17 +121,28 @@ export default function FilePanel({
         <ul className="list">
           {files.map((f) => (
             <li key={f.id}>
-              <span className="icon icon-file">{(f.name.split(".").pop() ?? "").slice(0, 4).toUpperCase()}</span>
+              <span className="icon icon-file">
+                {(f.name.split(".").pop() ?? "").slice(0, 4).toUpperCase()}
+              </span>
               <div className="grow">
-                <a href={`/api/files/${f.id}`} download={f.name} className="title">
+                <a
+                  href={`/api/files/${f.id}`}
+                  download={f.name}
+                  className="title"
+                >
                   {f.name}
                 </a>
                 <small>
-                  {f.uploader_name} · {fmtSize(f.size)} · <Time value={f.created_at} />
+                  {f.uploader_name} · {fmtSize(f.size)} ·{" "}
+                  <Time value={f.created_at} />
                 </small>
               </div>
               {!readOnly && (f.uploader_id === meId || isOwner) && (
-                <button type="button" className="btn-sm btn-danger" onClick={() => remove(f)}>
+                <button
+                  type="button"
+                  className="btn-sm btn-danger"
+                  onClick={() => remove(f)}
+                >
                   삭제
                 </button>
               )}

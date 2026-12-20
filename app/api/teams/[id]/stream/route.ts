@@ -1,5 +1,5 @@
 import { teamContext } from "@/lib/api";
-import { subscribe } from "@/lib/events";
+import { join, subscribe } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         }
       };
       const unsubscribe = subscribe(ctx.team.id, send);
+      const doc = Number(new URL(req.url).searchParams.get("doc")) || null;
+      let leave = () => {};
       // Comment line every 25s keeps proxies from closing an idle connection.
       const ping = setInterval(() => {
         try {
@@ -32,6 +34,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       cleanup = () => {
         clearInterval(ping);
         unsubscribe();
+        leave();
+        leave = () => {};
       };
       req.signal.addEventListener("abort", () => {
         cleanup();
@@ -40,6 +44,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         } catch {}
       });
       send({ type: "ready" });
+      leave = join(ctx.team.id, { userId: ctx.user.id, name: ctx.user.name, docId: doc });
     },
     cancel() {
       cleanup();

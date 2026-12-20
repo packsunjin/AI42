@@ -13,6 +13,7 @@ import FilePanel from "@/components/FilePanel";
 import CopyButton from "@/components/CopyButton";
 import Time from "@/components/Time";
 import Avatar from "@/components/Avatar";
+import Presence from "@/components/Presence";
 
 export const dynamic = "force-dynamic";
 
@@ -64,9 +65,12 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             {team.description && <p>{team.description}</p>}
           </div>
         </div>
-        <Link href={`/teams/${team.id}/contrib`} className="btn">
-          📊 기여도 보고서 (인쇄·CSV)
-        </Link>
+        <div className="row">
+          <Presence teamId={team.id} meId={user.id} />
+          <Link href={`/teams/${team.id}/contrib`} className="btn">
+            📊 기여도 보고서 (인쇄·CSV)
+          </Link>
+        </div>
       </div>
       {teacher && <p className="banner">👩‍🏫 선생님 보기 (읽기 전용)</p>}
 
