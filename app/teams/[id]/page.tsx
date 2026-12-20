@@ -41,57 +41,43 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const isOwner = team.owner_id === user.id;
 
   return (
-    <main className="container stack">
-      <div>
-        <p className="muted small"><Link href="/teams">← 내 팀 목록</Link></p>
-        <h1>{team.name}</h1>
-        {team.description && <p className="muted" style={{ margin: 0 }}>{team.description}</p>}
-      </div>
+    <main>
+      <p><Link href="/teams">← 내 팀 목록</Link></p>
+      <h1>{team.name}</h1>
+      {team.description && <p>{team.description}</p>}
 
-      <div className="workspace">
-        <Chat teamId={team.id} meId={user.id} initial={messages} />
+      <Chat teamId={team.id} meId={user.id} initial={messages} />
+      <FilePanel teamId={team.id} meId={user.id} isOwner={isOwner} files={files} />
 
-        <aside className="side">
-          <FilePanel teamId={team.id} meId={user.id} isOwner={isOwner} files={files} />
+      <section>
+        <h2>멤버 {members.length}명</h2>
+        <p>
+          초대 코드: <code>{team.invite_code}</code> <CopyButton text={team.invite_code} />
+        </p>
+        <ul>
+          {members.map((m) => (
+            <li key={m.id}>
+              {m.name}
+              {m.role === "owner" && " (팀장)"} — 메시지 {msgCounts.get(m.id) ?? 0}개
+            </li>
+          ))}
+        </ul>
+      </section>
 
-          <section className="card stack">
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <h2 style={{ margin: 0 }}>멤버 {members.length}명</h2>
-            </div>
-            <div className="row muted small">
-              초대 코드 <code className="invite">{team.invite_code}</code>
-              <CopyButton text={team.invite_code} />
-            </div>
-            <ul className="list">
-              {members.map((m) => (
-                <li key={m.id}>
-                  <span className="name">
-                    {m.name} {m.role === "owner" && <span className="badge">팀장</span>}
-                  </span>
-                  <span className="muted small">메시지 {msgCounts.get(m.id) ?? 0}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="card stack">
-            <h2 style={{ margin: 0 }}>활동 기록</h2>
-            {activity.length === 0 ? (
-              <p className="muted">아직 기록이 없어요.</p>
-            ) : (
-              <ul className="list timeline">
-                {activity.map((a) => (
-                  <li key={a.id}>
-                    <strong>{a.user_name}</strong>{" "}
-                    {(ACTIVITY_LABEL[a.kind] ?? (() => a.kind))(a.detail)}
-                    <div className="muted small"><Time value={a.created_at} /></div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </aside>
-      </div>
+      <section>
+        <h2>활동 기록</h2>
+        {activity.length === 0 ? (
+          <p>기록이 없어요.</p>
+        ) : (
+          <ul>
+            {activity.map((a) => (
+              <li key={a.id}>
+                <Time value={a.created_at} /> {a.user_name}: {(ACTIVITY_LABEL[a.kind] ?? (() => a.kind))(a.detail)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

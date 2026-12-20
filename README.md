@@ -3,8 +3,6 @@
 생기부 프로젝트 팀을 위한 협업 공간. 구글 드라이브처럼 자료를 모으고, 팀 채팅으로 소통하고,
 누가 무엇을 했는지 기록을 남긴다. 최종 목표는 **팀원 각자의 AI가 같은 작업공간에서 함께 작업**하는 것.
 
-![팀 워크스페이스 화면](docs/screenshot.png)
-
 ## 지금 되는 것 (1단계)
 
 - **회원가입 / 로그인**: 이메일과 비밀번호 (scrypt 해시, httpOnly 세션 쿠키)
@@ -50,6 +48,7 @@ app/
   api/teams/[id]/files    파일 목록/업로드
   api/files/[fileId]      파일 다운로드/삭제
 components/               클라이언트 컴포넌트 (Chat, FilePanel 등)
+CLAUDE.md                 작업 규칙 (디자인 금지: 기능만, 브라우저 기본 모양)
 lib/
   db.ts                   SQLite 스키마와 헬퍼
   auth.ts                 비밀번호 해시, 세션

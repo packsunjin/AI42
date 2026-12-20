@@ -1,14 +1,11 @@
 "use client";
 
-/** SQLite stores UTC "YYYY-MM-DD HH:MM:SS"; show it in the viewer's local time. */
-export default function Time({ value, short = false }: { value: string; short?: boolean }) {
+/** SQLite는 UTC "YYYY-MM-DD HH:MM:SS"로 저장한다. 보는 사람의 현지 시간으로 보여준다. */
+export default function Time({ value }: { value: string }) {
   const d = new Date(value.replace(" ", "T") + "Z");
-  const text = short
-    ? d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleString("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <time dateTime={d.toISOString()} suppressHydrationWarning>
-      {text}
+      {d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
     </time>
   );
 }

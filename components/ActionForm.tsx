@@ -3,50 +3,36 @@
 import { useActionState } from "react";
 import type { FormState } from "@/app/actions";
 
-type Field = {
-  name: string;
-  label: string;
-  type?: string;
-  placeholder?: string;
-  required?: boolean;
-  textarea?: boolean;
-  autoComplete?: string;
-};
+type Field = { name: string; label: string; type?: string; required?: boolean; textarea?: boolean };
 
-/** Generic form bound to a server action that returns `{ error }` on failure. */
+/** 서버 액션에 연결된 폼. 실패하면 { error } 를 보여주고 입력값은 유지한다. */
 export default function ActionForm({
   action,
   fields,
   submit,
-  pending = "처리 중…",
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   fields: Field[];
   submit: string;
-  pending?: string;
 }) {
-  const [state, formAction, isPending] = useActionState(action, undefined);
+  const [state, formAction, pending] = useActionState(action, undefined);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction}>
       {fields.map((f) => (
-        <label key={f.name}>
-          {f.label}
-          {f.textarea ? (
-            <textarea name={f.name} defaultValue={state?.values?.[f.name]} placeholder={f.placeholder} required={f.required} rows={2} />
-          ) : (
-            <input
-              name={f.name}
-              type={f.type ?? "text"}
-              defaultValue={state?.values?.[f.name]}
-              placeholder={f.placeholder}
-              required={f.required}
-              autoComplete={f.autoComplete}
-            />
-          )}
-        </label>
+        <p key={f.name}>
+          <label>
+            {f.label}
+            <br />
+            {f.textarea ? (
+              <textarea name={f.name} required={f.required} defaultValue={state?.values?.[f.name]} />
+            ) : (
+              <input name={f.name} type={f.type ?? "text"} required={f.required} defaultValue={state?.values?.[f.name]} />
+            )}
+          </label>
+        </p>
       ))}
-      {state?.error && <p className="error" role="alert">{state.error}</p>}
-      <button type="submit" disabled={isPending}>{isPending ? pending : submit}</button>
+      {state?.error && <p role="alert">⚠ {state.error}</p>}
+      <button type="submit" disabled={pending}>{submit}</button>
     </form>
   );
 }
