@@ -1,0 +1,92 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { db, logActivity } from "@/lib/db";
+import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
+import { newInviteCode } from "@/lib/teams";
+import { publish } from "@/lib/events";
+
+export type FormState = { error?: string; values?: Record<string, string> } | undefined;
+
+/** Echo non-secret fields back so the form keeps what the user typed after an error. */
+const fail = (form: FormData, error: string, keys: string[]): FormState => ({
+  error,
+  values: Object.fromEntries(keys.map((k) => [k, String(form.get(k) ?? "")])),
+});
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+export async function signup(_: FormState, form: FormData): Promise<FormState> {
+  const name = str(form, "name");
+  const email = str(form, "email").toLowerCase();
+  const password = String(form.get("password") ?? "");
+  const err = (msg: string) => fail(form, msg, ["name", "email"]);
+  if (!name || name.length > 30) return err("이름을 1~30자로 입력해 주세요.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("이메일 형식이 올바르지 않아요.");
+  if (password.length < 8) return err("비밀번호는 8자 이상이어야 해요.");
+  if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email))
+    return err("이미 가입된 이메일이에요.");
+
+  const { lastInsertRowid } = db
+    .prepare("INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)")
+    .run(email, name, hashPassword(password));
+  await createSession(Number(lastInsertRowid));
+  redirect("/teams");
+}
+
+export async function login(_: FormState, form: FormData): Promise<FormState> {
+  const email = str(form, "email").toLowerCase();
+  const password = String(form.get("password") ?? "");
+  const user = db.prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as
+    | { id: number; password_hash: string }
+    | undefined;
+  if (!user || !verifyPassword(password, user.password_hash))
+    return fail(form, "이메일 또는 비밀번호가 틀렸어요.", ["email"]);
+  await createSession(user.id);
+  redirect("/teams");
+}
+
+export async function logout() {
+  await destroySession();
+  redirect("/login");
+}
+
+export async function createTeam(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = str(form, "name");
+  const description = str(form, "description");
+  const err = (msg: string) => fail(form, msg, ["name", "description"]);
+  if (!name || name.length > 50) return err("팀 이름을 1~50자로 입력해 주세요.");
+  if (description.length > 200) return err("설명은 200자 이내로 써 주세요.");
+
+  const { lastInsertRowid } = db
+    .prepare("INSERT INTO teams (name, description, invite_code, owner_id) VALUES (?, ?, ?, ?)")
+    .run(name, description, newInviteCode(), user.id);
+  const teamId = Number(lastInsertRowid);
+  db.prepare("INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, 'owner')").run(
+    teamId,
+    user.id,
+  );
+  logActivity(teamId, user.id, "team.create", name);
+  redirect(`/teams/${teamId}`);
+}
+
+export async function joinTeam(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const code = str(form, "code").toUpperCase();
+  const team = db.prepare("SELECT id FROM teams WHERE invite_code = ?").get(code) as
+    | { id: number }
+    | undefined;
+  if (!team) return fail(form, "초대 코드를 찾을 수 없어요.", ["code"]);
+
+  const res = db
+    .prepare("INSERT OR IGNORE INTO team_members (team_id, user_id) VALUES (?, ?)")
+    .run(team.id, user.id);
+  if (res.changes > 0) {
+    logActivity(team.id, user.id, "team.join");
+    publish(team.id, { type: "members" });
+  }
+  revalidatePath("/teams");
+  redirect(`/teams/${team.id}`);
+}

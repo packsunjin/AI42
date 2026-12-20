@@ -1,0 +1,50 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { all, db, get } from "./db";
+
+export type Team = {
+  id: number;
+  name: string;
+  description: string;
+  invite_code: string;
+  owner_id: number;
+  created_at: string;
+};
+
+export type Member = { id: number; name: string; email: string; role: string; joined_at: string };
+
+export function newInviteCode(): string {
+  // 8 chars, no confusing 0/O/1/I
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = randomBytes(8);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+}
+
+export function isMember(teamId: number, userId: number): boolean {
+  return !!db
+    .prepare("SELECT 1 FROM team_members WHERE team_id = ? AND user_id = ?")
+    .get(teamId, userId);
+}
+
+/** Returns the team only if the user belongs to it. */
+export function getTeamFor(teamId: number, userId: number): Team | null {
+  if (!Number.isInteger(teamId) || !isMember(teamId, userId)) return null;
+  return get<Team>("SELECT * FROM teams WHERE id = ?", teamId) ?? null;
+}
+
+export function listTeams(userId: number) {
+  return all<Team & { member_count: number }>(
+    `SELECT t.*, (SELECT COUNT(*) FROM team_members m2 WHERE m2.team_id = t.id) AS member_count
+     FROM teams t JOIN team_members m ON m.team_id = t.id
+     WHERE m.user_id = ? ORDER BY t.created_at DESC, t.id DESC`,
+    userId,
+  );
+}
+
+export function listMembers(teamId: number): Member[] {
+  return all<Member>(
+    `SELECT u.id, u.name, u.email, m.role, m.joined_at FROM team_members m
+     JOIN users u ON u.id = m.user_id WHERE m.team_id = ? ORDER BY m.joined_at`,
+    teamId,
+  );
+}
