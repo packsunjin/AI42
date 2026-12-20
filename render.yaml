@@ -9,3 +9,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # 옛 Node 22(22.13 미만)에서도 node:sqlite가 켜지게
+      - key: NODE_OPTIONS
+        value: "--experimental-sqlite --max-old-space-size=460"
