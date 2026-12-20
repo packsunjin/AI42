@@ -7,12 +7,13 @@ export default function CopyButton({ text }: { text: string }) {
   return (
     <button
       type="button"
+      className="btn-sm"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setDone(true);
       }}
     >
-      {done ? "복사됨" : "복사"}
+      {done ? "✓ 복사됨" : "복사"}
     </button>
   );
 }

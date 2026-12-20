@@ -161,24 +161,33 @@ export default function DocEditor({
   }, [docId, teamId, initialState]);
 
   return (
-    <>
-      <p>
-        <small>{status}</small>
-      </p>
-      <textarea
-        ref={ta}
-        aria-label="문서 내용"
-        readOnly={readOnly}
-        rows={20}
-        style={{ width: "100%" }}
-        onSelect={(e) => {
-          const t = e.currentTarget;
-          setQuote(t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300));
-        }}
-      />
-      <Suggestions docId={docId} version={suggestionsVersion} readOnly={readOnly} />
-      <Comments docId={docId} quote={quote} clearQuote={() => setQuote("")} version={commentsVersion} readOnly={readOnly} />
-      {!readOnly && <AiPanel docId={docId} title={title} getText={() => ta.current?.value ?? ""} />}
-    </>
+    <div className="doc-layout">
+      <div className="paper">
+        <div className="paper-bar">
+          <span className="status-pill">
+            <span className={status === "저장됨" ? "dot on" : "dot"} />
+            {status}
+          </span>
+          <span className="spacer" />
+          <span className="hide-sm">글을 드래그하면 그 부분에 댓글을 달 수 있어요</span>
+        </div>
+        <textarea
+          ref={ta}
+          aria-label="문서 내용"
+          readOnly={readOnly}
+          rows={20}
+          placeholder={readOnly ? "" : "여기에 쓰기 시작하세요. 팀원이 쓰는 내용도 실시간으로 보여요."}
+          onSelect={(e) => {
+            const t = e.currentTarget;
+            setQuote(t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300));
+          }}
+        />
+      </div>
+      <aside className="rail">
+        {!readOnly && <AiPanel docId={docId} title={title} getText={() => ta.current?.value ?? ""} />}
+        <Suggestions docId={docId} version={suggestionsVersion} readOnly={readOnly} />
+        <Comments docId={docId} quote={quote} clearQuote={() => setQuote("")} version={commentsVersion} readOnly={readOnly} />
+      </aside>
+    </div>
   );
 }

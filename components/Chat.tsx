@@ -69,29 +69,33 @@ export default function Chat({
   }
 
   return (
-    <section>
-      <h2>팀 채팅 ({live ? "실시간 연결됨" : "연결 중"})</h2>
-      {/* 스크롤 영역: 기능상 높이 제한만 둔다 */}
-      <div ref={logRef} style={{ maxHeight: 400, overflowY: "auto" }}>
-        {messages.length === 0 && <p>메시지가 없어요.</p>}
+    <section className="card">
+      <div className="card-head">
+        <h2>팀 채팅</h2>
+        <span className="badge">
+          <span className={live ? "dot on" : "dot"} /> {live ? "실시간 연결됨" : "연결 중"}
+        </span>
+      </div>
+      <div ref={logRef} className="chat-log">
+        {messages.length === 0 && <p className="empty">메시지가 없어요. 먼저 인사해 보세요!</p>}
         {messages.map((m) => (
-          <p key={m.id}>
-            <b>
+          <p key={m.id} className={"msg" + (m.user_id === meId && !m.via_ai ? " mine" : "") + (m.via_ai ? " ai" : "")}>
+            <span className="who">
               {m.user_id === meId ? "나" : m.user_name}
               {m.via_ai ? "의 AI" : ""}
-            </b>{" "}
-            <small>
-              <Time value={m.created_at} />
-            </small>
-            <br />
-            <span style={{ whiteSpace: "pre-wrap" }}>{m.body}</span>
+              <small>
+                <Time value={m.created_at} />
+              </small>
+            </span>
+            <span className="bubble">{m.body}</span>
           </p>
         ))}
       </div>
       {!readOnly && (
-        <form onSubmit={send}>
+        <form onSubmit={send} className="composer">
           <textarea
             aria-label="메시지"
+            placeholder="메시지 입력 (Enter 전송)"
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}

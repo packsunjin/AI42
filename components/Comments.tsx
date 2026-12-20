@@ -65,38 +65,52 @@ export default function Comments({
   }
 
   return (
-    <section>
+    <section className="card">
       <h2>댓글 {comments.filter((c) => !c.resolved).length}개</h2>
-      {comments.length === 0 && <p>댓글이 없어요. 문서에서 글을 드래그하면 그 부분에 댓글을 달 수 있어요.</p>}
-      <ul>
+      {comments.length === 0 && (
+        <p className="empty">댓글이 없어요. 문서에서 글을 드래그하면 그 부분에 댓글을 달 수 있어요.</p>
+      )}
+      <ul className="comments">
         {comments.map((c) => (
-          <li key={c.id}>
-            {c.resolved ? <s>{c.body}</s> : c.body}
+          <li key={c.id} className={c.resolved ? "done" : ""}>
+            <div className="row">
+              <b>
+                {c.user_name}
+                {c.via_ai ? "의 AI" : ""}
+              </b>
+              {c.via_ai ? <span className="badge badge-ai">AI</span> : null}
+              <small>
+                <Time value={c.created_at} />
+              </small>
+              <span className="spacer" />
+              {!readOnly && (
+                <button type="button" className="btn-sm" onClick={() => toggle(c)}>
+                  {c.resolved ? "다시 열기" : "✓ 해결"}
+                </button>
+              )}
+            </div>
             {c.quote && <blockquote>“{c.quote}”</blockquote>}
-            <small>
-              {" "}
-              — {c.user_name}
-              {c.via_ai ? "의 AI" : ""}, <Time value={c.created_at} />
-            </small>{" "}
-            {!readOnly && (
-              <button type="button" onClick={() => toggle(c)}>
-                {c.resolved ? "다시 열기" : "해결"}
-              </button>
-            )}
+            <div style={{ whiteSpace: "pre-wrap" }}>{c.resolved ? <s>{c.body}</s> : c.body}</div>
           </li>
         ))}
       </ul>
       {!readOnly && (
-        <form onSubmit={send}>
+        <form onSubmit={send} className="stack" style={{ gap: 8 }}>
           {quote && (
-            <p>
-              인용: “{quote}”{" "}
-              <button type="button" onClick={clearQuote}>
+            <blockquote className="row">
+              <span className="grow">인용: “{quote}”</span>
+              <button type="button" className="btn-sm btn-ghost" onClick={clearQuote}>
                 인용 빼기
               </button>
-            </p>
+            </blockquote>
           )}
-          <textarea aria-label="댓글" value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} />
+          <textarea
+            aria-label="댓글"
+            placeholder="댓글을 남겨 주세요"
+            value={body}
+            maxLength={2000}
+            onChange={(e) => setBody(e.target.value)}
+          />
           <button type="submit" disabled={!body.trim()}>
             댓글 달기
           </button>

@@ -99,35 +99,45 @@ export default function AiPanel({ docId, title, getText }: { docId: number; titl
   }
 
   return (
-    <section>
-      <h2>AI에게 부탁하기</h2>
+    <section className="card ai-panel">
+      <h2>🤖 AI에게 부탁하기</h2>
       {!key ? (
         <form action={saveKey}>
-          <p>
+          <p className="muted">
             내 Claude API 키를 넣으세요. 이 브라우저에만 저장되고 서버로 보내지 않아요. (공용 컴퓨터에서는 쓰지 마세요)
           </p>
-          <input name="key" type="password" aria-label="Claude API 키" required /> <button type="submit">저장</button>
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            <input name="key" type="password" aria-label="Claude API 키" placeholder="sk-ant-..." required />
+            <button type="submit">저장</button>
+          </div>
         </form>
       ) : (
-        <form onSubmit={ask}>
+        <form onSubmit={ask} className="stack" style={{ gap: 10 }}>
           <textarea
             aria-label="AI에게 부탁할 내용"
             value={request}
             onChange={(e) => setRequest(e.target.value)}
             placeholder="예: 연구 동기 부분을 더 구체적으로 다듬어 줘"
             required
-          />{" "}
-          <button type="submit" disabled={busy}>부탁하기</button>{" "}
-          <button
-            type="button"
+          />
+          <div className="row">
+            <button type="submit" disabled={busy}>
+              {busy ? "생각하는 중…" : "✨ 부탁하기"}
+            </button>
+            <span className="spacer" />
+            <button
+              type="button"
+              className="btn-sm btn-ghost"
             onClick={() => {
               localStorage.removeItem(KEY_STORAGE);
               setKey("");
             }}
           >
-            키 지우기
-          </button>
-          <p>AI의 답은 바로 문서에 들어가지 않고 위의 &quot;AI 수정 제안&quot;에 올라가요. {status}</p>
+              키 지우기
+            </button>
+          </div>
+          <small>AI의 답은 바로 문서에 들어가지 않고 아래 &quot;AI 수정 제안&quot;에 올라가요.</small>
+          {status && <p className="banner" style={{ margin: 0 }}>{status}</p>}
         </form>
       )}
     </section>

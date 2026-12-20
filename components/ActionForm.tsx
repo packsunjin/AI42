@@ -10,19 +10,20 @@ export default function ActionForm({
   action,
   fields,
   submit,
+  inline = false,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   fields: Field[];
   submit: string;
+  inline?: boolean; // 입력칸 하나 + 버튼을 한 줄로
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
-    <form action={formAction}>
+    <form action={formAction} className={inline ? "form form-inline" : "form"}>
       {fields.map((f) => (
         <p key={f.name}>
           <label>
             {f.label}
-            <br />
             {f.textarea ? (
               <textarea name={f.name} required={f.required} defaultValue={state?.values?.[f.name]} />
             ) : (
@@ -32,8 +33,10 @@ export default function ActionForm({
         </p>
       ))}
       {state?.error && <p role="alert">⚠ {state.error}</p>}
-      {state?.message && <pre style={{ whiteSpace: "pre-wrap" }}>{state.message}</pre>}
-      <button type="submit" disabled={pending}>{submit}</button>
+      {state?.message && <pre>{state.message}</pre>}
+      <button type="submit" disabled={pending}>
+        {pending ? "처리 중…" : submit}
+      </button>
     </form>
   );
 }

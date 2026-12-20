@@ -14,6 +14,7 @@ type FileItem = {
 };
 
 const MAX = 20 * 1024 * 1024;
+const fmtSize = (n: number) => (n < 1024 * 1024 ? `${Math.ceil(n / 1024)}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`);
 
 export default function FilePanel({
   teamId,
@@ -53,26 +54,34 @@ export default function FilePanel({
   }
 
   return (
-    <section>
-      <h2>자료실</h2>
+    <section className="card">
+      <div className="card-head">
+        <h2>자료실</h2>
+        <span className="badge">{files.length}개</span>
+      </div>
       {!readOnly && (
         <p>
-          <input type="file" multiple aria-label="파일 올리기" onChange={(e) => upload(e.currentTarget)} /> (최대 20MB){" "}
-          {status}
+          <input type="file" multiple aria-label="파일 올리기" onChange={(e) => upload(e.currentTarget)} />
+          <small>파일을 골라 올리세요 (최대 20MB) {status}</small>
         </p>
       )}
       {files.length === 0 ? (
-        <p>올린 파일이 없어요.</p>
+        <p className="empty">올린 파일이 없어요.</p>
       ) : (
-        <ul>
+        <ul className="list">
           {files.map((f) => (
             <li key={f.id}>
-              <a href={`/api/files/${f.id}`} download={f.name}>
-                {f.name}
-              </a>{" "}
-              — {f.uploader_name}, {Math.ceil(f.size / 1024)}KB, <Time value={f.created_at} />{" "}
+              <span className="icon icon-file">{(f.name.split(".").pop() ?? "").slice(0, 4).toUpperCase()}</span>
+              <div className="grow">
+                <a href={`/api/files/${f.id}`} download={f.name} className="title">
+                  {f.name}
+                </a>
+                <small>
+                  {f.uploader_name} · {fmtSize(f.size)} · <Time value={f.created_at} />
+                </small>
+              </div>
               {!readOnly && (f.uploader_id === meId || isOwner) && (
-                <button type="button" onClick={() => remove(f)}>
+                <button type="button" className="btn-sm btn-danger" onClick={() => remove(f)}>
                   삭제
                 </button>
               )}

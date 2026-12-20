@@ -2,13 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import ActionForm from "@/components/ActionForm";
+import AuthShell from "@/components/AuthShell";
 import { login } from "../actions";
 
 export default async function LoginPage() {
   if (await currentUser()) redirect("/teams");
   return (
-    <main>
-      <h1>로그인</h1>
+    <AuthShell>
+      <h1>다시 만나서 반가워요</h1>
+      <p className="muted">이메일로 로그인하세요.</p>
       <ActionForm
         action={login}
         submit="로그인"
@@ -17,7 +19,9 @@ export default async function LoginPage() {
           { name: "password", label: "비밀번호", type: "password", required: true },
         ]}
       />
-      <p>처음이면 <Link href="/signup">회원가입</Link></p>
-    </main>
+      <p className="muted" style={{ marginTop: 16, textAlign: "center" }}>
+        처음이면 <Link href="/signup">회원가입</Link>
+      </p>
+    </AuthShell>
   );
 }

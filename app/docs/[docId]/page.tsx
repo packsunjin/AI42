@@ -17,9 +17,13 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
 
   return (
     <main>
-      <p><Link href={`/teams/${doc.team_id}`}>← 팀으로</Link></p>
-      <h1>{doc.title}</h1>
-      {teacher && <p>선생님 보기 (읽기 전용, 학생들이 고치는 내용이 실시간으로 보여요)</p>}
+      <Link href={`/teams/${doc.team_id}`} className="crumb">
+        ← 팀으로
+      </Link>
+      <div className="page-head">
+        <h1>{doc.title}</h1>
+      </div>
+      {teacher && <p className="banner">👩‍🏫 선생님 보기 (읽기 전용, 학생들이 고치는 내용이 실시간으로 보여요)</p>}
       <DocEditor
         docId={doc.id}
         teamId={doc.team_id}
