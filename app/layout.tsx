@@ -1,19 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import "@fontsource/ibm-plex-sans-kr/400.css";
-import "@fontsource/ibm-plex-sans-kr/600.css";
-import "@fontsource/ibm-plex-sans-kr/700.css";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "@fontsource/gowun-batang/400.css";
 import "@fontsource/gowun-batang/700.css";
 import "./globals.css";
 import { currentUser } from "@/lib/auth";
 import Avatar from "@/components/Avatar";
+import { Button } from "@/components/ui/button";
 import { logout } from "./actions";
 
 export const metadata: Metadata = {
   title: "모둠 — 무임승차 없는 모둠 과제",
   description:
-    "같이 쓰는 문서, 팀 채팅, 자료실, 팀원 각자의 AI. 누가 무엇을 썼는지는 글자 단위로 기록되고, 생기부 바이트도 바로 세어 줘요.",
+    "같이 쓰는 문서, 모둠 채팅, 자료실, 모둠원 각자의 AI. 누가 무엇을 썼는지는 글자 단위로 기록되고, 생기부 바이트도 바로 세어 줘요.",
   applicationName: "모둠",
   appleWebApp: { capable: true, title: "모둠", statusBarStyle: "default" },
 };
@@ -47,9 +46,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       <Avatar name={user.name} />
                       <span className="name">{user.name}</span>
                     </span>
-                    <button type="submit" className="btn-ghost btn-sm">
+                    <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
                       로그아웃
-                    </button>
+                    </Button>
                   </form>
                 </>
               ) : (

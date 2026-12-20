@@ -21,7 +21,7 @@ const LINES = [
 const OLD = "조사함.";
 const NEW = "실험으로 확인했다.";
 const COLS = 18;
-const ROWS = 9;
+const ROWS = 6;
 const TYPED = LINES.reduce((n, l) => n + l.text.length, 0);
 const MARK_AT = TYPED + 8; // 빨간펜 표시
 const SWAP_AT = TYPED + 30; // 수락

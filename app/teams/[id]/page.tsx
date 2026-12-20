@@ -20,8 +20,8 @@ import Presence from "@/components/Presence";
 export const dynamic = "force-dynamic";
 
 const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
-  "team.create": (d) => `팀 "${d}"을(를) 만들었어요`,
-  "team.join": () => "팀에 참여했어요",
+  "team.create": (d) => `모둠 "${d}"을(를) 만들었어요`,
+  "team.join": () => "모둠에 참여했어요",
   "file.upload": (d) => `파일 "${d}"을(를) 올렸어요`,
   "file.delete": (d) => `파일 "${d}"을(를) 삭제했어요`,
   "doc.create": (d) => `문서 "${d}"을(를) 만들었어요`,

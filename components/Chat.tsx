@@ -83,7 +83,7 @@ export default function Chat({
   return (
     <section className="card">
       <div className="card-head">
-        <h2>팀 채팅</h2>
+        <h2>모둠 채팅</h2>
         <span className="badge">
           <span className={live ? "dot on" : "dot"} />{" "}
           {live ? "실시간 연결됨" : "연결 중"}

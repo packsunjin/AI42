@@ -1,18 +1,53 @@
+@import "tailwindcss";
+
+/*
+ * 모둠 디자인 시스템 (Tailwind v4 + shadcn/ui 토큰)
+ * 칠판 녹색 · 원고지 · 형광펜 · 빨간펜 · 파란 볼펜(AI)
+ */
+@theme inline {
+  --color-background: #ffffff;
+  --color-foreground: #101a14;
+  --color-card: #ffffff;
+  --color-card-foreground: #101a14;
+  --color-primary: #14432f;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f0f3f1;
+  --color-muted: #f0f3f1;
+  --color-muted-foreground: #5f6e66;
+  --color-border: #e1e7e3;
+  --color-ring: #14432f;
+  --color-board: #14432f;
+  --color-board-2: #1d5a40;
+  --color-ink: #101a14;
+  --color-grid: #cfe0d5;
+  --color-hl: #ffe14d;
+  --color-hl-soft: #fff6c4;
+  --color-redpen: #d9362b;
+  --color-red-soft: #fdecea;
+  --color-ai: #2c62c4;
+  --color-ai-soft: #e9f0fb;
+  --color-ok: #1a7547;
+  --color-ok-soft: #e3f3e9;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-serif: "Gowun Batang", "AppleMyungjo", Batang, serif;
+}
+
+@layer components {
 /*
  * 모둠 디자인 시스템
  * 원고지 · 칠판 · 형광펜 · 빨간펜. 맨 위 변수만 바꾸면 전체가 바뀐다.
  */
 :root {
   --paper: #ffffff;
-  --sheet: #f5f8f6; /* 바탕 */
-  --grid: #c9ddd0; /* 원고지 선 */
-  --grid-soft: #e3eee7;
-  --board: #1e4634; /* 칠판 녹색: 주요 버튼, 강조 */
-  --board-2: #2c6249;
+  --sheet: #f6f7f6; /* 바탕 */
+  --grid: #dde5e0; /* 원고지 선 */
+  --grid-soft: #eef2ef;
+  --board: #14432f; /* 칠판 녹색: 주요 버튼, 강조 */
+  --board-2: #1d5a40;
   --ink: #17201b; /* 본문 */
   --ink-2: #4a5a51;
   --muted: #7d8c84;
-  --hl: #ffe45c; /* 형광펜 */
+  --hl: #ffe14d; /* 형광펜 */
   --hl-soft: #fff6c2;
   --red: #d33b2f; /* 빨간펜: 고칠 곳, 오류 */
   --red-soft: #fdecea;
@@ -21,9 +56,9 @@
   --ok: #1e7a4a;
   --ok-soft: #e4f3ea;
 
-  --r-panel: 8px;
-  --r-ctl: 6px;
-  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --r-panel: 14px;
+  --r-ctl: 8px;
+  --sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
   color-scheme: light;
 }
@@ -67,9 +102,8 @@ h4 {
   font-weight: 700;
 }
 h1 {
-  font-family: var(--serif);
   font-size: 30px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 h2 {
   font-size: 18px;
@@ -181,7 +215,7 @@ label > select {
   margin-bottom: 12px;
 }
 
-button,
+button:not([data-slot]),
 .btn {
   font: inherit;
   font-size: 14px;
@@ -199,21 +233,21 @@ button,
   text-decoration: none;
   white-space: nowrap;
 }
-button:hover,
+button:not([data-slot]):hover,
 .btn:hover {
   border-color: var(--board);
 }
-button:disabled {
+button:not([data-slot]):disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-button[type="submit"],
+button:not([data-slot])[type="submit"],
 .btn-primary {
   background: var(--board);
   border-color: var(--board);
   color: #fff;
 }
-button[type="submit"]:hover,
+button:not([data-slot])[type="submit"]:hover,
 .btn-primary:hover {
   background: var(--board-2);
 }
@@ -280,7 +314,11 @@ button.btn-sm {
 
 /* ---------- 상단 ---------- */
 .topbar {
-  background: var(--paper);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgb(255 255 255 / 0.8);
+  backdrop-filter: saturate(180%) blur(12px);
   border-bottom: 1px solid var(--grid);
 }
 .topbar-in {
@@ -426,7 +464,8 @@ main {
   background: var(--paper);
   border: 1px solid var(--grid);
   border-radius: var(--r-panel);
-  padding: 18px 20px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px rgb(16 26 20 / 0.04);
 }
 .card-head {
   display: flex;
@@ -1223,4 +1262,6 @@ tr:last-child td {
   .table-wrap {
     break-inside: avoid;
   }
+}
+
 }

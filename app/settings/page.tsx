@@ -15,7 +15,7 @@ export default async function SettingsPage() {
       <div className="page-head">
         <div>
           <h1>AI 연결</h1>
-          <p>내가 쓰는 AI를 팀 작업공간에 데려오세요. AI가 한 일은 모두 &quot;{user.name}의 AI&quot;로 따로 표시돼요.</p>
+          <p>내가 쓰는 AI를 모둠 작업공간에 데려오세요. AI가 한 일은 모두 &quot;{user.name}의 AI&quot;로 따로 표시돼요.</p>
         </div>
       </div>
 
@@ -30,7 +30,7 @@ export default async function SettingsPage() {
         <section className="card">
                     <h2>내가 쓰는 AI 프로그램을 연결하기 (MCP)</h2>
           <p className="muted">
-            Claude Code처럼 MCP를 지원하는 AI에 이 작업공간을 연결하면, 그 AI가 내 팀의 문서와 댓글, 채팅을 읽고 수정
+            Claude Code처럼 MCP를 지원하는 AI에 이 작업공간을 연결하면, 그 AI가 내 모둠의 문서와 댓글, 채팅을 읽고 수정
             제안과 댓글을 남길 수 있어요. AI는 문서를 직접 고칠 수 없고, 사람이 제안을 수락해야 들어가요.
           </p>
           <ActionForm

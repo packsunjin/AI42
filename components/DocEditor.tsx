@@ -263,7 +263,7 @@ export default function DocEditor({
           placeholder={
             readOnly
               ? ""
-              : "여기에 쓰기 시작하세요. 팀원이 쓰는 내용도 실시간으로 보여요."
+              : "여기에 쓰기 시작하세요. 모둠원이 쓰는 내용도 실시간으로 보여요."
           }
           onSelect={(e) => {
             const t = e.currentTarget;
