@@ -9,6 +9,7 @@ type Comment = {
   quote: string;
   body: string;
   resolved: number;
+  via_ai: number;
   created_at: string;
 };
 
@@ -71,7 +72,7 @@ export default function Comments({
             {c.resolved ? <s>{c.body}</s> : c.body}
             {c.quote && <blockquote>“{c.quote}”</blockquote>}
             <small>
-              {" "}— {c.user_name}, <Time value={c.created_at} />
+              {" "}— {c.user_name}{c.via_ai ? "의 AI" : ""}, <Time value={c.created_at} />
             </small>{" "}
             <button type="button" onClick={() => toggle(c)}>{c.resolved ? "다시 열기" : "해결"}</button>
           </li>

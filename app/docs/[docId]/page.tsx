@@ -17,7 +17,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
     <main>
       <p><Link href={`/teams/${doc.team_id}`}>← 팀으로</Link></p>
       <h1>{doc.title}</h1>
-      <DocEditor docId={doc.id} teamId={doc.team_id} initialState={toB64(docState(doc.id))} />
+      <DocEditor docId={doc.id} teamId={doc.team_id} title={doc.title} initialState={toB64(docState(doc.id))} />
     </main>
   );
 }

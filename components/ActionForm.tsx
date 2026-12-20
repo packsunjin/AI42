@@ -32,6 +32,7 @@ export default function ActionForm({
         </p>
       ))}
       {state?.error && <p role="alert">⚠ {state.error}</p>}
+      {state?.message && <pre style={{ whiteSpace: "pre-wrap" }}>{state.message}</pre>}
       <button type="submit" disabled={pending}>{submit}</button>
     </form>
   );

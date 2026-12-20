@@ -5,6 +5,8 @@ import * as Y from "yjs";
 import { fromB64, toB64 } from "@/lib/b64";
 import { diff, shiftPos } from "@/lib/textDiff";
 import Comments from "./Comments";
+import Suggestions from "./Suggestions";
+import AiPanel from "./AiPanel";
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -15,16 +17,19 @@ import Comments from "./Comments";
 export default function DocEditor({
   docId,
   teamId,
+  title,
   initialState,
 }: {
   docId: number;
   teamId: number;
+  title: string;
   initialState: string;
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
   const [quote, setQuote] = useState("");
   const [commentsVersion, setCommentsVersion] = useState(0);
+  const [suggestionsVersion, setSuggestionsVersion] = useState(0);
 
   useEffect(() => {
     const el = ta.current!;
@@ -125,11 +130,13 @@ export default function DocEditor({
           const res = await fetch(`/api/docs/${docId}`);
           if (res.ok) applyRemote(fromB64((await res.json()).state));
           setCommentsVersion((v) => v + 1);
+          setSuggestionsVersion((v) => v + 1);
           flush();
         }
         first = false;
       } else if (ev.docId === docId && ev.type === "doc") applyRemote(fromB64(ev.update));
       else if (ev.docId === docId && ev.type === "comments") setCommentsVersion((v) => v + 1);
+      else if (ev.docId === docId && ev.type === "suggestions") setSuggestionsVersion((v) => v + 1);
     };
     es.onerror = () => setStatus((s) => (s === "저장됨" ? "연결 끊김, 다시 연결 중…" : s));
 
@@ -166,7 +173,9 @@ export default function DocEditor({
           setQuote(t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300));
         }}
       />
+      <Suggestions docId={docId} version={suggestionsVersion} />
       <Comments docId={docId} quote={quote} clearQuote={() => setQuote("")} version={commentsVersion} />
+      <AiPanel docId={docId} title={title} getText={() => ta.current?.value ?? ""} />
     </>
   );
 }

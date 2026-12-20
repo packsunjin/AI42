@@ -23,6 +23,24 @@
   댓글, 채팅, 올린 파일 수와 복사해서 쓸 수 있는 요약 문장.
   글자 수는 서버가 실제로 적용한 편집에서 세므로, 같은 편집을 두 번 보내도 두 번 세지 않는다.
 
+### 3단계: 각자의 AI 연결
+
+AI는 문서를 **직접 고치지 못한다.** 고칠 곳을 "수정 제안"으로 올리면 팀원이 읽고 수락/거절한다.
+AI가 한 일은 모두 "○○의 AI"로 표시되고, 기여도 요약에서도 사람이 직접 한 일과 **따로** 센다.
+
+- **내장 AI** (문서 화면 아래 "AI에게 부탁하기"): 내 Claude API 키로 브라우저에서 바로 Claude를 부른다.
+  키는 그 브라우저(localStorage)에만 저장되고 우리 서버로 가지 않는다. 공용 컴퓨터에서는 쓰지 말 것.
+  모델은 `claude-opus-5-5`. 안전 문제로 거절되면 서버가 다른 모델로 다시 시도하도록(`fallbacks: "default"`) 켜 두었다.
+- **내가 쓰는 AI를 MCP로 연결** (위쪽 "내 AI 연결" → 토큰 만들기): 화면에 나오는 명령을 그대로 실행하면 된다.
+
+```bash
+claude mcp add --transport http ai42 http://localhost:3000/api/mcp --header "Authorization: Bearer ai42_..."
+```
+
+  AI가 쓸 수 있는 도구: `list_teams`, `list_docs`, `read_doc`, `suggest_edit`, `add_comment`, `read_chat`, `post_chat`.
+  토큰은 만들 때 한 번만 보이고, DB에는 해시만 저장된다. 삭제하면 바로 못 쓴다.
+- 제안을 수락할 때 그새 문서가 바뀌어서 바꿀 글이 없어졌으면, 문서를 건드리지 않고 알려준다.
+
 ## 실행하기
 
 Node.js **22.13 이상**이 필요하다 (내장 SQLite인 `node:sqlite` 사용, 별도 DB 설치 없음).
@@ -61,8 +79,11 @@ app/
   docs/[docId]/page.tsx   문서 편집 화면
   api/docs/[docId]        문서 상태 조회 / 편집 보내기
   api/docs/[docId]/comments 댓글 조회/작성/해결
+  api/docs/[docId]/suggestions AI 수정 제안 조회/올리기/수락·거절
+  api/mcp                 MCP 서버 (각자의 AI가 연결하는 곳)
+  settings/               내 AI 연결 (토큰 관리)
   teams/[id]/contrib      기여도 요약
-components/               클라이언트 컴포넌트 (Chat, FilePanel, DocEditor, Comments 등)
+components/               클라이언트 컴포넌트 (Chat, FilePanel, DocEditor, Comments, Suggestions, AiPanel 등)
 CLAUDE.md                 작업 규칙 (디자인 금지: 기능만, 브라우저 기본 모양)
 lib/
   db.ts                   SQLite 스키마와 헬퍼
@@ -70,6 +91,8 @@ lib/
   teams.ts, files.ts, messages.ts
   docs.ts                 문서(Yjs) 저장, 편집 적용, 글자 수 기록
   textDiff.ts             textarea ↔ Yjs 맞추기 (바뀐 구간 찾기, 커서 옮기기)
+  collab.ts               사람과 AI가 같이 쓰는 작업 (채팅, 댓글, 수정 제안)
+  tokens.ts               MCP용 개인 토큰
   events.ts               팀별 실시간 이벤트 버스
 ```
 
@@ -85,5 +108,5 @@ lib/
 
 1. ~~로그인, 팀, 파일, 채팅~~ ✅
 2. ~~공동 문서 편집, 댓글, 멤버별 기여도 요약~~ ✅
-3. AI 연결: 작업공간용 MCP 서버, 각자 API 키로 쓰는 내장 AI, AI 수정은 "제안"으로 올리고 사람이 승인
+3. ~~AI 연결: MCP 서버, 각자 키로 쓰는 내장 AI, 제안 → 사람이 승인~~ ✅
 4. 선생님 보기 전용 화면, 기여 보고서 내보내기

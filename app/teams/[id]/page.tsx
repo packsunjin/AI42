@@ -22,6 +22,8 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "file.delete": (d) => `파일 "${d}"을(를) 삭제했어요`,
   "doc.create": (d) => `문서 "${d}"을(를) 만들었어요`,
   comment: (d) => `문서 "${d}"에 댓글을 달았어요`,
+  "ai.comment": (d) => `(AI) 문서 "${d}"에 댓글을 달았어요`,
+  "ai.suggest": (d) => `(AI) 문서 "${d}"에 수정을 제안했어요`,
 };
 
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {

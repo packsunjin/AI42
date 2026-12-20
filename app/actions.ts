@@ -1,13 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
 import { db, logActivity } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
 import { isMember, newInviteCode } from "@/lib/teams";
 import { publish } from "@/lib/events";
 
-export type FormState = { error?: string; values?: Record<string, string> } | undefined;
+export type FormState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
 
 /** Echo non-secret fields back so the form keeps what the user typed after an error. */
 const fail = (form: FormData, error: string, keys: string[]): FormState => ({
@@ -104,4 +106,27 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
   logActivity(teamId, user.id, "doc.create", title);
   publish(teamId, { type: "docs" });
   redirect(`/docs/${lastInsertRowid}`);
+}
+
+/** 내 AI 연결용 토큰 만들기. 토큰은 이때 한 번만 보여준다. */
+export async function newToken(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = str(form, "name") || "내 AI";
+  if (name.length > 50) return fail(form, "이름은 50자 이내로 써 주세요.", ["name"]);
+  const token = createToken(user.id, name);
+  const h = await headers();
+  const url = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/api/mcp`;
+  revalidatePath("/settings");
+  return {
+    message:
+      `토큰: ${token}\n(이 화면을 벗어나면 다시 볼 수 없어요. 다른 사람에게 보여주지 마세요.)\n\n` +
+      `Claude Code에 연결하는 명령:\n` +
+      `claude mcp add --transport http ai42 ${url} --header "Authorization: Bearer ${token}"`,
+  };
+}
+
+export async function removeToken(form: FormData) {
+  const user = await requireUser();
+  deleteToken(user.id, Number(form.get("id")));
+  revalidatePath("/settings");
 }

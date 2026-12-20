@@ -11,13 +11,15 @@ export type TeamEvent =
   | { type: "members" }
   | { type: "docs" } // 문서 목록이 바뀜
   | { type: "doc"; docId: number; update: string } // 문서 편집 (base64 Yjs 업데이트)
-  | { type: "comments"; docId: number };
+  | { type: "comments"; docId: number }
+  | { type: "suggestions"; docId: number };
 
 export type ChatMessage = {
   id: number;
   user_id: number;
   user_name: string;
   body: string;
+  via_ai: number;
   created_at: string;
 };
 

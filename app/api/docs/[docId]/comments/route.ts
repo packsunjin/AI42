@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { db, logActivity } from "@/lib/db";
+import { db } from "@/lib/db";
+import { addComment } from "@/lib/collab";
 import { docContext, jsonError } from "@/lib/api";
 import { listComments } from "@/lib/docs";
 import { publish } from "@/lib/events";
@@ -17,19 +18,9 @@ export async function POST(req: Request, { params }: Params) {
   const ctx = await docContext((await params).docId);
   if ("error" in ctx) return ctx.error;
   const data = await req.json().catch(() => null);
-  const body = typeof data?.body === "string" ? data.body.trim() : "";
-  const quote = typeof data?.quote === "string" ? data.quote.slice(0, 300) : "";
-  if (!body || body.length > 2000) return jsonError(400, "댓글을 1~2000자로 써 주세요.");
-
-  db.prepare("INSERT INTO comments (doc_id, user_id, quote, body) VALUES (?, ?, ?, ?)").run(
-    ctx.doc.id,
-    ctx.user.id,
-    quote,
-    body,
-  );
-  logActivity(ctx.doc.team_id, ctx.user.id, "comment", ctx.doc.title);
-  publish(ctx.doc.team_id, { type: "comments", docId: ctx.doc.id });
-  return NextResponse.json({ ok: true }, { status: 201 });
+  const res = addComment(ctx.doc, ctx.user.id, String(data?.body ?? ""), String(data?.quote ?? ""), false);
+  if (typeof res === "string") return jsonError(400, res);
+  return NextResponse.json(res, { status: 201 });
 }
 
 /** 해결 표시 바꾸기: { id, resolved } — 팀원 누구나 */

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Time from "./Time";
 
-type Message = { id: number; user_id: number; user_name: string; body: string; created_at: string };
+type Message = { id: number; user_id: number; user_name: string; body: string; via_ai: number; created_at: string };
 
 export default function Chat({ teamId, meId, initial }: { teamId: number; meId: number; initial: Message[] }) {
   const router = useRouter();
@@ -64,7 +64,7 @@ export default function Chat({ teamId, meId, initial }: { teamId: number; meId: 
         {messages.length === 0 && <p>메시지가 없어요.</p>}
         {messages.map((m) => (
           <p key={m.id}>
-            <b>{m.user_id === meId ? "나" : m.user_name}</b> <small><Time value={m.created_at} /></small>
+            <b>{m.user_id === meId ? "나" : m.user_name}{m.via_ai ? "의 AI" : ""}</b> <small><Time value={m.created_at} /></small>
             <br />
             <span style={{ whiteSpace: "pre-wrap" }}>{m.body}</span>
           </p>

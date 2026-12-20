@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href={user ? "/teams" : "/login"}>AI42 워크스페이스</Link>
           {user && (
             <form action={logout} style={{ display: "inline" }}>
-              {" "}| {user.name} <button type="submit">로그아웃</button>
+              {" "}| {user.name} | <Link href="/settings">내 AI 연결</Link> <button type="submit">로그아웃</button>
             </form>
           )}
         </header>

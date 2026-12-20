@@ -7,6 +7,7 @@ export const DATA_DIR = path.join(process.cwd(), "data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 
 const SCHEMA = `
+PRAGMA busy_timeout = 5000;
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 
@@ -103,7 +104,37 @@ CREATE TABLE IF NOT EXISTS comments (
   resolved   INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- AI가 낸 수정 제안. 사람이 수락해야 문서에 들어간다.
+-- find = 바꿀 원래 글 (문서에 정확히 한 번 있어야 함, 비어 있으면 문서 끝에 덧붙임)
+CREATE TABLE IF NOT EXISTS suggestions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id     INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id),  -- 누구의 AI가 냈는지
+  find       TEXT NOT NULL,
+  replace    TEXT NOT NULL,
+  reason     TEXT NOT NULL DEFAULT '',
+  status     TEXT NOT NULL DEFAULT 'pending',        -- 'pending' | 'accepted' | 'rejected'
+  decided_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 내 AI를 MCP로 연결할 때 쓰는 개인 토큰 (원문은 저장하지 않고 해시만)
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name         TEXT NOT NULL,
+  token_hash   TEXT NOT NULL UNIQUE,
+  created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  last_used_at TEXT
+);
 `;
+
+/** 예전 DB에 없는 칸을 추가한다 (이미 있으면 그냥 둔다). */
+function addColumn(db: DatabaseSync, table: string, column: string, def: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`);
+}
 
 // Keep one connection across Next.js hot reloads in dev.
 const g = globalThis as unknown as { __db?: DatabaseSync };
@@ -112,6 +143,10 @@ function open(): DatabaseSync {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const db = new DatabaseSync(path.join(DATA_DIR, "app.db"));
   db.exec(SCHEMA);
+  // via_ai = 1 이면 사람이 아니라 그 사람의 AI가 한 것
+  addColumn(db, "messages", "via_ai", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(db, "comments", "via_ai", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(db, "doc_edits", "via_ai", "INTEGER NOT NULL DEFAULT 0");
   return db;
 }
 
