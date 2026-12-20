@@ -19,11 +19,13 @@ export default function DocEditor({
   teamId,
   title,
   initialState,
+  readOnly = false,
 }: {
   docId: number;
   teamId: number;
   title: string;
   initialState: string;
+  readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
@@ -166,6 +168,7 @@ export default function DocEditor({
       <textarea
         ref={ta}
         aria-label="문서 내용"
+        readOnly={readOnly}
         rows={20}
         style={{ width: "100%" }}
         onSelect={(e) => {
@@ -173,9 +176,9 @@ export default function DocEditor({
           setQuote(t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300));
         }}
       />
-      <Suggestions docId={docId} version={suggestionsVersion} />
-      <Comments docId={docId} quote={quote} clearQuote={() => setQuote("")} version={commentsVersion} />
-      <AiPanel docId={docId} title={title} getText={() => ta.current?.value ?? ""} />
+      <Suggestions docId={docId} version={suggestionsVersion} readOnly={readOnly} />
+      <Comments docId={docId} quote={quote} clearQuote={() => setQuote("")} version={commentsVersion} readOnly={readOnly} />
+      {!readOnly && <AiPanel docId={docId} title={title} getText={() => ta.current?.value ?? ""} />}
     </>
   );
 }

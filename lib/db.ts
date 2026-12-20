@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS teams (
 CREATE TABLE IF NOT EXISTS team_members (
   team_id   INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
   user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  role      TEXT NOT NULL DEFAULT 'member',  -- 'owner' | 'member'
+  role      TEXT NOT NULL DEFAULT 'member',  -- 'owner' | 'member' | 'teacher'(읽기 전용)
   joined_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (team_id, user_id)
 );
@@ -147,6 +147,9 @@ function open(): DatabaseSync {
   addColumn(db, "messages", "via_ai", "INTEGER NOT NULL DEFAULT 0");
   addColumn(db, "comments", "via_ai", "INTEGER NOT NULL DEFAULT 0");
   addColumn(db, "doc_edits", "via_ai", "INTEGER NOT NULL DEFAULT 0");
+  // 선생님 초대 코드 (이 코드로 들어오면 읽기만 할 수 있는 'teacher' 역할)
+  addColumn(db, "teams", "teacher_code", "TEXT");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_teacher_code ON teams(teacher_code)");
   return db;
 }
 

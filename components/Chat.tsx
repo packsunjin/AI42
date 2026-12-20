@@ -6,7 +6,17 @@ import Time from "./Time";
 
 type Message = { id: number; user_id: number; user_name: string; body: string; via_ai: number; created_at: string };
 
-export default function Chat({ teamId, meId, initial }: { teamId: number; meId: number; initial: Message[] }) {
+export default function Chat({
+  teamId,
+  meId,
+  initial,
+  readOnly = false,
+}: {
+  teamId: number;
+  meId: number;
+  initial: Message[];
+  readOnly?: boolean;
+}) {
   const router = useRouter();
   const [messages, setMessages] = useState(initial);
   const [text, setText] = useState("");
@@ -25,7 +35,9 @@ export default function Chat({ teamId, meId, initial }: { teamId: number; meId: 
       if (ev.type === "ready") {
         setLive(true);
         if (!first) {
-          fetch(`/api/teams/${teamId}/messages`).then((r) => r.json()).then((d) => d.messages && setMessages(d.messages));
+          fetch(`/api/teams/${teamId}/messages`)
+            .then((r) => r.json())
+            .then((d) => d.messages && setMessages(d.messages));
           router.refresh();
         }
         first = false;
@@ -64,28 +76,36 @@ export default function Chat({ teamId, meId, initial }: { teamId: number; meId: 
         {messages.length === 0 && <p>메시지가 없어요.</p>}
         {messages.map((m) => (
           <p key={m.id}>
-            <b>{m.user_id === meId ? "나" : m.user_name}{m.via_ai ? "의 AI" : ""}</b> <small><Time value={m.created_at} /></small>
+            <b>
+              {m.user_id === meId ? "나" : m.user_name}
+              {m.via_ai ? "의 AI" : ""}
+            </b>{" "}
+            <small>
+              <Time value={m.created_at} />
+            </small>
             <br />
             <span style={{ whiteSpace: "pre-wrap" }}>{m.body}</span>
           </p>
         ))}
       </div>
-      <form onSubmit={send}>
-        <textarea
-          aria-label="메시지"
-          value={text}
-          maxLength={2000}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter 전송, Shift+Enter 줄바꿈 (한글 조합 중에는 무시)
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-        />
-        <button type="submit">보내기</button>
-      </form>
+      {!readOnly && (
+        <form onSubmit={send}>
+          <textarea
+            aria-label="메시지"
+            value={text}
+            maxLength={2000}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter 전송, Shift+Enter 줄바꿈 (한글 조합 중에는 무시)
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <button type="submit">보내기</button>
+        </form>
+      )}
       {error && <p role="alert">⚠ {error}</p>}
     </section>
   );

@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ docId: 
 
 /** 편집 보내기: { update: base64 Yjs 업데이트 } */
 export async function POST(req: Request, { params }: { params: Promise<{ docId: string }> }) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
 
   const body = await req.json().catch(() => null);

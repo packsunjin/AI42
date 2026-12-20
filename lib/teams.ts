@@ -8,6 +8,7 @@ export type Team = {
   description: string;
   invite_code: string;
   owner_id: number;
+  teacher_code: string | null;
   created_at: string;
 };
 
@@ -47,4 +48,20 @@ export function listMembers(teamId: number): Member[] {
      JOIN users u ON u.id = m.user_id WHERE m.team_id = ? ORDER BY m.joined_at`,
     teamId,
   );
+}
+
+/** 팀에서의 역할: 'owner' | 'member' | 'teacher', 팀원이 아니면 null */
+export function roleIn(teamId: number, userId: number): string | null {
+  return get<{ role: string }>("SELECT role FROM team_members WHERE team_id = ? AND user_id = ?", teamId, userId)?.role ?? null;
+}
+
+export const TEACHER_READ_ONLY = "선생님은 읽기만 할 수 있어요.";
+
+/** 선생님 초대 코드. 예전 팀에는 없으니 처음 볼 때 만든다. */
+export function teacherCode(team: Team): string {
+  if (team.teacher_code) return team.teacher_code;
+  const code = "T" + newInviteCode().slice(1);
+  db.prepare("UPDATE teams SET teacher_code = ? WHERE id = ?").run(code, team.id);
+  team.teacher_code = code; // 같은 화면에서 다시 불러도 같은 코드
+  return code;
 }

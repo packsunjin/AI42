@@ -19,11 +19,13 @@ export default function Comments({
   quote,
   clearQuote,
   version,
+  readOnly = false,
 }: {
   docId: number;
   quote: string;
   clearQuote: () => void;
   version: number;
+  readOnly?: boolean;
 }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [body, setBody] = useState("");
@@ -72,21 +74,34 @@ export default function Comments({
             {c.resolved ? <s>{c.body}</s> : c.body}
             {c.quote && <blockquote>“{c.quote}”</blockquote>}
             <small>
-              {" "}— {c.user_name}{c.via_ai ? "의 AI" : ""}, <Time value={c.created_at} />
+              {" "}
+              — {c.user_name}
+              {c.via_ai ? "의 AI" : ""}, <Time value={c.created_at} />
             </small>{" "}
-            <button type="button" onClick={() => toggle(c)}>{c.resolved ? "다시 열기" : "해결"}</button>
+            {!readOnly && (
+              <button type="button" onClick={() => toggle(c)}>
+                {c.resolved ? "다시 열기" : "해결"}
+              </button>
+            )}
           </li>
         ))}
       </ul>
-      <form onSubmit={send}>
-        {quote && (
-          <p>
-            인용: “{quote}” <button type="button" onClick={clearQuote}>인용 빼기</button>
-          </p>
-        )}
-        <textarea aria-label="댓글" value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} />
-        <button type="submit" disabled={!body.trim()}>댓글 달기</button>
-      </form>
+      {!readOnly && (
+        <form onSubmit={send}>
+          {quote && (
+            <p>
+              인용: “{quote}”{" "}
+              <button type="button" onClick={clearQuote}>
+                인용 빼기
+              </button>
+            </p>
+          )}
+          <textarea aria-label="댓글" value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} />
+          <button type="submit" disabled={!body.trim()}>
+            댓글 달기
+          </button>
+        </form>
+      )}
       {error && <p role="alert">⚠ {error}</p>}
     </section>
   );

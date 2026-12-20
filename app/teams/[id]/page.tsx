@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { getTeamFor, listMembers } from "@/lib/teams";
+import { getTeamFor, listMembers, roleIn, teacherCode } from "@/lib/teams";
 import { listFiles } from "@/lib/files";
 import { recentMessages } from "@/lib/messages";
 import { listDocs } from "@/lib/docs";
@@ -47,14 +47,17 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
     ).map((r) => [r.user_id, r.n]),
   );
   const isOwner = team.owner_id === user.id;
+  const teacher = roleIn(team.id, user.id) === "teacher";
+  const tcode = isOwner ? teacherCode(team) : null;
 
   return (
     <main>
       <p><Link href="/teams">← 내 팀 목록</Link></p>
       <h1>{team.name}</h1>
       {team.description && <p>{team.description}</p>}
+      {teacher && <p>선생님 보기 (읽기 전용)</p>}
 
-      <p><Link href={`/teams/${team.id}/contrib`}>기여도 요약 보기</Link></p>
+      <p><Link href={`/teams/${team.id}/contrib`}>기여도 보고서 (인쇄·CSV)</Link></p>
 
       <section>
         <h2>문서</h2>
@@ -69,26 +72,36 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             ))}
           </ul>
         )}
-        <ActionForm
-          action={createDoc.bind(null, team.id)}
-          submit="새 문서"
-          fields={[{ name: "title", label: "문서 제목", required: true }]}
-        />
+        {!teacher && (
+          <ActionForm
+            action={createDoc.bind(null, team.id)}
+            submit="새 문서"
+            fields={[{ name: "title", label: "문서 제목", required: true }]}
+          />
+        )}
       </section>
 
-      <Chat teamId={team.id} meId={user.id} initial={messages} />
-      <FilePanel teamId={team.id} meId={user.id} isOwner={isOwner} files={files} />
+      <Chat teamId={team.id} meId={user.id} initial={messages} readOnly={teacher} />
+      <FilePanel teamId={team.id} meId={user.id} isOwner={isOwner} files={files} readOnly={teacher} />
 
       <section>
         <h2>멤버 {members.length}명</h2>
-        <p>
-          초대 코드: <code>{team.invite_code}</code> <CopyButton text={team.invite_code} />
-        </p>
+        {!teacher && (
+          <p>
+            초대 코드: <code>{team.invite_code}</code> <CopyButton text={team.invite_code} />
+          </p>
+        )}
+        {tcode && (
+          <p>
+            선생님 초대 코드 (선생님은 읽기만 가능): <code>{tcode}</code> <CopyButton text={tcode} />
+          </p>
+        )}
         <ul>
           {members.map((m) => (
             <li key={m.id}>
               {m.name}
-              {m.role === "owner" && " (팀장)"} — 메시지 {msgCounts.get(m.id) ?? 0}개
+              {m.role === "owner" && " (팀장)"}
+              {m.role === "teacher" ? " (선생님)" : ` — 메시지 ${msgCounts.get(m.id) ?? 0}개`}
             </li>
           ))}
         </ul>

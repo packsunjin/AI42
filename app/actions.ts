@@ -6,7 +6,7 @@ import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
 import { db, logActivity } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
-import { isMember, newInviteCode } from "@/lib/teams";
+import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
 
 export type FormState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
@@ -77,14 +77,16 @@ export async function createTeam(_: FormState, form: FormData): Promise<FormStat
 export async function joinTeam(_: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   const code = str(form, "code").toUpperCase();
-  const team = db.prepare("SELECT id FROM teams WHERE invite_code = ?").get(code) as
-    | { id: number }
+  // 학생 초대 코드면 팀원, 선생님 초대 코드면 읽기 전용 선생님으로 들어간다
+  const team = db.prepare("SELECT id, invite_code FROM teams WHERE invite_code = ? OR teacher_code = ?").get(code, code) as
+    | { id: number; invite_code: string }
     | undefined;
   if (!team) return fail(form, "초대 코드를 찾을 수 없어요.", ["code"]);
+  const role = team.invite_code === code ? "member" : "teacher";
 
   const res = db
-    .prepare("INSERT OR IGNORE INTO team_members (team_id, user_id) VALUES (?, ?)")
-    .run(team.id, user.id);
+    .prepare("INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)")
+    .run(team.id, user.id, role);
   if (res.changes > 0) {
     logActivity(team.id, user.id, "team.join");
     publish(team.id, { type: "members" });
@@ -96,7 +98,9 @@ export async function joinTeam(_: FormState, form: FormData): Promise<FormState>
 /** 팀 페이지에서 createDoc.bind(null, teamId) 로 쓴다. */
 export async function createDoc(teamId: number, _: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
-  if (!isMember(teamId, user.id)) return { error: "팀을 찾을 수 없어요." };
+  const role = roleIn(teamId, user.id);
+  if (!role) return { error: "팀을 찾을 수 없어요." };
+  if (role === "teacher") return { error: TEACHER_READ_ONLY };
   const title = str(form, "title");
   if (!title || title.length > 100) return fail(form, "문서 제목을 1~100자로 입력해 주세요.", ["title"]);
 

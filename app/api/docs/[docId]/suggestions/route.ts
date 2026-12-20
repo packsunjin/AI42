@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: Params) {
 
 /** 내장 AI 패널이 받은 제안을 올린다: { find, replace, reason } */
 export async function POST(req: Request, { params }: Params) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
   const d = await req.json().catch(() => null);
   const res = addSuggestion(ctx.doc, ctx.user.id, String(d?.find ?? ""), String(d?.replace ?? ""), String(d?.reason ?? ""));
@@ -22,7 +22,7 @@ export async function POST(req: Request, { params }: Params) {
 
 /** 수락/거절: { id, accept: boolean } */
 export async function PATCH(req: Request, { params }: Params) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
   const d = await req.json().catch(() => null);
   const res = decideSuggestion(ctx.doc, Number(d?.id), ctx.user.id, d?.accept === true);

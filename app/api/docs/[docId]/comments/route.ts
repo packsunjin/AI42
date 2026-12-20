@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: Params) {
 
 /** 댓글 달기: { body, quote? } */
 export async function POST(req: Request, { params }: Params) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
   const data = await req.json().catch(() => null);
   const res = addComment(ctx.doc, ctx.user.id, String(data?.body ?? ""), String(data?.quote ?? ""), false);
@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: Params) {
 
 /** 해결 표시 바꾸기: { id, resolved } — 팀원 누구나 */
 export async function PATCH(req: Request, { params }: Params) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
   const data = await req.json().catch(() => null);
   const res = db

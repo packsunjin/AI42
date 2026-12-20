@@ -1,0 +1,32 @@
+import { teamContext } from "@/lib/api";
+import { COLUMNS, summarySentence, teamReport } from "@/lib/contrib";
+
+/** 기여도 표를 CSV로 내려준다. 엑셀에서 한글이 깨지지 않게 BOM을 붙인다. */
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const ctx = await teamContext((await params).id);
+  if ("error" in ctx) return ctx.error;
+
+  const cell = (v: string | number) => {
+    let s = String(v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // 엑셀이 수식으로 실행하지 않게
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rows = [
+    [...COLUMNS.map(([label]) => label), "요약", "날짜별 활동"],
+    ...teamReport(ctx.team.id).map((r) => [
+      ...COLUMNS.map(([, get]) => get(r)),
+      summarySentence(r),
+      r.timeline.map((t) => `${t.day}: ${t.items.join(" / ")}`).join("\n"),
+    ]),
+  ];
+  const csv = "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }); // YYYY-MM-DD
+  const filename = `기여도_${ctx.team.name}_${day}.csv`;
+
+  return new Response(csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="report.csv"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    },
+  });
+}

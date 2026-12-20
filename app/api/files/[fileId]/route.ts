@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import { db, logActivity } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
-import { isMember } from "@/lib/teams";
+import { isMember, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { jsonError } from "@/lib/api";
 import { getFile, storedPath } from "@/lib/files";
 import { publish } from "@/lib/events";
@@ -38,6 +38,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ fileId:
 export async function DELETE(_req: Request, { params }: { params: Promise<{ fileId: string }> }) {
   const ctx = await resolve((await params).fileId);
   if ("error" in ctx) return ctx.error;
+  if (roleIn(ctx.file.team_id, ctx.user.id) === "teacher") return jsonError(403, TEACHER_READ_ONLY);
   const owner = db.prepare("SELECT owner_id FROM teams WHERE id = ?").get(ctx.file.team_id) as { owner_id: number };
   if (ctx.file.uploader_id !== ctx.user.id && owner.owner_id !== ctx.user.id)
     return jsonError(403, "올린 사람이나 팀장만 삭제할 수 있어요.");

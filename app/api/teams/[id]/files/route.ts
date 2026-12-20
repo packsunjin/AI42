@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const ctx = await teamContext((await params).id);
+  const ctx = await teamContext((await params).id, true);
   if ("error" in ctx) return ctx.error;
 
   const declared = Number(req.headers.get("content-length") ?? 0);

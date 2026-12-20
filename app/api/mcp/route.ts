@@ -4,7 +4,7 @@ import { getTeamFor, listMembers, listTeams } from "@/lib/teams";
 import { recentMessages } from "@/lib/messages";
 import { docText, getDoc, listComments, listDocs } from "@/lib/docs";
 import { addComment, addSuggestion, listSuggestions, postMessage } from "@/lib/collab";
-import { isMember } from "@/lib/teams";
+import { roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import type { User } from "@/lib/auth";
 
 /*
@@ -34,15 +34,18 @@ const obj = (properties: object, required: string[]) => ({ type: "object", prope
 const S = (description: string) => ({ type: "string", description });
 const N = (description: string) => ({ type: "integer", description });
 
-/** 이 사용자가 볼 수 있는 문서인지 확인하고 돌려준다. */
-function docFor(user: User, id: number) {
+/** 이 사용자가 볼 수 있는 문서인지 확인하고 돌려준다. write 면 선생님(읽기 전용)은 막는다. */
+function docFor(user: User, id: number, write = false) {
   const doc = getDoc(id);
-  if (!doc || !isMember(doc.team_id, user.id)) throw new Error("문서를 찾을 수 없어요.");
+  const role = doc ? roleIn(doc.team_id, user.id) : null;
+  if (!doc || !role) throw new Error("문서를 찾을 수 없어요.");
+  if (write && role === "teacher") throw new Error(TEACHER_READ_ONLY);
   return doc;
 }
-function teamFor(user: User, id: number) {
+function teamFor(user: User, id: number, write = false) {
   const team = getTeamFor(id, user.id);
   if (!team) throw new Error("팀을 찾을 수 없어요.");
+  if (write && roleIn(team.id, user.id) === "teacher") throw new Error(TEACHER_READ_ONLY);
   return team;
 }
 /** collab 함수는 실패하면 에러 문장(string)을 돌려준다 → 도구 에러로 바꾼다. */
@@ -61,7 +64,7 @@ const TOOLS: Tool[] = [
         team_id: t.id,
         name: t.name,
         description: t.description,
-        members: listMembers(t.id).map((m) => m.name),
+        members: listMembers(t.id).map((m) => (m.role === "teacher" ? `${m.name} (선생님)` : m.name)),
       })),
   },
   {
@@ -109,7 +112,7 @@ const TOOLS: Tool[] = [
       ["doc_id", "find", "replace", "reason"],
     ),
     run: (user, a) => {
-      const doc = docFor(user, num(a, "doc_id"));
+      const doc = docFor(user, num(a, "doc_id"), true);
       const res = check(addSuggestion(doc, user.id, str(a, "find"), str(a, "replace"), str(a, "reason")));
       return { suggestion_id: res.id, status: "팀원이 수락하면 문서에 반영돼요." };
     },
@@ -122,7 +125,7 @@ const TOOLS: Tool[] = [
       "body",
     ]),
     run: (user, a) => {
-      const doc = docFor(user, num(a, "doc_id"));
+      const doc = docFor(user, num(a, "doc_id"), true);
       return check(addComment(doc, user.id, str(a, "body"), str(a, "quote"), true));
     },
   },
@@ -145,7 +148,7 @@ const TOOLS: Tool[] = [
     description: "팀 채팅에 메시지를 보낸다 ('○○의 AI'로 표시됨).",
     inputSchema: obj({ team_id: N("팀 번호"), body: S("메시지") }, ["team_id", "body"]),
     run: (user, a) => {
-      const team = teamFor(user, num(a, "team_id"));
+      const team = teamFor(user, num(a, "team_id"), true);
       check(postMessage(team.id, user.id, str(a, "body"), true));
       return { ok: true };
     },
