@@ -140,9 +140,19 @@ function addColumn(db: DatabaseSync, table: string, column: string, def: string)
 const g = globalThis as unknown as { __db?: DatabaseSync };
 
 function open(): DatabaseSync {
+  // 빌드(next build) 중에는 여러 작업이 동시에 파일 DB를 열다 부딪치므로 메모리 DB를 쓴다.
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    const mem = new DatabaseSync(":memory:");
+    mem.exec(SCHEMA);
+    return migrate(mem);
+  }
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const db = new DatabaseSync(path.join(DATA_DIR, "app.db"));
   db.exec(SCHEMA);
+  return migrate(db);
+}
+
+function migrate(db: DatabaseSync): DatabaseSync {
   // via_ai = 1 이면 사람이 아니라 그 사람의 AI가 한 것
   addColumn(db, "messages", "via_ai", "INTEGER NOT NULL DEFAULT 0");
   addColumn(db, "comments", "via_ai", "INTEGER NOT NULL DEFAULT 0");
