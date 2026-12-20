@@ -5,6 +5,9 @@ import { all } from "@/lib/db";
 import { getTeamFor, listMembers } from "@/lib/teams";
 import { listFiles } from "@/lib/files";
 import { recentMessages } from "@/lib/messages";
+import { listDocs } from "@/lib/docs";
+import { createDoc } from "@/app/actions";
+import ActionForm from "@/components/ActionForm";
 import Chat from "@/components/Chat";
 import FilePanel from "@/components/FilePanel";
 import CopyButton from "@/components/CopyButton";
@@ -17,6 +20,8 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "team.join": () => "팀에 참여했어요",
   "file.upload": (d) => `파일 "${d}"을(를) 올렸어요`,
   "file.delete": (d) => `파일 "${d}"을(를) 삭제했어요`,
+  "doc.create": (d) => `문서 "${d}"을(를) 만들었어요`,
+  comment: (d) => `문서 "${d}"에 댓글을 달았어요`,
 };
 
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,6 +31,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
   const members = listMembers(team.id);
   const files = listFiles(team.id);
+  const docs = listDocs(team.id);
   const messages = recentMessages(team.id);
   const activity = all<{ id: number; kind: string; detail: string; created_at: string; user_name: string }>(
     `SELECT a.id, a.kind, a.detail, a.created_at, u.name AS user_name FROM activity a
@@ -45,6 +51,28 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
       <p><Link href="/teams">← 내 팀 목록</Link></p>
       <h1>{team.name}</h1>
       {team.description && <p>{team.description}</p>}
+
+      <p><Link href={`/teams/${team.id}/contrib`}>기여도 요약 보기</Link></p>
+
+      <section>
+        <h2>문서</h2>
+        {docs.length === 0 ? (
+          <p>문서가 없어요.</p>
+        ) : (
+          <ul>
+            {docs.map((d) => (
+              <li key={d.id}>
+                <Link href={`/docs/${d.id}`}>{d.title}</Link> — {d.creator_name}, 마지막 수정 <Time value={d.updated_at} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <ActionForm
+          action={createDoc.bind(null, team.id)}
+          submit="새 문서"
+          fields={[{ name: "title", label: "문서 제목", required: true }]}
+        />
+      </section>
 
       <Chat teamId={team.id} meId={user.id} initial={messages} />
       <FilePanel teamId={team.id} meId={user.id} isOwner={isOwner} files={files} />

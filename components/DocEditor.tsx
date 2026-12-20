@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import * as Y from "yjs";
+import { fromB64, toB64 } from "@/lib/b64";
+import { diff, shiftPos } from "@/lib/textDiff";
+import Comments from "./Comments";
+
+/**
+ * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
+ * - 내가 쓴 것: textarea → Y.Text → 서버로 POST
+ * - 남이 쓴 것: 서버(SSE) → Y.Text → textarea (내 커서 위치 유지)
+ * - 한글 조합 중에는 내 글도 남의 편집도 반영하지 않고, 조합이 끝나면 한꺼번에 반영한다.
+ */
+export default function DocEditor({
+  docId,
+  teamId,
+  initialState,
+}: {
+  docId: number;
+  teamId: number;
+  initialState: string;
+}) {
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const [status, setStatus] = useState("저장됨");
+  const [quote, setQuote] = useState("");
+  const [commentsVersion, setCommentsVersion] = useState(0);
+
+  useEffect(() => {
+    const el = ta.current!;
+    const doc = new Y.Doc();
+    const text = doc.getText("body");
+    Y.applyUpdate(doc, fromB64(initialState), "remote");
+    el.value = text.toString();
+
+    // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
+    let pending: Uint8Array[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let sending = false;
+
+    async function flush() {
+      if (sending || pending.length === 0) return;
+      sending = true;
+      const update = Y.mergeUpdates(pending);
+      pending = [];
+      setStatus("저장 중…");
+      try {
+        const res = await fetch(`/api/docs/${docId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ update: toB64(update) }),
+        });
+        if (!res.ok) throw new Error();
+        setStatus(pending.length ? "저장 중…" : "저장됨");
+      } catch {
+        pending.unshift(update);
+        setStatus("저장 실패, 다시 시도 중…");
+        timer = setTimeout(flush, 2000);
+      } finally {
+        sending = false;
+      }
+      if (pending.length) schedule();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(flush, 200);
+    }
+    doc.on("update", (update: Uint8Array, origin: unknown) => {
+      if (origin === "local") {
+        pending.push(update);
+        schedule();
+      }
+    });
+
+    // --- textarea 를 Y.Text 에 반영 ---
+    function syncLocal() {
+      const [pos, del, ins] = diff(text.toString(), el.value);
+      if (!del && !ins) return;
+      doc.transact(() => {
+        if (del) text.delete(pos, del);
+        if (ins) text.insert(pos, ins);
+      }, "local");
+    }
+
+    // --- 남의 편집을 textarea 에 반영 (커서 유지) ---
+    text.observe((e, tx) => {
+      if (tx.origin === "local") return;
+      const start = shiftPos(el.selectionStart, e.delta);
+      const end = shiftPos(el.selectionEnd, e.delta);
+      el.value = text.toString();
+      if (document.activeElement === el) el.setSelectionRange(start, end);
+    });
+
+    let composing = false;
+    let waiting: Uint8Array[] = [];
+    function applyRemote(update: Uint8Array) {
+      if (composing) waiting.push(update);
+      else Y.applyUpdate(doc, update, "remote");
+    }
+
+    // 조합 중인 글자(ㅎ→하→한)는 조합이 끝났을 때 한 번만 반영한다 (기여도 글자 수가 부풀지 않게)
+    const onInput = () => {
+      if (!composing) syncLocal();
+    };
+    const onStart = () => (composing = true);
+    const onEnd = () => {
+      composing = false;
+      syncLocal();
+      const queued = waiting;
+      waiting = [];
+      queued.forEach((u) => Y.applyUpdate(doc, u, "remote"));
+    };
+    el.addEventListener("input", onInput);
+    el.addEventListener("compositionstart", onStart);
+    el.addEventListener("compositionend", onEnd);
+
+    // --- 실시간 수신 ---
+    const es = new EventSource(`/api/teams/${teamId}/stream`);
+    let first = true;
+    es.onmessage = async (m) => {
+      const ev = JSON.parse(m.data);
+      if (ev.type === "ready") {
+        if (!first) {
+          // 다시 연결됨: 끊긴 동안의 편집을 받아 합치고, 못 보낸 편집은 다시 보낸다
+          const res = await fetch(`/api/docs/${docId}`);
+          if (res.ok) applyRemote(fromB64((await res.json()).state));
+          setCommentsVersion((v) => v + 1);
+          flush();
+        }
+        first = false;
+      } else if (ev.docId === docId && ev.type === "doc") applyRemote(fromB64(ev.update));
+      else if (ev.docId === docId && ev.type === "comments") setCommentsVersion((v) => v + 1);
+    };
+    es.onerror = () => setStatus((s) => (s === "저장됨" ? "연결 끊김, 다시 연결 중…" : s));
+
+    // 페이지를 떠날 때 못 보낸 편집이 있으면 경고
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (pending.length || sending) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeave);
+
+    return () => {
+      es.close();
+      clearTimeout(timer);
+      flush();
+      el.removeEventListener("input", onInput);
+      el.removeEventListener("compositionstart", onStart);
+      el.removeEventListener("compositionend", onEnd);
+      window.removeEventListener("beforeunload", onLeave);
+      doc.destroy();
+    };
+  }, [docId, teamId, initialState]);
+
+  return (
+    <>
+      <p>
+        <small>{status}</small>
+      </p>
+      <textarea
+        ref={ta}
+        aria-label="문서 내용"
+        rows={20}
+        style={{ width: "100%" }}
+        onSelect={(e) => {
+          const t = e.currentTarget;
+          setQuote(t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300));
+        }}
+      />
+      <Comments docId={docId} quote={quote} clearQuote={() => setQuote("")} version={commentsVersion} />
+    </>
+  );
+}

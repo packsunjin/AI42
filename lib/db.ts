@@ -66,11 +66,43 @@ CREATE TABLE IF NOT EXISTS activity (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   team_id    INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
   user_id    INTEGER NOT NULL REFERENCES users(id),
-  kind       TEXT NOT NULL,   -- 'team.create' | 'team.join' | 'file.upload' | 'file.delete'
+  kind       TEXT NOT NULL,   -- 'team.create' | 'team.join' | 'file.upload' | 'file.delete' | 'doc.create' | 'comment'
   detail     TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS activity_team ON activity(team_id, id);
+
+-- 공동 문서. state = Yjs 문서 전체 상태(바이너리)
+CREATE TABLE IF NOT EXISTS docs (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  team_id    INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  creator_id INTEGER NOT NULL REFERENCES users(id),
+  state      BLOB,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 누가 문서에 몇 글자를 넣고 지웠는지 (기여도 계산용)
+CREATE TABLE IF NOT EXISTS doc_edits (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id     INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  inserted   INTEGER NOT NULL,
+  deleted    INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS doc_edits_doc ON doc_edits(doc_id);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id     INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  quote      TEXT NOT NULL DEFAULT '',  -- 댓글이 가리키는 문서 속 문장 (선택)
+  body       TEXT NOT NULL,
+  resolved   INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
 
 // Keep one connection across Next.js hot reloads in dev.

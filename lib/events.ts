@@ -8,7 +8,10 @@ import { EventEmitter } from "node:events";
 export type TeamEvent =
   | { type: "message"; message: ChatMessage }
   | { type: "files" }
-  | { type: "members" };
+  | { type: "members" }
+  | { type: "docs" } // 문서 목록이 바뀜
+  | { type: "doc"; docId: number; update: string } // 문서 편집 (base64 Yjs 업데이트)
+  | { type: "comments"; docId: number };
 
 export type ChatMessage = {
   id: number;

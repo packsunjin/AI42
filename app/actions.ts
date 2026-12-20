@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, logActivity } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
-import { newInviteCode } from "@/lib/teams";
+import { isMember, newInviteCode } from "@/lib/teams";
 import { publish } from "@/lib/events";
 
 export type FormState = { error?: string; values?: Record<string, string> } | undefined;
@@ -89,4 +89,19 @@ export async function joinTeam(_: FormState, form: FormData): Promise<FormState>
   }
   revalidatePath("/teams");
   redirect(`/teams/${team.id}`);
+}
+
+/** 팀 페이지에서 createDoc.bind(null, teamId) 로 쓴다. */
+export async function createDoc(teamId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (!isMember(teamId, user.id)) return { error: "팀을 찾을 수 없어요." };
+  const title = str(form, "title");
+  if (!title || title.length > 100) return fail(form, "문서 제목을 1~100자로 입력해 주세요.", ["title"]);
+
+  const { lastInsertRowid } = db
+    .prepare("INSERT INTO docs (team_id, title, creator_id) VALUES (?, ?, ?)")
+    .run(teamId, title, user.id);
+  logActivity(teamId, user.id, "doc.create", title);
+  publish(teamId, { type: "docs" });
+  redirect(`/docs/${lastInsertRowid}`);
 }

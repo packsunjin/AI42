@@ -30,7 +30,7 @@ export default function Chat({ teamId, meId, initial }: { teamId: number; meId: 
         }
         first = false;
       } else if (ev.type === "message") add(ev.message);
-      else router.refresh(); // 파일·멤버가 바뀜
+      else if (["files", "members", "docs"].includes(ev.type)) router.refresh(); // 목록이 바뀜
     };
     es.onerror = () => setLive(false);
     return () => es.close();
