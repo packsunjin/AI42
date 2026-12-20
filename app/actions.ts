@@ -148,3 +148,11 @@ export async function removeToken(form: FormData) {
   deleteToken(user.id, Number(form.get("id")));
   revalidatePath("/settings");
 }
+
+/** 내 진로 저장 (키워드 우주의 진로 별) */
+export async function setCareer(career: string) {
+  const user = await requireUser();
+  const v = career.trim().slice(0, 40);
+  db.prepare("UPDATE users SET career = ? WHERE id = ?").run(v, user.id);
+  return v;
+}

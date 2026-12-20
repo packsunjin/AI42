@@ -1,16 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from "d3-force";
 import { keywordGraph, type Graph } from "@/lib/keywords";
 
 /**
- * 키워드 우주: 많이 쓴 낱말은 크고 밝은 별, 같은 문장에 함께 나온 낱말은 별자리 선으로 잇는다.
- * 서로 자주 엮인 무리는 같은 색 성운으로 감싼다.
+ * 키워드 우주 (반 3D)
+ * - 많이 쓴 낱말은 크고 밝은 별, 같은 문장에 함께 나온 낱말은 별자리 선으로 잇는다.
+ * - 서로 자주 엮인 무리(또는 쓴 사람)는 같은 색 성운으로 감싼다.
+ * - 진로를 넣으면 가운데에 진로 별이 뜨고, 아무것과도 안 이어진 별은 점선 고리(외톨이 별)로 표시한다.
+ * - 끌거나 손가락으로 쓸면 돌아가고, 가만히 두면 천천히 혼자 돈다.
  */
 const PALETTE = ["#7aa2ff", "#c084fc", "#f472b6", "#5eead4", "#fbbf24", "#60a5fa", "#fb923c", "#a3e635"];
+const GOLD = "#ffd84d";
 
-type Star = { id: number; word: string; n: number; x: number; y: number; r: number; c: number };
+type Star = { id: number; word: string; n: number; r: number; c: string; group: string; goal: boolean; lonely: boolean; x: number; y: number; z: number };
 
 function seeded(seed: number) {
   return () => {
@@ -30,7 +34,8 @@ function clusters(g: Graph) {
       [e.a, e.b],
       [e.b, e.a],
     ]) {
-      if (g.nodes[b].n >= g.nodes[a].n && b !== a && e.w > best[a].w) best[a] = { to: b, w: e.w };
+      if (g.nodes[a].goal || g.nodes[b].goal) continue;
+      if (g.nodes[b].n >= g.nodes[a].n && e.w > best[a].w) best[a] = { to: b, w: e.w };
     }
   }
   const root = (i: number, seen = new Set<number>()): number =>
@@ -39,41 +44,88 @@ function clusters(g: Graph) {
   return g.nodes.map((_, i) => {
     const r = root(i);
     if (!roots.has(r)) roots.set(r, roots.size);
-    return roots.get(r)! % PALETTE.length;
+    return roots.get(r)!;
   });
 }
 
-function layout(g: Graph, W: number, H: number): Star[] {
-  const top = g.nodes[0]?.n ?? 1;
-  const color = clusters(g);
+/** 외톨이 별(아무것과도 안 이어진 별)과 진로 별에 이어진 별 */
+export function analyze(g: Graph) {
+  const degree = g.nodes.map(() => 0);
+  for (const e of g.edges) {
+    degree[e.a]++;
+    degree[e.b]++;
+  }
+  const gi = g.nodes.findIndex((k) => k.goal);
+  const lonely = g.nodes.filter((k, i) => !k.goal && degree[i] === 0).map((k) => k.word);
+  const goalLinks =
+    gi < 0
+      ? []
+      : g.edges
+          .filter((e) => e.a === gi || e.b === gi)
+          .map((e) => ({ word: g.nodes[e.a === gi ? e.b : e.a].word, w: e.w }))
+          .sort((a, b) => b.w - a.w);
+  return { lonely, goalLinks, hasGoal: gi >= 0 };
+}
+
+function layout(
+  g: Graph,
+  W: number,
+  H: number,
+  colorOf: (word: string, cluster: number) => { c: string; group: string },
+): Star[] {
+  const top = Math.max(1, ...g.nodes.filter((k) => !k.goal).map((k) => k.n));
+  const cl = clusters(g);
+  const { lonely } = analyze(g);
   const rand = seeded(7);
-  const nodes = g.nodes.map((k, i) => ({
-    id: i,
-    word: k.word,
-    n: k.n,
-    r: 2.2 + Math.sqrt(k.n / top) * 7,
-    c: color[i],
-    x: W / 2 + (rand() - 0.5) * W * 0.6,
-    y: H / 2 + (rand() - 0.5) * H * 0.6,
-  }));
+  const nodes = g.nodes.map((k, i) => {
+    const { c, group } = k.goal ? { c: GOLD, group: "goal" } : colorOf(k.word, cl[i]);
+    return {
+      id: i,
+      word: k.word,
+      n: k.n,
+      goal: !!k.goal,
+      lonely: lonely.includes(k.word),
+      r: k.goal ? 9 : 2.2 + Math.sqrt(k.n / top) * 7,
+      c,
+      group,
+      x: W / 2 + (rand() - 0.5) * W * 0.6,
+      y: H / 2 + (rand() - 0.5) * H * 0.6,
+      z: 0,
+      ...(k.goal ? { fx: W / 2, fy: H / 2 } : {}),
+    };
+  });
   const links = g.edges.map((e) => ({ source: e.a, target: e.b, w: e.w }));
   const sim = forceSimulation(nodes)
     .force(
       "link",
       forceLink(links)
         .id((d) => (d as { id: number }).id)
-        .distance((l) => 70 / Math.sqrt((l as { w: number }).w))
-        .strength(0.6),
+        .distance((l) => 80 / Math.sqrt((l as { w: number }).w))
+        .strength(0.55),
     )
-    .force("charge", forceManyBody().strength(-160))
+    .force("charge", forceManyBody().strength(-170))
     .force("center", forceCenter(W / 2, H / 2))
     .force("x", forceX(W / 2).strength(0.05))
     .force("y", forceY(H / 2).strength(0.08))
     .force("collide", forceCollide<(typeof nodes)[number]>((d) => d.r + 14 + d.word.length * 3))
     .stop();
   for (let i = 0; i < 320; i++) sim.tick();
-  const pad = 40;
-  return nodes.map((d) => ({ ...d, x: Math.max(pad, Math.min(W - pad, d.x)), y: Math.max(pad, Math.min(H - pad, d.y)) }));
+  // 무리마다 깊이를 달리 주어 입체감을 낸다
+  const groups = [...new Set(nodes.map((d) => d.group))];
+  const depth = Math.min(W, H) * 0.5;
+  // 화면을 채우도록 크기 맞추기
+  const mx = Math.max(1, ...nodes.map((d) => Math.abs(d.x - W / 2)));
+  const my = Math.max(1, ...nodes.map((d) => Math.abs(d.y - H / 2)));
+  const fit = Math.min((W * 0.4) / mx, (H * 0.38) / my, 2.4);
+  return nodes.map((d) => {
+    const band = d.goal ? 0 : ((groups.indexOf(d.group) % 3) - 1) * 0.45;
+    return {
+      ...d,
+      x: (d.x - W / 2) * fit,
+      y: (d.y - H / 2) * fit,
+      z: d.goal ? 0 : (band + (rand() - 0.5) * 0.7) * depth,
+    };
+  });
 }
 
 export default function Galaxy({
@@ -84,6 +136,12 @@ export default function Galaxy({
   selected,
   onSelect,
   compact = false,
+  goal = "",
+  owners,
+  people,
+  colorBy = "idea",
+  flat = false,
+  onFlatChange,
 }: {
   text: string;
   width?: number;
@@ -92,17 +150,90 @@ export default function Galaxy({
   selected?: string | null;
   onSelect?: (word: string | null) => void;
   compact?: boolean;
+  goal?: string;
+  /** 낱말 → 가장 많이 쓴 사람 id */
+  owners?: Record<string, number>;
+  people?: Record<number, { name: string; h: number }>;
+  colorBy?: "idea" | "person";
+  /** true = 평면(읽기), false = 입체(둘러보기). 작은 미리보기는 늘 평면 */
+  flat?: boolean;
+  onFlatChange?: (flat: boolean) => void;
 }) {
-  const graph = useMemo(() => keywordGraph(text, max), [text, max]);
-  const sig = graph.nodes.map((k) => k.word + k.n).join(",") + "|" + graph.edges.map((e) => `${e.a}-${e.b}-${e.w}`).join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stars = useMemo(() => layout(graph, width, height), [sig, width, height]);
+  const W = width;
+  const H = height;
+  const graph = useMemo(() => keywordGraph(text, max, goal), [text, max, goal]);
+  const sig =
+    graph.nodes.map((k) => k.word + k.n).join(",") + "|" + graph.edges.map((e) => `${e.a}-${e.b}-${e.w}`).join(",") + colorBy;
+  const stars = useMemo(
+    () =>
+      layout(graph, W, H, (word, cluster) => {
+        if (colorBy === "person" && owners && people) {
+          const p = people[owners[word]];
+          return p ? { c: `hsl(${p.h} 85% 70%)`, group: "p" + owners[word] } : { c: "#9aa3c7", group: "none" };
+        }
+        return { c: PALETTE[cluster % PALETTE.length], group: "c" + cluster };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sig, W, H],
+  );
+
+  /* ---- 입체 ↔ 평면 ----
+   * t: 0 = 입체, 1 = 평면. 바뀔 때만 부드럽게 넘어가고, 평면이 되면 애니메이션을 멈춰 가볍게 둔다. */
+  const target = compact || flat ? 1 : 0;
+  const [rot, setRot] = useState({ yaw: -0.35, pitch: 0.18 });
+  const [t, setT] = useState(target);
   const [hover, setHover] = useState<number | null>(null);
+  const drag = useRef<{ x: number; y: number; moved: number } | null>(null);
+  const tRef = useRef(target);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      tRef.current = target;
+      setT(target);
+      return;
+    }
+    let raf = 0;
+    const from = tRef.current;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / 600);
+      const moving = p < 1 && from !== target;
+      tRef.current = from + (target - from) * (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+      if (!moving) tRef.current = target;
+      setT(tRef.current);
+      const spin = target === 0 && !drag.current && hover === null;
+      if (spin) setRot((r) => ({ ...r, yaw: r.yaw + 0.0016 }));
+      if (moving || target === 0) raf = requestAnimationFrame(tick); // 평면에 다 닿으면 멈춘다
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, hover]);
+
+  const f = Math.max(W, H) * 1.3;
+  const k3 = 1 - t; // 입체 정도
+  const cy = Math.cos(rot.yaw * k3);
+  const sy = Math.sin(rot.yaw * k3);
+  const cp = Math.cos(rot.pitch * k3);
+  const sp = Math.sin(rot.pitch * k3);
+  const project = (x: number, y: number, z0: number) => {
+    const z = z0 * k3;
+    const x1 = x * cy + z * sy;
+    const z1 = -x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const s = f / (f + z2);
+    return { x: W / 2 + x1 * s, y: H / 2 + y2 * s, s, z: z2 };
+  };
+  const P = stars.map((s) => project(s.x, s.y, s.z));
+  const zs = P.map((p) => p.z);
+  const zMin = Math.min(...zs, 0);
+  const zMax = Math.max(...zs, 1);
+  const near01 = (z: number) => 1 - k3 * ((z - zMin) / (zMax - zMin || 1)); // 1 = 가까움 (평면이면 모두 1)
 
   const bg = useMemo(() => {
     const r = seeded(42);
-    return Array.from({ length: compact ? 60 : 160 }, () => ({ x: r() * width, y: r() * height, s: r() * 1.1 + 0.2, d: r() * 6 }));
-  }, [width, height, compact]);
+    return Array.from({ length: compact ? 70 : 180 }, () => ({ x: r() * W, y: r() * H, s: r() * 1.1 + 0.2, d: r() * 0.9 + 0.1, t: r() * 6 }));
+  }, [W, H, compact]);
+  const wrap = (v: number, m: number) => ((v % m) + m) % m;
 
   const focus = hover ?? stars.find((s) => s.word === selected)?.id ?? null;
   const near = new Set<number>();
@@ -114,20 +245,72 @@ export default function Galaxy({
     }
   }
   const dim = (i: number) => focus !== null && !near.has(i);
-
-  const groups = new Map<number, Star[]>();
-  for (const s of stars) groups.set(s.c, [...(groups.get(s.c) ?? []), s]);
   const maxW = Math.max(1, ...graph.edges.map((e) => e.w));
+  const groups = new Map<string, number[]>();
+  stars.forEach((s, i) => !s.goal && groups.set(s.group, [...(groups.get(s.group) ?? []), i]));
+  const order = stars.map((_, i) => i).sort((a, b) => P[b].z - P[a].z); // 먼 별부터 그린다
+
+  const interactive = !compact;
+  const pick = (word: string) => onSelect?.(selected === word ? null : word);
 
   return (
     <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className="galaxy"
+      viewBox={`0 0 ${W} ${H}`}
+      className={interactive ? "galaxy galaxy-3d" : "galaxy"}
       role="img"
       aria-label={`키워드 우주: ${stars
         .slice(0, 8)
         .map((s) => `${s.word} ${s.n}번`)
-        .join(", ")}`}
+        .join(", ")}${interactive ? ". 끌거나 방향키로 돌려 볼 수 있어요." : ""}`}
+      tabIndex={interactive ? 0 : undefined}
+      onKeyDown={
+        interactive
+          ? (e) => {
+              const k = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
+              if (!k) return;
+              e.preventDefault();
+              setRot((r) => ({ yaw: r.yaw + k[0], pitch: Math.max(-1.1, Math.min(1.1, r.pitch + k[1])) }));
+            }
+          : undefined
+      }
+      onPointerDown={
+        interactive
+          ? (e) => {
+              drag.current = { x: e.clientX, y: e.clientY, moved: 0 };
+              (e.currentTarget as SVGSVGElement).setPointerCapture(e.pointerId);
+            }
+          : undefined
+      }
+      onPointerMove={
+        interactive
+          ? (e) => {
+              const d = drag.current;
+              if (!d) return;
+              const dx = e.clientX - d.x;
+              const dy = e.clientY - d.y;
+              d.x = e.clientX;
+              d.y = e.clientY;
+              d.moved += Math.abs(dx) + Math.abs(dy);
+              if (d.moved > 6 && flat) onFlatChange?.(false); // 평면에서 끌면 다시 입체로
+              setRot((r) => ({ yaw: r.yaw + dx * 0.008, pitch: Math.max(-1.1, Math.min(1.1, r.pitch - dy * 0.008)) }));
+            }
+          : undefined
+      }
+      onPointerUp={
+        interactive
+          ? (e) => {
+              const d = drag.current;
+              drag.current = null;
+              if (d && d.moved < 6) {
+                // 끌지 않고 누른 것: 그 자리의 별을 고른다
+                const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-word]");
+                const w = el?.getAttribute("data-word");
+                if (w) pick(w);
+              }
+            }
+          : undefined
+      }
+      onPointerCancel={() => (drag.current = null)}
       onMouseLeave={() => setHover(null)}
     >
       <defs>
@@ -146,117 +329,119 @@ export default function Galaxy({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        {graph.edges.map((e, i) => {
-          const a = stars[e.a];
-          const b = stars[e.b];
-          return (
-            <linearGradient key={i} id={`g-e${i}`} gradientUnits="userSpaceOnUse" x1={a.x} y1={a.y} x2={b.x} y2={b.y}>
-              <stop offset="0%" stopColor={PALETTE[a.c]} />
-              <stop offset="100%" stopColor={PALETTE[b.c]} />
-            </linearGradient>
-          );
-        })}
+        {graph.edges.map((e, i) => (
+          <linearGradient key={i} id={`g-e${i}`} gradientUnits="userSpaceOnUse" x1={P[e.a].x} y1={P[e.a].y} x2={P[e.b].x} y2={P[e.b].y}>
+            <stop offset="0%" stopColor={stars[e.a].c} />
+            <stop offset="100%" stopColor={stars[e.b].c} />
+          </linearGradient>
+        ))}
       </defs>
 
-      <rect width={width} height={height} fill="url(#g-space)" />
+      <rect width={W} height={H} fill="url(#g-space)" />
 
+      {/* 배경 별: 가까운 별일수록 더 많이 밀려서(시차) 깊이감 */}
       <g aria-hidden>
         {bg.map((s, i) => (
-          <circle key={i} cx={s.x} cy={s.y} r={s.s} fill="#fff" className="g-twinkle" style={{ animationDelay: `${s.d}s` }} />
+          <circle
+            key={i}
+            cx={wrap(s.x + rot.yaw * k3 * 140 * s.d, W)}
+            cy={wrap(s.y - rot.pitch * k3 * 90 * s.d, H)}
+            r={s.s}
+            fill="#fff"
+            className="g-twinkle"
+            style={{ animationDelay: `${s.t}s` }}
+          />
         ))}
       </g>
 
       <g aria-hidden filter="url(#g-nebula)" style={{ mixBlendMode: "screen" }}>
-        {[...groups].map(([c, list]) => {
-          const cx = list.reduce((t, s) => t + s.x, 0) / list.length;
-          const cy = list.reduce((t, s) => t + s.y, 0) / list.length;
-          const spread = Math.max(40, ...list.map((s) => Math.hypot(s.x - cx, s.y - cy)));
+        {[...groups].map(([key, ids]) => {
+          const cx = ids.reduce((t, i) => t + P[i].x, 0) / ids.length;
+          const cyy = ids.reduce((t, i) => t + P[i].y, 0) / ids.length;
+          const spread = Math.max(40, ...ids.map((i) => Math.hypot(P[i].x - cx, P[i].y - cyy)));
           return (
-            <g key={c} opacity={focus !== null && !list.some((s) => near.has(s.id)) ? 0.25 : 1}>
-              <ellipse cx={cx} cy={cy} rx={spread * 1.1} ry={spread * 0.8} fill={PALETTE[c]} opacity={0.22} />
-              {list.map((s) => (
-                <circle key={s.id} cx={s.x} cy={s.y} r={s.r * 5} fill={PALETTE[c]} opacity={0.18} />
+            <g key={key} opacity={focus !== null && !ids.some((i) => near.has(i)) ? 0.25 : 1}>
+              <ellipse cx={cx} cy={cyy} rx={spread * 1.1} ry={spread * 0.8} fill={stars[ids[0]].c} opacity={0.2} />
+              {ids.map((i) => (
+                <circle key={i} cx={P[i].x} cy={P[i].y} r={stars[i].r * 5 * P[i].s} fill={stars[i].c} opacity={0.16} />
               ))}
             </g>
           );
         })}
+        {stars.some((s) => s.goal) && (
+          <circle cx={P[stars.length - 1].x} cy={P[stars.length - 1].y} r={70} fill={GOLD} opacity={0.18} />
+        )}
       </g>
 
       <g aria-hidden>
         {graph.edges.map((e, i) => {
-          const a = stars[e.a];
-          const b = stars[e.b];
           const on = focus !== null && (e.a === focus || e.b === focus);
+          const depth = (near01(P[e.a].z) + near01(P[e.b].z)) / 2;
+          const goalEdge = stars[e.a].goal || stars[e.b].goal;
           return (
             <line
               key={i}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
+              x1={P[e.a].x}
+              y1={P[e.a].y}
+              x2={P[e.b].x}
+              y2={P[e.b].y}
               stroke={`url(#g-e${i})`}
-              strokeWidth={0.5 + (e.w / maxW) * 2}
+              strokeWidth={(0.5 + (e.w / maxW) * 2) * (0.6 + depth * 0.6) * (goalEdge ? 1.4 : 1)}
               strokeLinecap="round"
-              opacity={focus === null ? 0.25 + (e.w / maxW) * 0.45 : on ? 0.95 : 0.06}
-              style={{ transition: "opacity .25s" }}
+              strokeDasharray={goalEdge ? "1 5" : undefined}
+              opacity={focus === null ? (0.18 + (e.w / maxW) * 0.4) * (0.5 + depth * 0.6) : on ? 0.95 : 0.05}
             />
           );
         })}
       </g>
 
       <g>
-        {stars.map((s, i) => {
-          const big = s.r > 6;
+        {order.map((i) => {
+          const s = stars[i];
+          const p = P[i];
+          const depth = near01(p.z);
+          const r = s.r * p.s;
+          const big = s.goal || s.r > 6;
           return (
             <g
               key={s.word}
-              transform={`translate(${s.x} ${s.y})`}
-              opacity={dim(s.id) ? 0.22 : 1}
-              style={{ transition: "opacity .25s", cursor: onSelect ? "pointer" : "default" }}
-              onMouseEnter={() => setHover(s.id)}
-              onClick={() => onSelect?.(selected === s.word ? null : s.word)}
-              tabIndex={onSelect ? 0 : undefined}
-              role={onSelect ? "button" : undefined}
-              aria-label={`${s.word} ${s.n}번`}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelect?.(selected === s.word ? null : s.word);
-                }
-              }}
-              onFocus={() => setHover(s.id)}
-              onBlur={() => setHover(null)}
+              data-word={s.word}
+              transform={`translate(${p.x} ${p.y})`}
+              opacity={(dim(i) ? 0.2 : 1) * (0.45 + depth * 0.55)}
+              style={{ cursor: onSelect ? "pointer" : undefined }}
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(null)}
+              onClick={interactive ? undefined : () => pick(s.word)}
             >
-              <g className="g-float" style={{ animationDelay: `${(i % 7) * 0.7}s` }}>
-                <circle r={s.r * 2.6} fill={PALETTE[s.c]} opacity={0.28} filter="url(#g-glow)" />
-                <circle r={s.r} fill={PALETTE[s.c]} filter="url(#g-glow)" />
-                <circle r={s.r * 0.55} fill="#fff" />
-                {big && (
-                  <path
-                    d={`M${-s.r * 2.4} 0H${s.r * 2.4}M0 ${-s.r * 2.4}V${s.r * 2.4}`}
-                    stroke="#fff"
-                    strokeWidth={0.6}
-                    opacity={0.55}
-                  />
-                )}
-                {selected === s.word && (
-                  <circle r={s.r + 6} fill="none" stroke="#fff" strokeWidth={1.2} strokeDasharray="3 3" className="g-spin" />
-                )}
-                <text
-                  y={s.r + (compact ? 11 : 15)}
-                  textAnchor="middle"
-                  fontSize={(compact ? 9 : 11) + Math.sqrt(s.r) * (compact ? 2 : 2.8)}
-                  fontWeight={s.r > 5 ? 700 : 500}
-                  fill="#fff"
-                  fillOpacity={s.r > 5 ? 0.95 : 0.72}
-                  style={{ fontFamily: "var(--sans)", paintOrder: "stroke", letterSpacing: "-0.01em" }}
-                  stroke="#05051a"
-                  strokeWidth={3}
-                  strokeOpacity={0.6}
-                >
-                  {s.word}
-                </text>
-              </g>
+              <circle r={r * 2.6} fill={s.c} opacity={0.28} filter="url(#g-glow)" />
+              <circle r={r} fill={s.c} filter="url(#g-glow)" />
+              <circle r={r * 0.55} fill="#fff" />
+              {big && (
+                <path
+                  d={`M${-r * 2.6} 0H${r * 2.6}M0 ${-r * 2.6}V${r * 2.6}${s.goal ? `M${-r * 1.6} ${-r * 1.6}L${r * 1.6} ${r * 1.6}M${r * 1.6} ${-r * 1.6}L${-r * 1.6} ${r * 1.6}` : ""}`}
+                  stroke={s.goal ? GOLD : "#fff"}
+                  strokeWidth={0.7}
+                  opacity={0.6}
+                />
+              )}
+              {s.lonely && <circle r={r + 5} fill="none" stroke="#fff" strokeOpacity={0.55} strokeDasharray="2 3" />}
+              {selected === s.word && (
+                <circle r={r + 7} fill="none" stroke="#fff" strokeWidth={1.3} strokeDasharray="3 3" className="g-spin" />
+              )}
+              <text
+                y={r + (compact ? 11 : 15) * p.s}
+                textAnchor="middle"
+                fontSize={((compact ? 9 : 11) + Math.sqrt(s.r) * (compact ? 2 : 2.8)) * p.s}
+                fontWeight={s.r > 5 ? 700 : 500}
+                fill={s.goal ? GOLD : "#fff"}
+                fillOpacity={s.r > 5 ? 0.95 : 0.75}
+                style={{ fontFamily: "var(--sans)", paintOrder: "stroke", letterSpacing: "-0.01em" }}
+                stroke="#05051a"
+                strokeWidth={3}
+                strokeOpacity={0.6}
+              >
+                {s.goal ? `진로: ${s.word}` : s.word}
+              </text>
             </g>
           );
         })}

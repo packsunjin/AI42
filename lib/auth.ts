@@ -7,7 +7,7 @@ import { db } from "./db";
 const COOKIE = "session";
 const SESSION_DAYS = 14;
 
-export type User = { id: number; email: string; name: string };
+export type User = { id: number; email: string; name: string; career: string };
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
@@ -53,7 +53,7 @@ export async function currentUser(): Promise<User | null> {
   if (!token) return null;
   const row = db
     .prepare(
-      `SELECT u.id, u.email, u.name, s.expires_at FROM sessions s
+      `SELECT u.id, u.email, u.name, u.career, s.expires_at FROM sessions s
        JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
     )
     .get(token) as (User & { expires_at: string }) | undefined;
@@ -62,7 +62,7 @@ export async function currentUser(): Promise<User | null> {
     db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
     return null;
   }
-  return { id: row.id, email: row.email, name: row.name };
+  return { id: row.id, email: row.email, name: row.name, career: row.career };
 }
 
 /** For pages: redirect to /login when signed out. */

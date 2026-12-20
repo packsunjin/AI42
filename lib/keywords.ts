@@ -11,7 +11,7 @@ const JOSA = [
 ];
 const EOMI = [
   "하였으며", "하였다", "했으며", "하면서", "하였고", "되었다", "시켰다", "했는데", "한다는",
-  "했다", "한다", "하는", "하여", "하고", "해서", "했고", "하기", "하며", "하게", "했던", "되어", "되는", "된다", "시킴", "시켜",
+  "하다", "했다", "한다", "하는", "하여", "하고", "해서", "했고", "하기", "하며", "하게", "했던", "되어", "되는", "된다", "시킴", "시켜",
   "함", "됨", "한", "된", "해",
 ];
 const STOP = new Set(
@@ -19,7 +19,7 @@ const STOP = new Set(
     "그리고 그래서 하지만 그러나 또한 또는 그런데 따라서 통해 대해 대한 위해 위한 관련 관한 경우 정도 때문 이번 다음 이후 이전 " +
     "우리 저희 자신 이것 그것 저것 여기 거기 무엇 어떤 어떻게 누가 누구 모든 각각 서로 가장 매우 많이 조금 더욱 아주 정말 " +
     "있다 없다 있는 없는 있음 없음 같은 같이 같다 하다 되다 이다 아니 이상 이하 사용 활용 진행 내용 부분 생각 결과 방법 " +
-    "보다 따라 보고 미치 위쪽 아래쪽 싶다 하여 " +
+    "보다 따라 보고 미치 위쪽 아래쪽 싶다 하여 중요 필요 다양 " +
     "the and for with that this from are was were have has"
   ).split(" "),
 );
@@ -69,19 +69,35 @@ export function sentencesWith(text: string, word: string, max = 4) {
     .slice(0, max);
 }
 
-/** 별자리 지도용: 키워드(별)와 같은 문장에 함께 나온 횟수(선) */
-export type Graph = { nodes: Keyword[]; edges: { a: number; b: number; w: number }[] };
+/** 별자리 지도용: 키워드(별)와 같은 문장에 함께 나온 횟수(선). goal 이 있으면 마지막 별이 진로 별. */
+export type Graph = { nodes: (Keyword & { goal?: boolean })[]; edges: { a: number; b: number; w: number }[] };
 
-export function keywordGraph(text: string, max = 28): Graph {
-  const nodes = keywords(text, max);
+const TOKEN = /[가-힣]+|[A-Za-z][A-Za-z0-9]+/g;
+const SENTENCE = /(?<=[.!?。])\s+|\n+/;
+
+export function keywordGraph(text: string, max = 28, goal = ""): Graph {
+  const terms = goal
+    .split(/[\s,]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+  const isGoal = (w: string) => terms.some((t) => w.includes(t) || t.includes(w));
+  const nodes: Graph["nodes"] = keywords(text, max + 4)
+    .filter((k) => !terms.length || !isGoal(k.word))
+    .slice(0, max);
   const index = new Map(nodes.map((k, i) => [k.word, i]));
+  const g = nodes.length;
+  let goalHits = 0;
   const weight = new Map<string, number>();
-  for (const sentence of text.split(/(?<=[.!?。])\s+|\n+/)) {
+  for (const sentence of text.split(SENTENCE)) {
     if (HEADINGS.has(sentence.trim())) continue;
     const seen = new Set<number>();
-    for (const raw of sentence.match(/[가-힣]+|[A-Za-z][A-Za-z0-9]+/g) ?? []) {
+    for (const raw of sentence.match(TOKEN) ?? []) {
       const i = index.get(stem(raw));
       if (i !== undefined) seen.add(i);
+    }
+    if (terms.length && terms.some((t) => sentence.includes(t))) {
+      seen.add(g);
+      goalHits++;
     }
     const ids = [...seen].sort((x, y) => x - y);
     for (let x = 0; x < ids.length; x++)
@@ -90,9 +106,27 @@ export function keywordGraph(text: string, max = 28): Graph {
         weight.set(k, (weight.get(k) ?? 0) + 1);
       }
   }
+  if (terms.length) nodes.push({ word: goal.trim(), n: Math.max(1, goalHits), goal: true });
   const edges = [...weight].map(([k, w]) => {
     const [a, b] = k.split("-").map(Number);
     return { a, b, w };
   });
   return { nodes, edges };
+}
+
+/** 낱말마다 누가 가장 많이 썼는지. runs 는 lib/docs.ts authorship() 결과 */
+export function ownersOf(runs: { text: string; userId: number | null }[]) {
+  const by = new Map<string, Map<number, number>>();
+  for (const r of runs) {
+    if (r.userId === null) continue;
+    for (const raw of r.text.match(TOKEN) ?? []) {
+      const w = stem(raw);
+      const m = by.get(w) ?? new Map<number, number>();
+      m.set(r.userId, (m.get(r.userId) ?? 0) + 1);
+      by.set(w, m);
+    }
+  }
+  const out: Record<string, number> = {};
+  for (const [w, m] of by) out[w] = [...m].sort((a, b) => b[1] - a[1])[0][0];
+  return out;
 }

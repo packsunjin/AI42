@@ -190,6 +190,15 @@ function migrate(db: DatabaseSync): DatabaseSync {
   // 문서 종류 (lib/templates.ts)
   addColumn(db, "docs", "kind", "TEXT NOT NULL DEFAULT 'free'");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_teacher_code ON teams(teacher_code)");
+  // 내 진로 (키워드 우주 가운데 뜨는 별)
+  addColumn(db, "users", "career", "TEXT NOT NULL DEFAULT ''");
+  // Yjs 편집기 번호 → 사람. 어떤 글자를 누가 썼는지 알아내는 데 쓴다.
+  db.exec(`CREATE TABLE IF NOT EXISTS doc_clients (
+    doc_id  INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+    client  INTEGER NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    PRIMARY KEY (doc_id, client)
+  )`);
   return db;
 }
 

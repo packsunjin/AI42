@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor } from "@/lib/teams";
-import { docText, listDocs } from "@/lib/docs";
-import { keywords } from "@/lib/keywords";
+import { authorship, docText, listDocs } from "@/lib/docs";
+import { listMembers } from "@/lib/teams";
+import { keywords, ownersOf } from "@/lib/keywords";
 import TeamSpace from "@/components/TeamSpace";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,11 @@ export default async function TeamMapPage({ params }: { params: Promise<{ id: st
   const user = await requireUser();
   const team = getTeamFor(Number((await params).id), user.id);
   if (!team) notFound();
-  const sources = listDocs(team.id).map((d) => ({ title: d.title, text: docText(d.id) }));
+  const docs = listDocs(team.id);
+  const sources = docs.map((d) => ({ title: d.title, text: docText(d.id) }));
+  const owners = ownersOf(docs.flatMap((d) => authorship(d.id)));
+  const hue = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
+  const people = Object.fromEntries(listMembers(team.id).map((m) => [m.id, { name: m.name, h: hue(m.name) }]));
   const all = sources.map((s) => s.text).join("\n");
   const top = keywords(all, 5);
 
@@ -33,7 +38,7 @@ export default async function TeamMapPage({ params }: { params: Promise<{ id: st
         <p className="empty card">문서에 문장이 더 쌓이면 모둠의 생각이 별자리로 이어져요.</p>
       ) : (
         <>
-          <TeamSpace title={team.name} sources={sources} />
+          <TeamSpace title={team.name} sources={sources} career={user.career} owners={owners} people={people} />
           <p className="muted" style={{ marginTop: 12 }}>
             가장 많이 쓴 말: {top.map((k) => `${k.word} ${k.n}번`).join(", ")}. 별을 누르면 이어진 별만 밝아져요.
           </p>

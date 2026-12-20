@@ -10,12 +10,14 @@ import { keywords } from "@/lib/keywords";
 export default function KeywordMap({
   title,
   text,
+  career,
   open,
   setOpen,
   onFind,
 }: {
   title: string;
   text: string;
+  career: string;
   open: boolean;
   setOpen: (v: boolean) => void;
   onFind: (word: string) => void;
@@ -33,12 +35,12 @@ export default function KeywordMap({
       </div>
       {enough ? (
         <button type="button" className="galaxy-thumb" onClick={() => setOpen(true)} aria-label="키워드 우주 크게 보기">
-          <Galaxy text={text} width={360} height={240} max={18} compact />
+          <Galaxy text={text} width={360} height={240} max={18} compact goal={career} />
         </button>
       ) : (
         <p className="empty">문장을 몇 줄 쓰면 자주 쓴 낱말이 별이 되고, 같이 나온 낱말끼리 별자리로 이어져요.</p>
       )}
-      {open && <SpaceView title={title} text={text} onClose={() => setOpen(false)} onFind={onFind} />}
+      {open && <SpaceView title={title} text={text} career={career} onClose={() => setOpen(false)} onFind={onFind} />}
     </section>
   );
 }

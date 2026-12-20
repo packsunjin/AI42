@@ -28,6 +28,7 @@ export default function DocEditor({
   meId,
   kind,
   serverAi = false,
+  career = "",
   readOnly = false,
 }: {
   docId: number;
@@ -37,6 +38,7 @@ export default function DocEditor({
   meId: number;
   kind: string;
   serverAi?: boolean; // 모둠 패스 + 운영자 키: API 키 없이 AI
+  career?: string; // 키워드 우주의 진로 별
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -293,6 +295,7 @@ export default function DocEditor({
         <KeywordMap
           title={title}
           text={plain}
+          career={career}
           open={space}
           setOpen={setSpace}
           onFind={(w) => {

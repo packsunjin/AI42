@@ -103,6 +103,9 @@ export function applyEdit(docId: number, userId: number, update: Uint8Array) {
   };
   text.observe(count);
   try {
+    const clients = new Set(Y.decodeUpdate(update).structs.map((s) => s.id.client));
+    const mark = db.prepare("INSERT OR IGNORE INTO doc_clients (doc_id, client, user_id) VALUES (?, ?, ?)");
+    for (const c of clients) mark.run(docId, c, userId);
     Y.applyUpdate(doc, update);
   } finally {
     text.unobserve(count);
@@ -143,4 +146,28 @@ export function applyReplace(
   });
   save(docId, doc, userId, ins.length, del, viaAi);
   return Y.encodeStateAsUpdate(doc, before);
+}
+
+/**
+ * 지금 문서 글을 "누가 쓴 조각"들로 나눈다. 양식 글이나 수락된 AI 제안처럼 서버가 넣은 글은 user_id 가 null.
+ */
+export function authorship(docId: number): { text: string; userId: number | null }[] {
+  const owner = new Map(
+    all<{ client: number; user_id: number }>("SELECT client, user_id FROM doc_clients WHERE doc_id = ?", docId).map(
+      (r) => [Number(r.client), r.user_id],
+    ),
+  );
+  const runs: { text: string; userId: number | null }[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let item: any = (load(docId).getText("body") as any)._start;
+  while (item) {
+    if (!item.deleted && item.content instanceof Y.ContentString) {
+      const userId = owner.get(item.id.client) ?? null;
+      const last = runs[runs.length - 1];
+      if (last && last.userId === userId) last.text += item.content.str;
+      else runs.push({ text: item.content.str, userId });
+    }
+    item = item.right;
+  }
+  return runs;
 }

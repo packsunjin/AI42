@@ -38,6 +38,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         meId={user.id}
         kind={doc.kind}
         serverAi={serverAiEnabled() && hasPass(doc.team_id)}
+        career={user.career}
         readOnly={teacher}
       />
     </main>

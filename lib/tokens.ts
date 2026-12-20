@@ -29,11 +29,11 @@ export function userFromAuthHeader(header: string | null): User | null {
   const token = header?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!token) return null;
   const row = get<User & { token_id: number }>(
-    `SELECT u.id, u.email, u.name, t.id AS token_id FROM api_tokens t
+    `SELECT u.id, u.email, u.name, u.career, t.id AS token_id FROM api_tokens t
      JOIN users u ON u.id = t.user_id WHERE t.token_hash = ?`,
     hash(token),
   );
   if (!row) return null;
   db.prepare("UPDATE api_tokens SET last_used_at = datetime('now') WHERE id = ?").run(row.token_id);
-  return { id: row.id, email: row.email, name: row.name };
+  return { id: row.id, email: row.email, name: row.name, career: row.career };
 }
