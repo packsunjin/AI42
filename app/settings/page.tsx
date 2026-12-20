@@ -14,26 +14,23 @@ export default async function SettingsPage() {
     <main className="narrow">
       <div className="page-head">
         <div>
-          <h1>내 AI 연결</h1>
+          <h1>AI 연결</h1>
           <p>내가 쓰는 AI를 팀 작업공간에 데려오세요. AI가 한 일은 모두 &quot;{user.name}의 AI&quot;로 따로 표시돼요.</p>
         </div>
       </div>
 
       <div className="stack">
         <section className="card">
-          <span className="badge badge-brand">방법 1 · 가장 쉬움</span>
-          <h2 style={{ marginTop: 10 }}>문서 화면의 내장 AI</h2>
+                    <h2>문서 화면에서 바로 쓰기</h2>
           <p className="muted">
-            문서를 열면 오른쪽에 &quot;AI에게 부탁하기&quot;가 있어요. 내 Claude API 키를 넣으면 쓸 수 있어요. 키는 이
-            브라우저에만 저장되고 서버로 보내지 않아요.
+            문서를 열면 오른쪽에 &quot;AI에게 부탁하기&quot;가 있어요. 내 Claude API 키를 넣거나, 모둠 패스가 있는 모둠이면 키 없이 바로 쓸 수 있어요.
           </p>
         </section>
 
         <section className="card">
-          <span className="badge badge-ai">방법 2 · 고급</span>
-          <h2 style={{ marginTop: 10 }}>내가 쓰는 AI를 MCP로 연결</h2>
+                    <h2>내가 쓰는 AI 프로그램을 연결하기 (MCP)</h2>
           <p className="muted">
-            Claude Code처럼 MCP를 지원하는 AI에 이 작업공간을 연결하면, 그 AI가 내 팀의 문서·댓글·채팅을 읽고 수정
+            Claude Code처럼 MCP를 지원하는 AI에 이 작업공간을 연결하면, 그 AI가 내 팀의 문서와 댓글, 채팅을 읽고 수정
             제안과 댓글을 남길 수 있어요. AI는 문서를 직접 고칠 수 없고, 사람이 제안을 수락해야 들어가요.
           </p>
           <ActionForm
@@ -51,11 +48,10 @@ export default async function SettingsPage() {
             <ul className="list">
               {tokens.map((t) => (
                 <li key={t.id}>
-                  <span className="icon">🔑</span>
-                  <div className="grow">
+                                    <div className="grow">
                     <span className="title">{t.name}</span>
                     <small>
-                      만든 날 <Time value={t.created_at} /> · 마지막 사용{" "}
+                      만든 날 <Time value={t.created_at} />, 마지막 사용{" "}
                       {t.last_used_at ? <Time value={t.last_used_at} /> : "없음"}
                     </small>
                   </div>

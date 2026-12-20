@@ -9,7 +9,8 @@ import Suggestions from "./Suggestions";
 import AiPanel from "./AiPanel";
 import Presence from "./Presence";
 import { listen, streamUrl } from "@/lib/stream";
-import { countText } from "@/lib/neis";
+import { checkRecord, countText, type Flag } from "@/lib/neis";
+import { BYTE_PRESETS, kindOf } from "@/lib/templates";
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -23,6 +24,8 @@ export default function DocEditor({
   title,
   initialState,
   meId,
+  kind,
+  serverAi = false,
   readOnly = false,
 }: {
   docId: number;
@@ -30,12 +33,21 @@ export default function DocEditor({
   title: string;
   initialState: string;
   meId: number;
+  kind: string;
+  serverAi?: boolean; // 모둠 패스 + 운영자 키: API 키 없이 AI
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
   const [count, setCount] = useState({ chars: 0, noSpace: 0, bytes: 0 });
-  const [limit, setLimit] = useState(1500);
+  const [preset, setPreset] = useState(() => {
+    const k = kindOf(kind).id;
+    const i = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(k);
+    return i >= 0 ? i : BYTE_PRESETS.length - 1;
+  });
+  const limit = BYTE_PRESETS[preset].bytes;
+  const [flags, setFlags] = useState<Flag[]>([]);
+  const [showFlags, setShowFlags] = useState(false);
   const [quote, setQuote] = useState("");
   const [commentsVersion, setCommentsVersion] = useState(0);
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
@@ -46,7 +58,10 @@ export default function DocEditor({
     const text = doc.getText("body");
     Y.applyUpdate(doc, fromB64(initialState), "remote");
     el.value = text.toString();
-    const recount = () => setCount(countText(el.value));
+    const recount = () => {
+      setCount(countText(el.value));
+      setFlags(checkRecord(el.value));
+    };
     recount();
 
     // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
@@ -185,21 +200,53 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <span className="spacer" />
+          {flags.length > 0 && (
+            <button
+              type="button"
+              className="btn-sm flag-btn"
+              aria-expanded={showFlags}
+              onClick={() => setShowFlags((v) => !v)}
+            >
+              기재 주의 {flags.length}곳
+            </button>
+          )}
           <span className="counter" title="NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
-            {count.chars.toLocaleString()}자 <span className="hide-sm">(공백 제외 {count.noSpace.toLocaleString()}자)</span> ·{" "}
+            {count.chars.toLocaleString()}자 <span className="hide-sm">(공백 빼고 {count.noSpace.toLocaleString()}자)</span>,{" "}
             <b className={limit && count.bytes > limit ? "over" : ""}>
               {count.bytes.toLocaleString()}
               {limit ? ` / ${limit.toLocaleString()}` : ""} 바이트
             </b>
           </span>
-          <select aria-label="생기부 바이트 한도" value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
-            {[1500, 1000, 700, 500, 0].map((b) => (
-              <option key={b} value={b}>
-                {b ? `NEIS ${b}B` : "한도 없음"}
+          <select aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
+            {BYTE_PRESETS.map((p, i) => (
+              <option key={p.label} value={i}>
+                {p.label}
               </option>
             ))}
           </select>
         </div>
+        {showFlags && flags.length > 0 && (
+          <ul className="flags">
+            {flags.map((f) => (
+              <li key={f.start}>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => {
+                    ta.current?.focus();
+                    ta.current?.setSelectionRange(f.start, f.end);
+                  }}
+                >
+                  <mark>{f.text}</mark>
+                </button>
+                <span>{f.why}</span>
+              </li>
+            ))}
+            <li className="muted">
+              2026학년도 기재요령을 간추린 자동 검사예요. 탐구 보고서에는 써도 되지만 생기부 재료로 낼 때는 빼세요.
+            </li>
+          </ul>
+        )}
         {limit > 0 && (
           <div className="meter" aria-hidden>
             <span
@@ -229,6 +276,7 @@ export default function DocEditor({
       <aside className="rail">
         {!readOnly && (
           <AiPanel
+            serverAi={serverAi}
             docId={docId}
             title={title}
             getText={() => ta.current?.value ?? ""}

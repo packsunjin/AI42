@@ -1,20 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "@fontsource/ibm-plex-sans-kr/400.css";
+import "@fontsource/ibm-plex-sans-kr/600.css";
+import "@fontsource/ibm-plex-sans-kr/700.css";
+import "@fontsource/gowun-batang/400.css";
+import "@fontsource/gowun-batang/700.css";
 import "./globals.css";
 import { currentUser } from "@/lib/auth";
 import Avatar from "@/components/Avatar";
 import { logout } from "./actions";
 
 export const metadata: Metadata = {
-  title: "AI42 — 팀 프로젝트를 AI와 함께",
-  description: "생기부 팀 프로젝트를 위한 협업 공간. 실시간 공동 문서, 팀 채팅, 자료실, 팀원 각자의 AI, 자동 기여도 보고서.",
-  applicationName: "AI42",
-  appleWebApp: { capable: true, title: "AI42", statusBarStyle: "default" },
+  title: "모둠 — 무임승차 없는 모둠 과제",
+  description:
+    "같이 쓰는 문서, 팀 채팅, 자료실, 팀원 각자의 AI. 누가 무엇을 썼는지는 글자 단위로 기록되고, 생기부 바이트도 바로 세어 줘요.",
+  applicationName: "모둠",
+  appleWebApp: { capable: true, title: "모둠", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#4f46e5",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
@@ -26,15 +31,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <header className="topbar">
           <div className="topbar-in">
-            <Link href={user ? "/teams" : "/"} className="logo">
-              <span className="logo-mark">42</span>
-              AI42
+            <Link href={user ? "/teams" : "/"} className="logo" aria-label="모둠 처음으로">
+              <span className="logo-mark" aria-hidden>
+                <span>모</span>
+                <span>둠</span>
+              </span>
             </Link>
             <nav className="nav">
               {user ? (
                 <>
-                  <Link href="/teams">내 팀</Link>
-                  <Link href="/settings">내 AI 연결</Link>
+                  <Link href="/teams">내 모둠</Link>
+                  <Link href="/settings">AI 연결</Link>
                   <form action={logout}>
                     <span className="me">
                       <Avatar name={user.name} />
@@ -49,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <>
                   <Link href="/login">로그인</Link>
                   <Link href="/signup" className="btn btn-primary btn-sm">
-                    무료로 시작
+                    가입하기
                   </Link>
                 </>
               )}

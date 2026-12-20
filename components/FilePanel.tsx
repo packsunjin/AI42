@@ -13,7 +13,6 @@ type FileItem = {
   created_at: string;
 };
 
-const MAX = 20 * 1024 * 1024;
 const fmtSize = (n: number) =>
   n < 1024 * 1024
     ? `${Math.ceil(n / 1024)}KB`
@@ -25,13 +24,16 @@ export default function FilePanel({
   isOwner,
   files,
   readOnly = false,
+  maxMB = 20,
 }: {
   teamId: number;
   meId: number;
   isOwner: boolean;
   files: FileItem[];
   readOnly?: boolean;
+  maxMB?: number;
 }) {
+  const MAX = maxMB * 1024 * 1024;
   const router = useRouter();
   const [status, setStatus] = useState("");
   const [over, setOver] = useState(false);
@@ -45,7 +47,7 @@ export default function FilePanel({
     if (list.length === 0) return;
     setStatus("올리는 중…");
     for (const file of list) {
-      if (file.size > MAX) return setStatus(`⚠ ${file.name}: 20MB를 넘어요.`);
+      if (file.size > MAX) return setStatus(`⚠ ${file.name}: ${maxMB}MB를 넘어요.`);
       const form = new FormData();
       form.append("file", file);
       const res = await fetch(`/api/teams/${teamId}/files`, {
@@ -99,10 +101,10 @@ export default function FilePanel({
               className="sr-only"
               onChange={(e) => upload(e.currentTarget)}
             />
-            <span className="dz-icon">⬆</span>
+            <span className="dz-icon" aria-hidden>+</span>
             <span>
               <b>파일을 끌어다 놓거나 눌러서 올리기</b>
-              <small>최대 20MB · 여러 개 가능</small>
+              <small>한 개에 {maxMB}MB까지, 여러 개 한꺼번에 돼요</small>
             </span>
           </label>
           {status && (
@@ -133,7 +135,7 @@ export default function FilePanel({
                   {f.name}
                 </a>
                 <small>
-                  {f.uploader_name} · {fmtSize(f.size)} ·{" "}
+                  {f.uploader_name}, {fmtSize(f.size)},{" "}
                   <Time value={f.created_at} />
                 </small>
               </div>

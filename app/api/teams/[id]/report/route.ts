@@ -1,10 +1,12 @@
-import { teamContext } from "@/lib/api";
+import { jsonError, teamContext } from "@/lib/api";
+import { hasPass, PASS_REQUIRED } from "@/lib/plan";
 import { COLUMNS, summarySentence, teamReport } from "@/lib/contrib";
 
 /** 기여도 표를 CSV로 내려준다. 엑셀에서 한글이 깨지지 않게 BOM을 붙인다. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const ctx = await teamContext((await params).id);
   if ("error" in ctx) return ctx.error;
+  if (!hasPass(ctx.team.id)) return jsonError(402, PASS_REQUIRED);
 
   const cell = (v: string | number) => {
     let s = String(v);

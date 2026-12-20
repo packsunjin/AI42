@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { getTeamFor, roleIn } from "@/lib/teams";
+import { LIMITS, PASS, passOf, serverAiEnabled } from "@/lib/plan";
+import { isTestMode, TOSS_CLIENT_KEY } from "@/lib/toss";
+import PayButton from "@/components/PayButton";
+
+export const dynamic = "force-dynamic";
+
+const kst = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
+
+export default async function PassPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  const team = getTeamFor(Number((await params).id), user.id);
+  if (!team) notFound();
+  const pass = passOf(team.id);
+  const teacher = roleIn(team.id, user.id) === "teacher";
+
+  return (
+    <main className="narrow">
+      <Link href={`/teams/${team.id}`} className="crumb">
+        {team.name}(으)로 돌아가기
+      </Link>
+      <div className="page-head">
+        <div>
+          <h1>모둠 패스</h1>
+          <p>한 명이 사면 모둠 전원이 {PASS.days}일 동안 씁니다. 자동 결제는 없어요.</p>
+        </div>
+      </div>
+
+      {pass.active && (
+        <p className="banner">
+          이 모둠은 {kst(pass.expires_at!)}까지 모둠 패스를 쓰고 있어요. 지금 사면 그 뒤로 {PASS.days}일이 이어져요.
+        </p>
+      )}
+
+      <section className="card pass-box">
+        <div className="price">{PASS.price.toLocaleString()}원</div>
+        <p className="muted">모둠 하나, {PASS.days}일 (한 학기). 모둠원이 5명이면 한 사람당 약 1,000원.</p>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>무료</th>
+              <th>모둠 패스</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>문서</td>
+              <td>{LIMITS.free.docs}개</td>
+              <td>제한 없음</td>
+            </tr>
+            <tr>
+              <td>파일 한 개 크기</td>
+              <td>{LIMITS.free.fileMB}MB</td>
+              <td>{LIMITS.pass.fileMB}MB</td>
+            </tr>
+            <tr>
+              <td>기여도 보고서 CSV·인쇄</td>
+              <td>화면에서만</td>
+              <td>내보내기</td>
+            </tr>
+            <tr>
+              <td>선생님 초대 (읽기 전용)</td>
+              <td>-</td>
+              <td>가능</td>
+            </tr>
+            {serverAiEnabled() && (
+              <tr>
+                <td>API 키 없이 쓰는 AI</td>
+                <td>-</td>
+                <td>하루 {LIMITS.pass.aiPerDay}번</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <div style={{ marginTop: 18 }}>
+          {teacher ? (
+            <p className="muted">선생님은 결제할 수 없어요.</p>
+          ) : (
+            <PayButton
+              teamId={team.id}
+              clientKey={TOSS_CLIENT_KEY}
+              label={`${PASS.price.toLocaleString()}원 결제하기`}
+            />
+          )}
+        </div>
+        {isTestMode() && (
+          <p className="muted" style={{ marginTop: 12 }}>
+            지금은 테스트 결제예요. 카드 정보를 넣어도 실제로 돈이 나가지 않아요.
+          </p>
+        )}
+        <p className="muted" style={{ marginTop: 12 }}>
+          결제 전에 <Link href="/refund">환불 규정</Link>과 <Link href="/terms">이용약관</Link>을 확인해 주세요.
+        </p>
+      </section>
+    </main>
+  );
+}

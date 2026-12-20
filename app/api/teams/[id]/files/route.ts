@@ -4,7 +4,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { db, logActivity, UPLOAD_DIR } from "@/lib/db";
 import { jsonError, teamContext } from "@/lib/api";
-import { listFiles, MAX_FILE_BYTES } from "@/lib/files";
+import { listFiles } from "@/lib/files";
+import { limitsFor } from "@/lib/plan";
 import { publish } from "@/lib/events";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -17,13 +18,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const ctx = await teamContext((await params).id, true);
   if ("error" in ctx) return ctx.error;
 
+  const mb = limitsFor(ctx.team.id).fileMB;
+  const max = mb * 1024 * 1024;
+  const tooBig = `이 모둠은 파일을 ${mb}MB까지 올릴 수 있어요.` + (mb < 100 ? " 모둠 패스가 있으면 100MB까지 돼요." : "");
   const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > MAX_FILE_BYTES + 64 * 1024) return jsonError(413, "파일은 20MB까지 올릴 수 있어요.");
+  if (declared > max + 64 * 1024) return jsonError(413, tooBig);
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File) || file.size === 0) return jsonError(400, "파일을 선택해 주세요.");
-  if (file.size > MAX_FILE_BYTES) return jsonError(413, "파일은 20MB까지 올릴 수 있어요.");
+  if (file.size > max) return jsonError(413, tooBig);
 
   // Never trust the client's filename for the path on disk.
   const name = path.basename(file.name).slice(0, 200) || "file";

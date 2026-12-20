@@ -8,6 +8,7 @@ export type DocRow = {
   team_id: number;
   title: string;
   creator_id: number;
+  kind: string;
   created_at: string;
   updated_at: string;
 };
@@ -25,14 +26,14 @@ export type Comment = {
 
 export function getDoc(docId: number): DocRow | undefined {
   return get<DocRow>(
-    "SELECT id, team_id, title, creator_id, created_at, updated_at FROM docs WHERE id = ?",
+    "SELECT id, team_id, title, creator_id, kind, created_at, updated_at FROM docs WHERE id = ?",
     docId,
   );
 }
 
 export function listDocs(teamId: number) {
   return all<DocRow & { creator_name: string }>(
-    `SELECT d.id, d.team_id, d.title, d.creator_id, d.created_at, d.updated_at, u.name AS creator_name
+    `SELECT d.id, d.team_id, d.title, d.creator_id, d.kind, d.created_at, d.updated_at, u.name AS creator_name
      FROM docs d JOIN users u ON u.id = d.creator_id WHERE d.team_id = ? ORDER BY d.updated_at DESC`,
     teamId,
   );
@@ -59,6 +60,14 @@ function load(docId: number): Y.Doc {
     cache.set(docId, doc);
   }
   return doc;
+}
+
+/** 새 문서에 양식 글을 넣는다. 양식은 누구의 기여로도 세지 않는다. */
+export function initDoc(docId: number, text: string) {
+  if (!text) return;
+  const doc = load(docId);
+  doc.getText("body").insert(0, text);
+  db.prepare("UPDATE docs SET state = ? WHERE id = ?").run(Y.encodeStateAsUpdate(doc), docId);
 }
 
 export const docState = (docId: number) => Y.encodeStateAsUpdate(load(docId));

@@ -9,8 +9,7 @@ export default async function LoginPage() {
   if (await currentUser()) redirect("/teams");
   return (
     <AuthShell>
-      <h1>다시 만나서 반가워요</h1>
-      <p className="muted">이메일로 로그인하세요.</p>
+      <h1>로그인</h1>
       <ActionForm
         action={login}
         submit="로그인"
@@ -19,7 +18,7 @@ export default async function LoginPage() {
           { name: "password", label: "비밀번호", type: "password", required: true },
         ]}
       />
-      <p className="muted" style={{ marginTop: 16, textAlign: "center" }}>
+      <p className="muted" style={{ marginTop: 16 }}>
         처음이면 <Link href="/signup">회원가입</Link>
       </p>
     </AuthShell>

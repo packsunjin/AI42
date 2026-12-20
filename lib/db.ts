@@ -3,7 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 
-export const DATA_DIR = path.join(process.cwd(), "data");
+// DATA_DIR 환경변수로 저장 위치를 바꿀 수 있다 (예: Render 영구 디스크 /var/data)
+export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 
 const SCHEMA = `
@@ -128,6 +129,33 @@ CREATE TABLE IF NOT EXISTS api_tokens (
   created_at   TEXT NOT NULL DEFAULT (datetime('now')),
   last_used_at TEXT
 );
+
+-- 모둠 패스: 팀 단위로 산다. expires_at 까지 유료 기능이 열린다.
+CREATE TABLE IF NOT EXISTS passes (
+  team_id    INTEGER PRIMARY KEY REFERENCES teams(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+
+-- 결제 주문. 금액은 서버가 정하고, 토스 승인 때 다시 맞춰 본다.
+CREATE TABLE IF NOT EXISTS orders (
+  id          TEXT PRIMARY KEY,               -- 토스 orderId
+  team_id     INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  amount      INTEGER NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending', -- pending | paid | failed
+  payment_key TEXT,
+  method      TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  paid_at     TEXT
+);
+
+-- 서버 AI 사용 횟수 (팀별 하루 한도)
+CREATE TABLE IF NOT EXISTS ai_usage (
+  team_id INTEGER NOT NULL,
+  day     TEXT NOT NULL,
+  n       INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (team_id, day)
+);
 `;
 
 /** 예전 DB에 없는 칸을 추가한다 (이미 있으면 그냥 둔다). */
@@ -159,6 +187,8 @@ function migrate(db: DatabaseSync): DatabaseSync {
   addColumn(db, "doc_edits", "via_ai", "INTEGER NOT NULL DEFAULT 0");
   // 선생님 초대 코드 (이 코드로 들어오면 읽기만 할 수 있는 'teacher' 역할)
   addColumn(db, "teams", "teacher_code", "TEXT");
+  // 문서 종류 (lib/templates.ts)
+  addColumn(db, "docs", "kind", "TEXT NOT NULL DEFAULT 'free'");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_teacher_code ON teams(teacher_code)");
   return db;
 }

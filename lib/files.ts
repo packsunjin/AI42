@@ -2,7 +2,6 @@ import "server-only";
 import path from "node:path";
 import { all, get, UPLOAD_DIR } from "./db";
 
-export const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20MB
 
 export type FileRow = {
   id: number;

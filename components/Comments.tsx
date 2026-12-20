@@ -85,7 +85,7 @@ export default function Comments({
               <span className="spacer" />
               {!readOnly && (
                 <button type="button" className="btn-sm" onClick={() => toggle(c)}>
-                  {c.resolved ? "다시 열기" : "✓ 해결"}
+                  {c.resolved ? "다시 열기" : "해결"}
                 </button>
               )}
             </div>

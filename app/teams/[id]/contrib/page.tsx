@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor } from "@/lib/teams";
+import { hasPass } from "@/lib/plan";
 import { COLUMNS, summarySentence, teamReport } from "@/lib/contrib";
 import PrintButton from "@/components/PrintButton";
-import Avatar from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -14,59 +14,57 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
   if (!team) notFound();
   const report = teamReport(team.id);
   const today = new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
-
+  const pass = hasPass(team.id);
   const total = (k: "inserted" | "aiInserted" | "comments" | "messages") => report.reduce((n, r) => n + r[k], 0);
 
   return (
     <main>
       <Link href={`/teams/${team.id}`} className="crumb no-print">
-        ← 팀으로
+        {team.name}
       </Link>
       <div className="page-head">
         <div>
           <h1>{team.name} 기여도 보고서</h1>
-          <p>{today} 기준</p>
+          <p>{today} 기준, 앱에 남은 기록으로 자동으로 셌어요.</p>
         </div>
         <div className="row no-print">
-          <PrintButton />
-          <a href={`/api/teams/${team.id}/report`} className="btn">
-            CSV(엑셀)로 받기
-          </a>
+          {pass ? (
+            <>
+              <PrintButton />
+              <a href={`/api/teams/${team.id}/report`} className="btn">
+                CSV(엑셀)로 받기
+              </a>
+            </>
+          ) : (
+            <Link href={`/teams/${team.id}/pass`} className="btn">
+              인쇄·CSV는 모둠 패스로 열려요
+            </Link>
+          )}
         </div>
       </div>
 
-      <div className="features" style={{ margin: "0 0 20px" }}>
-        <div className="card">
-          <small>팀원</small>
-          <div className="plan">
-            <span className="price">{report.length}명</span>
-          </div>
+      <div className="stats">
+        <div>
+          <small>모둠원</small>
+          <b>{report.length}명</b>
         </div>
-        <div className="card">
+        <div>
           <small>직접 쓴 글자</small>
-          <div className="plan">
-            <span className="price">{total("inserted").toLocaleString()}</span>
-          </div>
+          <b>{total("inserted").toLocaleString()}</b>
         </div>
-        <div className="card">
+        <div>
           <small>AI 제안으로 들어간 글자</small>
-          <div className="plan">
-            <span className="price" style={{ color: "var(--ai)" }}>
-              {total("aiInserted").toLocaleString()}
-            </span>
-          </div>
+          <b style={{ color: "var(--ai)" }}>{total("aiInserted").toLocaleString()}</b>
         </div>
-        <div className="card">
-          <small>댓글 · 채팅</small>
-          <div className="plan">
-            <span className="price">{(total("comments") + total("messages")).toLocaleString()}</span>
-          </div>
+        <div>
+          <small>댓글과 채팅</small>
+          <b>{(total("comments") + total("messages")).toLocaleString()}</b>
         </div>
       </div>
 
       <p className="muted">
-        앱에 남은 기록으로 자동으로 센 숫자예요. 글자 수가 많다고 기여가 큰 건 아니니 참고용으로만 쓰세요. AI가 한 일은
-        사람이 직접 한 일과 따로 셌어요.
+        글자 수가 많다고 기여가 큰 건 아니에요. 자료 조사, 실험, 발표 준비처럼 앱 밖에서 한 일은 세지 못하니 참고용으로만
+        쓰세요. AI가 한 일은 사람이 직접 한 일과 따로 셌어요.
       </p>
 
       <div className="table-wrap">
@@ -90,20 +88,16 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
         </table>
       </div>
 
-      <h2 style={{ margin: "32px 0 14px", fontSize: 20 }}>멤버별 요약</h2>
+      <h2 style={{ margin: "32px 0 12px" }}>모둠원별 요약</h2>
       <div className="stack">
         {report.map((r) => (
           <section key={r.id} className="card">
-            <div className="row" style={{ marginBottom: 10 }}>
-              <Avatar name={r.name} />
-              <h3 style={{ margin: 0 }}>{r.name}</h3>
-            </div>
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: 18 }}>{r.name}</h3>
             <p>{summarySentence(r)}</p>
             {r.perDoc.length > 0 && (
               <ul className="list" style={{ marginBottom: 12 }}>
                 {r.perDoc.map((d) => (
                   <li key={d.doc_id}>
-                    <span className="icon">📝</span>
                     <span className="grow">
                       {d.title}: {d.ins}자 작성, {d.del}자 삭제{d.ai > 0 && `, AI 제안으로 ${d.ai}자`}
                     </span>

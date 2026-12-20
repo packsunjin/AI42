@@ -1,6 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { hasPass, limitsFor, LIMITS } from "@/lib/plan";
+import { kindOf } from "@/lib/templates";
+import { initDoc } from "@/lib/docs";
 import { headers } from "next/headers";
 import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
@@ -83,6 +86,8 @@ export async function joinTeam(_: FormState, form: FormData): Promise<FormState>
     | undefined;
   if (!team) return fail(form, "초대 코드를 찾을 수 없어요.", ["code"]);
   const role = team.invite_code === code ? "member" : "teacher";
+  if (role === "teacher" && !hasPass(team.id))
+    return fail(form, "이 모둠의 모둠 패스가 끝나서 선생님 코드를 쓸 수 없어요. 팀장에게 알려 주세요.", ["code"]);
 
   const res = db
     .prepare("INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)")
@@ -103,10 +108,19 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
   if (role === "teacher") return { error: TEACHER_READ_ONLY };
   const title = str(form, "title");
   if (!title || title.length > 100) return fail(form, "문서 제목을 1~100자로 입력해 주세요.", ["title"]);
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM docs WHERE team_id = ?").get(teamId) as { n: number };
+  if (n >= limitsFor(teamId).docs)
+    return fail(
+      form,
+      `무료 모둠은 문서를 ${LIMITS.free.docs}개까지 만들 수 있어요. 모둠 패스를 사면 제한 없이 만들 수 있어요.`,
+      ["title"],
+    );
 
+  const kind = kindOf(str(form, "kind"));
   const { lastInsertRowid } = db
-    .prepare("INSERT INTO docs (team_id, title, creator_id) VALUES (?, ?, ?)")
-    .run(teamId, title, user.id);
+    .prepare("INSERT INTO docs (team_id, title, creator_id, kind) VALUES (?, ?, ?, ?)")
+    .run(teamId, title, user.id, kind.id);
+  initDoc(Number(lastInsertRowid), kind.body);
   logActivity(teamId, user.id, "doc.create", title);
   publish(teamId, { type: "docs" });
   redirect(`/docs/${lastInsertRowid}`);

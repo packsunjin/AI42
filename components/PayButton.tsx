@@ -1,0 +1,70 @@
+"use client";
+
+import { useState } from "react";
+
+declare global {
+  interface Window {
+    TossPayments?: (clientKey: string) => {
+      payment: (o: { customerKey: string }) => {
+        requestPayment: (o: Record<string, unknown>) => Promise<void>;
+      };
+    };
+  }
+}
+
+function loadToss(): Promise<void> {
+  if (window.TossPayments) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://js.tosspayments.com/v2/standard";
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("결제창을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));
+    document.head.appendChild(s);
+  });
+}
+
+/** 토스페이먼츠 결제창을 연다. 주문은 서버에서 먼저 만든다. */
+export default function PayButton({ teamId, clientKey, label }: { teamId: number; clientKey: string; label: string }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function pay() {
+    setError("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/pay/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teamId }),
+      });
+      const order = await res.json();
+      if (!res.ok) throw new Error(order.error ?? "주문을 만들지 못했어요.");
+      await loadToss();
+      const payment = window.TossPayments!(clientKey).payment({ customerKey: order.customerKey });
+      await payment.requestPayment({
+        method: "CARD",
+        amount: { currency: "KRW", value: order.amount },
+        orderId: order.orderId,
+        orderName: order.orderName,
+        customerName: order.customerName,
+        successUrl: `${location.origin}/pay/success`,
+        failUrl: `${location.origin}/pay/fail?team=${teamId}`,
+      });
+    } catch (e) {
+      // 사용자가 결제창을 닫은 경우도 여기로 온다
+      const msg = e instanceof Error ? e.message : "결제를 시작하지 못했어요.";
+      if (!/취소|cancel/i.test(msg)) setError(msg);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="btn btn-primary btn-lg" onClick={pay} disabled={busy}>
+        {busy ? "결제창 여는 중…" : label}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}

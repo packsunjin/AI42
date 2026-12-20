@@ -1,0 +1,25 @@
+import { BUSINESS } from "@/lib/business";
+import Footer from "@/components/Footer";
+
+export const metadata = { title: "개인정보처리방침 — 모둠" };
+
+export default function Privacy() {
+  return (
+    <main className="legal">
+      <h1>개인정보처리방침</h1>
+      <h2>모으는 정보</h2>
+      <p>이름, 이메일, 비밀번호(암호화해서 저장), 모둠에 쓴 글과 파일, 활동 기록, 결제 기록(카드 번호는 결제사만 가지고 우리는 저장하지 않아요).</p>
+      <h2>쓰는 곳</h2>
+      <p>로그인, 모둠 기능, 기여도 보고서, 결제 확인과 환불, 문의 답변에만 써요. 광고에 쓰거나 팔지 않아요.</p>
+      <h2>맡기는 곳</h2>
+      <p>결제: 토스페이먼츠. 서버: 클라우드 호스팅 업체. 키 없이 쓰는 AI를 쓰면 그 문서 내용이 Anthropic(Claude)으로 보내져요.</p>
+      <h2>보관 기간</h2>
+      <p>탈퇴를 원하면 아래 메일로 알려 주세요. 7일 안에 지워요. 단, 결제 기록은 전자상거래법에 따라 5년 보관해요.</p>
+      <h2>만 14세 미만</h2>
+      <p>만 14세 미만은 법정대리인의 동의를 받아야 가입할 수 있어요.</p>
+      <h2>문의</h2>
+      <p>개인정보 보호책임자: {BUSINESS.owner}, {BUSINESS.email}</p>
+      <Footer />
+    </main>
+  );
+}

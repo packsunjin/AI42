@@ -9,8 +9,8 @@ export default async function SignupPage() {
   if (await currentUser()) redirect("/teams");
   return (
     <AuthShell>
-      <h1>무료로 시작하기</h1>
-      <p className="muted">1분이면 팀을 만들 수 있어요.</p>
+      <h1>가입하기</h1>
+      <p className="muted">가입하면 바로 모둠을 만들 수 있어요. 무료예요.</p>
       <ActionForm
         action={signup}
         submit="가입하기"
@@ -20,7 +20,7 @@ export default async function SignupPage() {
           { name: "password", label: "비밀번호 (8자 이상)", type: "password", required: true },
         ]}
       />
-      <p className="muted" style={{ marginTop: 16, textAlign: "center" }}>
+      <p className="muted" style={{ marginTop: 16 }}>
         계정이 있으면 <Link href="/login">로그인</Link>
       </p>
     </AuthShell>

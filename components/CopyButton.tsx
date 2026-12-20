@@ -13,7 +13,7 @@ export default function CopyButton({ text }: { text: string }) {
         setDone(true);
       }}
     >
-      {done ? "✓ 복사됨" : "복사"}
+      {done ? "복사됨" : "복사"}
     </button>
   );
 }

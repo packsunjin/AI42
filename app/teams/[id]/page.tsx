@@ -13,6 +13,8 @@ import FilePanel from "@/components/FilePanel";
 import CopyButton from "@/components/CopyButton";
 import Time from "@/components/Time";
 import Avatar from "@/components/Avatar";
+import { limitsFor, passOf } from "@/lib/plan";
+import { KINDS, kindOf } from "@/lib/templates";
 import Presence from "@/components/Presence";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +28,16 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   comment: (d) => `문서 "${d}"에 댓글을 달았어요`,
   "ai.comment": (d) => `(AI) 문서 "${d}"에 댓글을 달았어요`,
   "ai.suggest": (d) => `(AI) 문서 "${d}"에 수정을 제안했어요`,
+  "pass.buy": () => "모둠 패스를 샀어요",
 };
 
-export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TeamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ paid?: string }>;
+}) {
   const user = await requireUser();
   const team = getTeamFor(Number((await params).id), user.id);
   if (!team) notFound();
@@ -50,50 +59,66 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   );
   const isOwner = team.owner_id === user.id;
   const teacher = roleIn(team.id, user.id) === "teacher";
-  const tcode = isOwner ? teacherCode(team) : null;
+  const pass = passOf(team.id);
+  const tcode = isOwner && pass.active ? teacherCode(team) : null;
+  const justPaid = (await searchParams).paid === "1";
+  const until = pass.expires_at ? new Date(pass.expires_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "";
 
   return (
     <main>
       <Link href="/teams" className="crumb">
-        ← 내 팀 목록
+        내 모둠
       </Link>
       <div className="page-head">
-        <div className="row" style={{ gap: 14 }}>
-          <Avatar name={team.name} large />
-          <div>
-            <h1>{team.name}</h1>
-            {team.description && <p>{team.description}</p>}
-          </div>
+        <div>
+          <h1>{team.name}</h1>
+          {team.description && <p>{team.description}</p>}
         </div>
         <div className="row">
           <Presence teamId={team.id} meId={user.id} />
+          {pass.active ? (
+            <Link href={`/teams/${team.id}/pass`} className="badge badge-pass" style={{ textDecoration: "none" }}>
+              모둠 패스 {until}까지
+            </Link>
+          ) : (
+            !teacher && (
+              <Link href={`/teams/${team.id}/pass`} className="btn btn-sm">
+                모둠 패스
+              </Link>
+            )
+          )}
           <Link href={`/teams/${team.id}/contrib`} className="btn">
-            📊 기여도 보고서 (인쇄·CSV)
+            기여도 보고서
           </Link>
         </div>
       </div>
-      {teacher && <p className="banner">👩‍🏫 선생님 보기 (읽기 전용)</p>}
+      {justPaid && pass.active && (
+        <p className="banner">결제가 끝났어요. 이 모둠은 {until}까지 모둠 패스를 써요.</p>
+      )}
+      {teacher && <p className="banner">선생님 보기 화면이에요. 읽기만 할 수 있어요.</p>}
 
       <div className="workspace">
         <div className="stack">
           <section className="card">
             <div className="card-head">
               <h2>문서</h2>
-              <span className="badge">{docs.length}개</span>
+              <small>{docs.length}개</small>
             </div>
             {docs.length === 0 ? (
-              <p className="empty">문서가 없어요. 첫 문서를 만들어 보세요.</p>
+              <p className="empty">
+                아직 문서가 없어요. 탐구 보고서나 세특 자료처럼 종류를 고르면 쓸 칸이 미리 들어가요.
+              </p>
             ) : (
               <ul className="list">
                 {docs.map((d) => (
                   <li key={d.id}>
-                    <span className="icon">📝</span>
+                    <span className="icon" aria-hidden />
                     <div className="grow">
                       <Link href={`/docs/${d.id}`} className="title">
                         {d.title}
                       </Link>
                       <small>
-                        {d.creator_name} · 마지막 수정 <Time value={d.updated_at} />
+                        {kindOf(d.kind).label}, {d.creator_name}, 마지막 수정 <Time value={d.updated_at} />
                       </small>
                     </div>
                   </li>
@@ -106,13 +131,23 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                   action={createDoc.bind(null, team.id)}
                   submit="새 문서"
                   inline
-                  fields={[{ name: "title", label: "문서 제목", required: true }]}
+                  fields={[
+                    { name: "kind", label: "종류", options: KINDS.map((k) => [k.id, k.label]) },
+                    { name: "title", label: "문서 제목", required: true },
+                  ]}
                 />
               </div>
             )}
           </section>
 
-          <FilePanel teamId={team.id} meId={user.id} isOwner={isOwner} files={files} readOnly={teacher} />
+          <FilePanel
+            teamId={team.id}
+            meId={user.id}
+            isOwner={isOwner}
+            files={files}
+            readOnly={teacher}
+            maxMB={limitsFor(team.id).fileMB}
+          />
 
           <section className="card">
             <h2>활동 기록</h2>
@@ -137,7 +172,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           <Chat teamId={team.id} meId={user.id} initial={messages} readOnly={teacher} />
 
           <section className="card">
-            <h2>멤버 {members.length}명</h2>
+            <h2>모둠원 {members.length}명</h2>
             <ul className="list">
               {members.map((m) => (
                 <li key={m.id}>
@@ -147,7 +182,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                     {m.role === "owner" && " (팀장)"}
                     {m.role === "teacher" && " (선생님)"}
                   </span>
-                  {m.role !== "teacher" && <small>메시지 {msgCounts.get(m.id) ?? 0}개</small>}
+                  {m.role !== "teacher" && <small>채팅 {msgCounts.get(m.id) ?? 0}</small>}
                 </li>
               ))}
             </ul>
@@ -169,6 +204,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                 <span className="row">
                   <code>{tcode}</code> <CopyButton text={tcode} />
                 </span>
+              </p>
+            )}
+            {isOwner && !pass.active && (
+              <p className="muted" style={{ marginTop: 6 }}>
+                선생님께 진행 상황을 보여 주려면 <Link href={`/teams/${team.id}/pass`}>모둠 패스</Link>가 필요해요.
               </p>
             )}
           </section>

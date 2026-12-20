@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listMembers, listTeams } from "@/lib/teams";
-import Time from "@/components/Time";
+import { hasPass } from "@/lib/plan";
 import ActionForm from "@/components/ActionForm";
 import Avatar from "@/components/Avatar";
+import Time from "@/components/Time";
 import { createTeam, joinTeam } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -15,47 +16,46 @@ export default async function TeamsPage() {
   return (
     <main>
       <div className="page-head">
-        <div>
-          <h1>내 팀</h1>
-          <p>{user.name}님, 오늘도 팀플 화이팅!</p>
-        </div>
+        <h1>내 모둠</h1>
       </div>
 
       <div className="workspace">
         <div>
           {teams.length === 0 ? (
-            <div className="card empty">
-              <p style={{ fontSize: 40, margin: 0 }}>👋</p>
-              <h2>참여한 팀이 없어요.</h2>
-              <p>오른쪽에서 새 팀을 만들거나, 친구에게 받은 초대 코드로 들어가세요.</p>
-            </div>
+            <section className="card">
+              <h2>참여한 모둠이 없어요.</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                팀장이라면 오른쪽에서 모둠을 만들고 초대 코드를 단톡방에 보내세요. 코드를 받았다면 아래 칸에 넣으면 돼요.
+              </p>
+            </section>
           ) : (
             <ul className="team-grid">
               {teams.map((t) => (
                 <li key={t.id}>
                   <Link href={`/teams/${t.id}`} className="card team-card">
-                    <Avatar name={t.name} large />
-                    <div>
+                    <div className="row">
                       <h3>{t.name}</h3>
-                      {t.description && <p>{t.description}</p>}
+                      <span className="spacer" />
+                      {hasPass(t.id) && <span className="badge badge-pass">패스</span>}
                     </div>
+                    {t.description && <p>{t.description}</p>}
                     <div className="foot row">
                       <span className="avatars">
                         {listMembers(t.id)
-                          .slice(0, 4)
+                          .slice(0, 5)
                           .map((m) => (
                             <Avatar key={m.id} name={m.name} />
                           ))}
                       </span>
                       <small>
-                        {t.member_count}명 · 문서 {t.doc_count}개
+                        {t.member_count}명, 문서 {t.doc_count}개
                       </small>
                       <span className="spacer" />
-                      {t.owner_id === user.id && <span className="badge badge-brand">팀장</span>}
+                      {t.owner_id === user.id && <small>팀장</small>}
                     </div>
                     {t.last_at && (
                       <small>
-                        최근 활동 <Time value={t.last_at} />
+                        마지막 활동 <Time value={t.last_at} />
                       </small>
                     )}
                   </Link>
@@ -67,13 +67,13 @@ export default async function TeamsPage() {
 
         <aside className="rail">
           <section className="card">
-            <h2>새 팀 만들기</h2>
+            <h2>새 모둠 만들기</h2>
             <ActionForm
               action={createTeam}
-              submit="팀 만들기"
+              submit="모둠 만들기"
               fields={[
-                { name: "name", label: "팀 이름", required: true },
-                { name: "description", label: "설명 (선택)", textarea: true },
+                { name: "name", label: "모둠 이름 (예: 2학년 3반 과학 1모둠)", required: true },
+                { name: "description", label: "탐구 주제 (선택)", textarea: true },
               ]}
             />
           </section>

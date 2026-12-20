@@ -3,7 +3,14 @@
 import { useActionState } from "react";
 import type { FormState } from "@/app/actions";
 
-type Field = { name: string; label: string; type?: string; required?: boolean; textarea?: boolean };
+type Field = {
+  name: string;
+  label: string;
+  type?: string;
+  required?: boolean;
+  textarea?: boolean;
+  options?: [string, string][]; // 고르기: [값, 보이는 글]
+};
 
 /** 서버 액션에 연결된 폼. 실패하면 { error } 를 보여주고 입력값은 유지한다. */
 export default function ActionForm({
@@ -24,7 +31,15 @@ export default function ActionForm({
         <p key={f.name}>
           <label>
             {f.label}
-            {f.textarea ? (
+            {f.options ? (
+              <select name={f.name} defaultValue={state?.values?.[f.name]}>
+                {f.options.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            ) : f.textarea ? (
               <textarea name={f.name} required={f.required} defaultValue={state?.values?.[f.name]} />
             ) : (
               <input name={f.name} type={f.type ?? "text"} required={f.required} defaultValue={state?.values?.[f.name]} />

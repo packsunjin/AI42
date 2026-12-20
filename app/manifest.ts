@@ -3,13 +3,13 @@ import type { MetadataRoute } from "next";
 /** 휴대폰·컴퓨터에서 "홈 화면에 추가 / 앱 설치"가 되게 하는 설정 */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AI42 — 팀 프로젝트 워크스페이스",
-    short_name: "AI42",
-    description: "생기부 팀 프로젝트를 위한 협업 공간",
+    name: "모둠 — 무임승차 없는 모둠 과제",
+    short_name: "모둠",
+    description: "같이 쓰는 문서와 글자 단위 기여 기록. 생기부 팀 프로젝트용.",
     start_url: "/teams",
     display: "standalone",
-    background_color: "#f6f7fb",
-    theme_color: "#4f46e5",
+    background_color: "#f5f8f6",
+    theme_color: "#ffffff",
     lang: "ko",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
   };
