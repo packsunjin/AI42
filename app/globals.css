@@ -1265,3 +1265,21 @@ tr:last-child td {
 }
 
 }
+
+@layer components {
+  .kw-lines {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kw-lines li {
+    font-family: var(--serif);
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 6px 10px;
+    border-left: 3px solid var(--hl);
+    background: var(--hl-soft);
+    border-radius: 0 6px 6px 0;
+  }
+}

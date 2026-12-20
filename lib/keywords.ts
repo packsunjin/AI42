@@ -1,0 +1,70 @@
+import { KINDS } from "./templates";
+
+/**
+ * 문서에서 많이 나온 낱말을 센다. 형태소 분석기 없이 조사·어미를 떼는 간단한 방식.
+ * "미세플라스틱이", "미세플라스틱을" → "미세플라스틱"
+ */
+const JOSA = [
+  "으로부터", "에서부터", "에게서", "으로써", "으로서", "이라는", "에서는", "에서도", "에게는", "으로는", "이라고",
+  "라는", "에서", "에게", "까지", "부터", "처럼", "보다", "으로", "이랑", "이나", "에는", "에도", "와의", "과의", "들이", "들을", "들의", "들은",
+  "은", "는", "이", "가", "을", "를", "에", "의", "로", "와", "과", "도", "만", "랑", "나", "들",
+];
+const EOMI = [
+  "하였으며", "하였다", "했으며", "하면서", "하였고", "되었다", "시켰다", "했는데", "한다는",
+  "했다", "한다", "하는", "하여", "하고", "해서", "했고", "하기", "하며", "하게", "했던", "되어", "되는", "된다", "시킴", "시켜",
+  "함", "됨", "한", "된", "해",
+];
+const STOP = new Set(
+  (
+    "그리고 그래서 하지만 그러나 또한 또는 그런데 따라서 통해 대해 대한 위해 위한 관련 관한 경우 정도 때문 이번 다음 이후 이전 " +
+    "우리 저희 자신 이것 그것 저것 여기 거기 무엇 어떤 어떻게 누가 누구 모든 각각 서로 가장 매우 많이 조금 더욱 아주 정말 " +
+    "있다 없다 있는 없는 있음 없음 같은 같이 같다 하다 되다 이다 아니 이상 이하 사용 활용 진행 내용 부분 생각 결과 방법 " +
+    "보다 따라 보고 미치 위쪽 아래쪽 싶다 하여 " +
+    "the and for with that this from are was were have has"
+  ).split(" "),
+);
+const HEADINGS = new Set(
+  KINDS.flatMap((k) => k.body.split("\n"))
+    .map((l) => l.trim())
+    .filter(Boolean),
+);
+
+/** 동사·형용사로 끝나는 말 (먹었다, 많았다, 높을수록, 먹으면서) */
+const VERBY = /(었다|았다|였다|인다|는다|싶다|면서|수록|으면|어서|아서|었고|았고|지만|으며|겠다|ㄴ다)$/;
+
+function stem(w: string) {
+  if (/^[a-z0-9]+$/i.test(w)) return w.toLowerCase();
+  for (const e of EOMI) if (w.length - e.length >= 2 && w.endsWith(e)) return w.slice(0, -e.length);
+  for (const j of JOSA) if (w.length - j.length >= 2 && w.endsWith(j)) return w.slice(0, -j.length);
+  return w;
+}
+
+export type Keyword = { word: string; n: number };
+
+export function keywords(text: string, max = 36): Keyword[] {
+  const counts = new Map<string, number>();
+  for (const line of text.split("\n")) {
+    if (HEADINGS.has(line.trim())) continue; // 양식 제목은 세지 않는다
+    for (const raw of line.match(/[가-힣]+|[A-Za-z][A-Za-z0-9]+/g) ?? []) {
+      if (VERBY.test(raw)) continue;
+      const w = stem(raw);
+      if (w.length < 2 || STOP.has(w) || STOP.has(raw)) continue;
+      if (/^[a-z0-9]+$/.test(w) && w.length < 3) continue; // mm, cm 같은 단위
+      if (w.length === 2 && /[고게며에]$/.test(raw) && raw === w) continue; // 먹고, 넣고, 개에
+      counts.set(w, (counts.get(w) ?? 0) + 1);
+    }
+  }
+  return [...counts]
+    .map(([word, n]) => ({ word, n }))
+    .sort((a, b) => b.n - a.n || b.word.length - a.word.length)
+    .slice(0, max);
+}
+
+/** 낱말이 들어간 문장들 */
+export function sentencesWith(text: string, word: string, max = 4) {
+  return text
+    .split(/(?<=[.!?。])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s && s.toLowerCase().includes(word.toLowerCase()) && !HEADINGS.has(s))
+    .slice(0, max);
+}

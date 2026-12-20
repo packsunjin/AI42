@@ -24,6 +24,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "d3-cloud": "^2.0.1",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
     "next": "^15.5.31",

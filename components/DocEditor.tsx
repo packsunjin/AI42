@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import KeywordMap from "./KeywordMap";
 import * as Y from "yjs";
 import { fromB64, toB64 } from "@/lib/b64";
 import { diff, shiftPos } from "@/lib/textDiff";
@@ -47,6 +48,7 @@ export default function DocEditor({
   });
   const limit = BYTE_PRESETS[preset].bytes;
   const [flags, setFlags] = useState<Flag[]>([]);
+  const [plain, setPlain] = useState("");
   const [showFlags, setShowFlags] = useState(false);
   const [quote, setQuote] = useState("");
   const [commentsVersion, setCommentsVersion] = useState(0);
@@ -61,6 +63,7 @@ export default function DocEditor({
     const recount = () => {
       setCount(countText(el.value));
       setFlags(checkRecord(el.value));
+      setPlain(el.value);
     };
     recount();
 
@@ -282,6 +285,17 @@ export default function DocEditor({
             getText={() => ta.current?.value ?? ""}
           />
         )}
+        <KeywordMap
+          text={plain}
+          onFind={(w) => {
+            const el = ta.current;
+            if (!el) return;
+            const i = el.value.indexOf(w);
+            if (i < 0) return;
+            el.focus();
+            el.setSelectionRange(i, i + w.length);
+          }}
+        />
         <Suggestions
           docId={docId}
           version={suggestionsVersion}
