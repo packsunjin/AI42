@@ -1283,3 +1283,183 @@ tr:last-child td {
     border-radius: 0 6px 6px 0;
   }
 }
+
+/* ---------- 키워드 우주 ---------- */
+@layer components {
+  .galaxy {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    background: #04040d;
+    user-select: none;
+  }
+  .galaxy :focus-visible {
+    outline: none;
+  }
+  .galaxy [role="button"]:focus-visible circle:nth-child(2) {
+    stroke: #fff;
+    stroke-width: 2;
+  }
+  .g-twinkle {
+    animation: g-twinkle 4.5s ease-in-out infinite;
+  }
+  .g-float {
+    animation: g-float 7s ease-in-out infinite;
+  }
+  .g-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: g-spin 9s linear infinite;
+  }
+  @keyframes g-twinkle {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 1; }
+  }
+  @keyframes g-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  @keyframes g-spin {
+    to { transform: rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .g-twinkle, .g-float, .g-spin { animation: none; }
+  }
+  .galaxy-thumb {
+    display: block;
+    width: 100%;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .galaxy-thumb:hover .galaxy {
+    filter: brightness(1.15);
+  }
+  .space-btn {
+    background: #0b0b24 !important;
+    border-color: #2a2660 !important;
+    color: #fff !important;
+  }
+  .space-btn:hover {
+    background: #1a1440 !important;
+  }
+  .space {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    background: #04040d;
+    color: #e8e8ff;
+    animation: space-in 0.35s ease-out;
+  }
+  @keyframes space-in {
+    from { opacity: 0; transform: scale(1.02); }
+  }
+  .space-map {
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    min-height: 0;
+  }
+  .space-map .galaxy {
+    max-height: calc(100vh - 32px);
+    width: auto;
+    max-width: 100%;
+  }
+  .space-side {
+    border-left: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.03);
+    padding: 22px;
+    overflow-y: auto;
+  }
+  .space-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .space-head small {
+    color: #a5a3d9;
+    font-size: 13px;
+  }
+  .space-head h2 {
+    color: #fff;
+    font-size: 22px;
+    margin: 2px 0 0;
+  }
+  .space-x {
+    background: rgb(255 255 255 / 0.08) !important;
+    border: 0 !important;
+    color: #fff !important;
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    border-radius: 999px !important;
+  }
+  .space-help {
+    color: #a5a3d9;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .space-top {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 14px 0;
+  }
+  .space-top button {
+    width: 100%;
+    justify-content: space-between !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #e8e8ff !important;
+    font-weight: 600;
+  }
+  .space-top button:hover,
+  .space-top button[aria-pressed="true"] {
+    background: rgb(122 162 255 / 0.12) !important;
+    border-color: rgb(122 162 255 / 0.35) !important;
+  }
+  .space-top b {
+    color: #a5a3d9;
+    font-weight: 500;
+  }
+  .space-lines h3 {
+    color: #fff;
+    font-size: 15px;
+    margin: 18px 0 8px;
+  }
+  .space-lines ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .space-lines li {
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 0.05);
+    border-left: 3px solid #7aa2ff;
+  }
+  .space-lines li small {
+    display: block;
+    font-family: var(--sans);
+    color: #a5a3d9;
+    font-size: 12px;
+  }
+  @media (max-width: 860px) {
+    .space {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+    }
+    .space-side {
+      border-left: 0;
+      border-top: 1px solid rgb(255 255 255 / 0.08);
+    }
+  }
+}

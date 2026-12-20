@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
+import { Sparkles } from "lucide-react";
 import * as Y from "yjs";
 import { fromB64, toB64 } from "@/lib/b64";
 import { diff, shiftPos } from "@/lib/textDiff";
@@ -49,6 +50,7 @@ export default function DocEditor({
   const limit = BYTE_PRESETS[preset].bytes;
   const [flags, setFlags] = useState<Flag[]>([]);
   const [plain, setPlain] = useState("");
+  const [space, setSpace] = useState(false);
   const [showFlags, setShowFlags] = useState(false);
   const [quote, setQuote] = useState("");
   const [commentsVersion, setCommentsVersion] = useState(0);
@@ -203,6 +205,9 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <span className="spacer" />
+          <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
+            <Sparkles size={14} /> 키워드 우주
+          </button>
           {flags.length > 0 && (
             <button
               type="button"
@@ -286,13 +291,16 @@ export default function DocEditor({
           />
         )}
         <KeywordMap
+          title={title}
           text={plain}
+          open={space}
+          setOpen={setSpace}
           onFind={(w) => {
             const el = ta.current;
             if (!el) return;
             const i = el.value.indexOf(w);
             if (i < 0) return;
-            el.focus();
+            if (!space) el.focus({ preventScroll: true });
             el.setSelectionRange(i, i + w.length);
           }}
         />

@@ -87,6 +87,9 @@ export default async function TeamPage({
               </Link>
             )
           )}
+          <Link href={`/teams/${team.id}/map`} className="btn space-btn">
+            키워드 우주
+          </Link>
           <Link href={`/teams/${team.id}/contrib`} className="btn">
             기여도 보고서
           </Link>

@@ -68,3 +68,31 @@ export function sentencesWith(text: string, word: string, max = 4) {
     .filter((s) => s && s.toLowerCase().includes(word.toLowerCase()) && !HEADINGS.has(s))
     .slice(0, max);
 }
+
+/** 별자리 지도용: 키워드(별)와 같은 문장에 함께 나온 횟수(선) */
+export type Graph = { nodes: Keyword[]; edges: { a: number; b: number; w: number }[] };
+
+export function keywordGraph(text: string, max = 28): Graph {
+  const nodes = keywords(text, max);
+  const index = new Map(nodes.map((k, i) => [k.word, i]));
+  const weight = new Map<string, number>();
+  for (const sentence of text.split(/(?<=[.!?。])\s+|\n+/)) {
+    if (HEADINGS.has(sentence.trim())) continue;
+    const seen = new Set<number>();
+    for (const raw of sentence.match(/[가-힣]+|[A-Za-z][A-Za-z0-9]+/g) ?? []) {
+      const i = index.get(stem(raw));
+      if (i !== undefined) seen.add(i);
+    }
+    const ids = [...seen].sort((x, y) => x - y);
+    for (let x = 0; x < ids.length; x++)
+      for (let y = x + 1; y < ids.length; y++) {
+        const k = ids[x] + "-" + ids[y];
+        weight.set(k, (weight.get(k) ?? 0) + 1);
+      }
+  }
+  const edges = [...weight].map(([k, w]) => {
+    const [a, b] = k.split("-").map(Number);
+    return { a, b, w };
+  });
+  return { nodes, edges };
+}
