@@ -7,12 +7,16 @@ import SpaceView from "./SpaceView";
 
 /** 모둠 문서 전체를 합친 키워드 우주. 미리보기는 평면, 누르면 화면 가득 입체로. */
 export default function TeamSpace({
+  teamId,
+  serverAi,
   title,
   sources,
   career,
   owners,
   people,
 }: {
+  teamId: number;
+  serverAi: boolean;
   title: string;
   sources: { title: string; text: string }[];
   career: string;
@@ -37,6 +41,8 @@ export default function TeamSpace({
           career={career}
           owners={owners}
           people={people}
+          target={{ teamId }}
+          serverAi={serverAi}
           onClose={() => setOpen(false)}
         />
       )}

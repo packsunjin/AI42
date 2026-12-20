@@ -293,6 +293,8 @@ export default function DocEditor({
           />
         )}
         <KeywordMap
+          docId={docId}
+          serverAi={serverAi}
           title={title}
           text={plain}
           career={career}

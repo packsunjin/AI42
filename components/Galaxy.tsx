@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from "d3-force";
-import { keywordGraph, type Graph } from "@/lib/keywords";
+import { aiGraph, keywordGraph, type Graph } from "@/lib/keywords";
+import type { AnalysisT } from "@/lib/galaxyAi";
 
 /**
  * 키워드 우주 (반 3D)
@@ -13,6 +14,8 @@ import { keywordGraph, type Graph } from "@/lib/keywords";
  */
 const PALETTE = ["#7aa2ff", "#c084fc", "#f472b6", "#5eead4", "#fbbf24", "#60a5fa", "#fb923c", "#a3e635"];
 const GOLD = "#ffd84d";
+/** 이미지로 저장할 때도 같은 글꼴이 되도록 CSS 변수 대신 글꼴 이름을 직접 쓴다 */
+const FONT = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
 type Star = { id: number; word: string; n: number; r: number; c: string; group: string; goal: boolean; lonely: boolean; x: number; y: number; z: number };
 
@@ -71,14 +74,14 @@ function layout(
   g: Graph,
   W: number,
   H: number,
-  colorOf: (word: string, cluster: number) => { c: string; group: string },
+  colorOf: (word: string, cluster: number, group?: string) => { c: string; group: string },
 ): Star[] {
   const top = Math.max(1, ...g.nodes.filter((k) => !k.goal).map((k) => k.n));
   const cl = clusters(g);
   const { lonely } = analyze(g);
   const rand = seeded(7);
   const nodes = g.nodes.map((k, i) => {
-    const { c, group } = k.goal ? { c: GOLD, group: "goal" } : colorOf(k.word, cl[i]);
+    const { c, group } = k.goal ? { c: GOLD, group: "goal" } : colorOf(k.word, cl[i], k.group);
     return {
       id: i,
       word: k.word,
@@ -142,6 +145,7 @@ export default function Galaxy({
   colorBy = "idea",
   flat = false,
   onFlatChange,
+  ai,
 }: {
   text: string;
   width?: number;
@@ -158,18 +162,24 @@ export default function Galaxy({
   /** true = 평면(읽기), false = 입체(둘러보기). 작은 미리보기는 늘 평면 */
   flat?: boolean;
   onFlatChange?: (flat: boolean) => void;
+  /** AI 분석 결과가 있으면 낱말 세기 대신 개념 지도로 그린다 */
+  ai?: AnalysisT | null;
 }) {
   const W = width;
   const H = height;
-  const graph = useMemo(() => keywordGraph(text, max, goal), [text, max, goal]);
+  const graph = useMemo(() => (ai ? aiGraph(text, ai, goal) : keywordGraph(text, max, goal)), [text, max, goal, ai]);
   const sig =
-    graph.nodes.map((k) => k.word + k.n).join(",") + "|" + graph.edges.map((e) => `${e.a}-${e.b}-${e.w}`).join(",") + colorBy;
+    graph.nodes.map((k) => k.word + k.n).join(",") + "|" + graph.edges.map((e) => `${e.a}-${e.b}-${e.w}`).join(",") + colorBy + (ai ? "ai" : "");
   const stars = useMemo(
     () =>
-      layout(graph, W, H, (word, cluster) => {
+      layout(graph, W, H, (word, cluster, aiGroup) => {
         if (colorBy === "person" && owners && people) {
           const p = people[owners[word]];
           return p ? { c: `hsl(${p.h} 85% 70%)`, group: "p" + owners[word] } : { c: "#9aa3c7", group: "none" };
+        }
+        if (aiGroup !== undefined) {
+          const gi = Math.max(0, graph.groups?.findIndex((g) => g.name === aiGroup) ?? 0);
+          return { c: PALETTE[gi % PALETTE.length], group: "g:" + aiGroup };
         }
         return { c: PALETTE[cluster % PALETTE.length], group: "c" + cluster };
       }),
@@ -395,6 +405,54 @@ export default function Galaxy({
         })}
       </g>
 
+      {/* AI 생각 묶음 이름 */}
+      {!compact && (
+        <g aria-hidden>
+          {[...groups].map(([key, ids]) => {
+            if (!key.startsWith("g:")) return null;
+            const cx = ids.reduce((t, i) => t + P[i].x, 0) / ids.length;
+            const top = Math.min(...ids.map((i) => P[i].y));
+            return (
+              <text
+                key={key}
+                x={cx}
+                y={top - 34}
+                textAnchor="middle"
+                fontSize={15}
+                fontWeight={700}
+                fill={stars[ids[0]].c}
+                opacity={focus !== null && !ids.some((i) => near.has(i)) ? 0.2 : 0.9}
+                style={{ fontFamily: FONT, letterSpacing: "0.04em" }}
+              >
+                {key.slice(2)}
+              </text>
+            );
+          })}
+        </g>
+      )}
+      {/* 고른 별의 관계 이름 */}
+      {focus !== null && !compact && (
+        <g aria-hidden>
+          {graph.edges
+            .filter((e) => e.label && (e.a === focus || e.b === focus))
+            .map((e, i) => (
+              <text
+                key={i}
+                x={(P[e.a].x + P[e.b].x) / 2}
+                y={(P[e.a].y + P[e.b].y) / 2 - 4}
+                textAnchor="middle"
+                fontSize={12}
+                fill="#e8e8ff"
+                style={{ fontFamily: FONT, paintOrder: "stroke" }}
+                stroke="#05051a"
+                strokeWidth={4}
+              >
+                {e.label}
+              </text>
+            ))}
+        </g>
+      )}
+
       <g>
         {order.map((i) => {
           const s = stars[i];
@@ -435,7 +493,7 @@ export default function Galaxy({
                 fontWeight={s.r > 5 ? 700 : 500}
                 fill={s.goal ? GOLD : "#fff"}
                 fillOpacity={s.r > 5 ? 0.95 : 0.75}
-                style={{ fontFamily: "var(--sans)", paintOrder: "stroke", letterSpacing: "-0.01em" }}
+                style={{ fontFamily: FONT, paintOrder: "stroke", letterSpacing: "-0.01em" }}
                 stroke="#05051a"
                 strokeWidth={3}
                 strokeOpacity={0.6}

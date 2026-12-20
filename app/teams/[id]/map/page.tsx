@@ -6,6 +6,7 @@ import { authorship, docText, listDocs } from "@/lib/docs";
 import { listMembers } from "@/lib/teams";
 import { keywords, ownersOf } from "@/lib/keywords";
 import TeamSpace from "@/components/TeamSpace";
+import { hasPass, serverAiEnabled } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function TeamMapPage({ params }: { params: Promise<{ id: st
         <p className="empty card">문서에 문장이 더 쌓이면 모둠의 생각이 별자리로 이어져요.</p>
       ) : (
         <>
-          <TeamSpace title={team.name} sources={sources} career={user.career} owners={owners} people={people} />
+          <TeamSpace teamId={team.id} serverAi={serverAiEnabled() && hasPass(team.id)} title={team.name} sources={sources} career={user.career} owners={owners} people={people} />
           <p className="muted" style={{ marginTop: 12 }}>
             가장 많이 쓴 말: {top.map((k) => `${k.word} ${k.n}번`).join(", ")}. 별을 누르면 이어진 별만 밝아져요.
           </p>

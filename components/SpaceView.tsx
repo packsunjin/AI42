@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Box, Square, X } from "lucide-react";
+import { Box, Copy, Download, Sparkles, Square, X } from "lucide-react";
 import Galaxy, { analyze } from "./Galaxy";
-import { keywordGraph, keywords, sentencesWith } from "@/lib/keywords";
+import { aiGraph, keywordGraph, sentencesWith } from "@/lib/keywords";
+import { analyze as runAi, cachedAnalysis, savePng } from "@/lib/galaxyClient";
+import type { AnalysisT } from "@/lib/galaxyAi";
 import { setCareer } from "@/app/actions";
 
 /**
@@ -20,6 +22,8 @@ export default function SpaceView({
   people,
   onClose,
   onFind,
+  target,
+  serverAi = false,
 }: {
   title: string;
   text: string;
@@ -30,6 +34,9 @@ export default function SpaceView({
   people?: Record<number, { name: string; h: number }>;
   onClose: () => void;
   onFind?: (word: string) => void;
+  /** AI 분석 대상 */
+  target: { docId?: number; teamId?: number };
+  serverAi?: boolean;
 }) {
   const [pick, setPick] = useState<string | null>(null);
   const [flat, setFlat] = useState(false);
@@ -37,8 +44,35 @@ export default function SpaceView({
   const [draft, setDraft] = useState(career);
   const [colorBy, setColorBy] = useState<"idea" | "person">("idea");
   const [saving, startSave] = useTransition();
-  const top = useMemo(() => keywords(text, 10), [text]);
-  const info = useMemo(() => analyze(keywordGraph(text, 40, goal)), [text, goal]);
+  const tkey = target.docId ? `d${target.docId}` : `t${target.teamId}`;
+  const [ai, setAi] = useState<AnalysisT | null>(null);
+  const [useAi, setUseAi] = useState(true);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState("");
+  useEffect(() => setAi(cachedAnalysis(tkey, text, goal)), [tkey, text, goal]);
+  const on = useAi && ai ? ai : null;
+  const graph = useMemo(() => (on ? aiGraph(text, on, goal) : keywordGraph(text, 40, goal)), [text, goal, on]);
+  const info = useMemo(() => analyze(graph), [graph]);
+  const top = graph.nodes
+    .filter((k) => !k.goal)
+    .slice()
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 10);
+
+  async function runAnalysis() {
+    setAiBusy(true);
+    setAiMsg("AI가 글을 읽고 개념 지도를 그리는 중이에요. 1분쯤 걸릴 수 있어요.");
+    try {
+      const out = await runAi({ target, title, text, career: goal, serverAi });
+      setAi(out);
+      setUseAi(true);
+      setAiMsg("");
+    } catch (err) {
+      setAiMsg(err instanceof Error ? err.message : "AI 분석을 하지 못했어요.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -59,10 +93,19 @@ export default function SpaceView({
     }
   };
 
+  // AI 개념이면 글에 나온 여러 표현으로 문장을 찾는다
+  const termsOf = (w: string) => [w, ...(on?.concepts.find((c) => c.name === w)?.aliases ?? [])].filter(Boolean);
+  const find = (t: string, max: number) => {
+    const seen = new Set<string>();
+    return termsOf(pick!)
+      .flatMap((w) => sentencesWith(t, w, max))
+      .filter((l) => !seen.has(l) && seen.add(l))
+      .slice(0, max);
+  };
   const lines = pick
     ? sources
-      ? sources.flatMap((s) => sentencesWith(s.text, pick, 3).map((l) => ({ from: s.title, l })))
-      : sentencesWith(text, pick, 8).map((l) => ({ from: "", l }))
+      ? sources.flatMap((s) => find(s.text, 3).map((l) => ({ from: s.title, l })))
+      : find(text, 8).map((l) => ({ from: "", l }))
     : [];
 
   return createPortal(
@@ -87,6 +130,29 @@ export default function SpaceView({
               </button>
             </div>
           )}
+          {ai && (
+            <div className="space-seg" role="group" aria-label="지도 종류">
+              <button type="button" aria-pressed={useAi} onClick={() => setUseAi(true)}>
+                AI 개념
+              </button>
+              <button type="button" aria-pressed={!useAi} onClick={() => setUseAi(false)}>
+                낱말 세기
+              </button>
+            </div>
+          )}
+          <button type="button" className="space-ai" onClick={runAnalysis} disabled={aiBusy}>
+            <Sparkles size={14} /> {aiBusy ? "분석 중" : ai ? "AI로 다시 분석" : "AI로 분석"}
+          </button>
+          <button
+            type="button"
+            className="space-ghost"
+            onClick={() => {
+              const svg = document.querySelector<SVGSVGElement>(".space svg.galaxy");
+              if (svg) savePng(svg, title);
+            }}
+          >
+            <Download size={14} /> 이미지로 저장
+          </button>
           <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요" : "끌어서 돌려 보세요. 별을 누르면 평면으로 펼쳐져요"}</span>
         </div>
         <Galaxy
@@ -100,6 +166,7 @@ export default function SpaceView({
           owners={owners}
           people={people}
           colorBy={colorBy}
+          ai={on}
           flat={flat}
           onFlatChange={setFlat}
         />
@@ -125,6 +192,50 @@ export default function SpaceView({
             <X />
           </button>
         </div>
+
+        {aiMsg && <p className="space-note">{aiMsg}</p>}
+        {on && (
+          <div className="space-block">
+            <h3>AI가 읽은 탐구 흐름</h3>
+            <p className="space-help" style={{ color: "#d6d5f5" }}>
+              {on.summary}
+            </p>
+            <ul className="space-groups">
+              {on.groups.map((g) => (
+                <li key={g.name}>
+                  <b>{g.name}</b> {g.summary}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {on && on.questions.length > 0 && (
+          <div className="space-block">
+            <h3>다음 탐구 질문</h3>
+            <ul className="space-qs">
+              {on.questions.map((q) => (
+                <li key={q.question}>
+                  <p>{q.question}</p>
+                  <div>
+                    {q.connects.map((c) => (
+                      <button key={c} type="button" onClick={() => choose(c)}>
+                        {c}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      aria-label="질문 복사"
+                      onClick={() => navigator.clipboard?.writeText(q.question)}
+                      className="space-copy"
+                    >
+                      <Copy size={12} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <form
           className="space-goal"
@@ -173,7 +284,7 @@ export default function SpaceView({
         )}
 
         <div className="space-block">
-          <h3>많이 쓴 말</h3>
+          <h3>{on ? "핵심 개념" : "많이 쓴 말"}</h3>
           <ol className="space-top">
             {top.map((k) => (
               <li key={k.word}>

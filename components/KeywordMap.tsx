@@ -8,6 +8,8 @@ import { keywords } from "@/lib/keywords";
 
 /** 문서 옆의 작은 키워드 우주. 누르면 화면 전체로 펼친다. AI 없이 브라우저에서 센다. */
 export default function KeywordMap({
+  docId,
+  serverAi,
   title,
   text,
   career,
@@ -15,6 +17,8 @@ export default function KeywordMap({
   setOpen,
   onFind,
 }: {
+  docId: number;
+  serverAi: boolean;
   title: string;
   text: string;
   career: string;
@@ -40,7 +44,7 @@ export default function KeywordMap({
       ) : (
         <p className="empty">문장을 몇 줄 쓰면 자주 쓴 낱말이 별이 되고, 같이 나온 낱말끼리 별자리로 이어져요.</p>
       )}
-      {open && <SpaceView title={title} text={text} career={career} onClose={() => setOpen(false)} onFind={onFind} />}
+      {open && <SpaceView title={title} text={text} career={career} target={{ docId }} serverAi={serverAi} onClose={() => setOpen(false)} onFind={onFind} />}
     </section>
   );
 }

@@ -70,7 +70,11 @@ export function sentencesWith(text: string, word: string, max = 4) {
 }
 
 /** 별자리 지도용: 키워드(별)와 같은 문장에 함께 나온 횟수(선). goal 이 있으면 마지막 별이 진로 별. */
-export type Graph = { nodes: (Keyword & { goal?: boolean })[]; edges: { a: number; b: number; w: number }[] };
+export type Graph = {
+  nodes: (Keyword & { goal?: boolean; group?: string })[];
+  edges: { a: number; b: number; w: number; label?: string }[];
+  groups?: { name: string; summary: string }[];
+};
 
 const TOKEN = /[가-힣]+|[A-Za-z][A-Za-z0-9]+/g;
 const SENTENCE = /(?<=[.!?。])\s+|\n+/;
@@ -129,4 +133,62 @@ export function ownersOf(runs: { text: string; userId: number | null }[]) {
   const out: Record<string, number> = {};
   for (const [w, m] of by) out[w] = [...m].sort((a, b) => b[1] - a[1])[0][0];
   return out;
+}
+
+/** AI 분석 결과(lib/galaxyAi.ts)로 별자리를 만든다. 별 크기는 글에 실제로 나온 횟수. */
+export function aiGraph(
+  text: string,
+  a: {
+    concepts: { name: string; aliases: string[]; group: string }[];
+    links: { a: string; b: string; label: string }[];
+    groups: { name: string; summary: string }[];
+  },
+  goal = "",
+): Graph {
+  const lower = text.toLowerCase();
+  const count = (s: string) => {
+    if (!s) return 0;
+    let n = 0;
+    for (let i = lower.indexOf(s.toLowerCase()); i >= 0; i = lower.indexOf(s.toLowerCase(), i + s.length)) n++;
+    return n;
+  };
+  const concepts = a.concepts.filter((c) => c.name.trim()).slice(0, 40);
+  const nodes: Graph["nodes"] = concepts.map((c) => ({
+    word: c.name.trim(),
+    n: Math.max(1, ...[c.name, ...c.aliases].map(count)),
+    group: c.group,
+  }));
+  const index = new Map(nodes.map((k, i) => [k.word, i]));
+  const terms = goal.split(/[\s,]+/).filter((t) => t.length >= 2);
+  const g = nodes.length;
+  let goalHits = 0;
+  const weight = new Map<string, { w: number; label?: string }>();
+  const add = (x: number, y: number, label?: string) => {
+    if (x === y) return;
+    const k = Math.min(x, y) + "-" + Math.max(x, y);
+    const cur = weight.get(k) ?? { w: 0 };
+    weight.set(k, { w: cur.w + 1, label: label ?? cur.label });
+  };
+  for (const sentence of text.split(SENTENCE)) {
+    const low = sentence.toLowerCase();
+    const seen = concepts
+      .map((c, i) => ([c.name, ...c.aliases].some((t) => t && low.includes(t.toLowerCase())) ? i : -1))
+      .filter((i) => i >= 0);
+    if (terms.length && terms.some((t) => sentence.includes(t))) {
+      seen.push(g);
+      goalHits++;
+    }
+    for (let x = 0; x < seen.length; x++) for (let y = x + 1; y < seen.length; y++) add(seen[x], seen[y]);
+  }
+  for (const l of a.links) {
+    const x = index.get(l.a.trim());
+    const y = index.get(l.b.trim());
+    if (x !== undefined && y !== undefined) add(x, y, l.label);
+  }
+  if (terms.length) nodes.push({ word: goal.trim(), n: Math.max(1, goalHits), goal: true });
+  const edges = [...weight].map(([k, v]) => {
+    const [x, y] = k.split("-").map(Number);
+    return { a: x, b: y, w: v.w, label: v.label };
+  });
+  return { nodes, edges, groups: a.groups };
 }

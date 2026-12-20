@@ -1,5 +1,5 @@
 import "server-only";
-import { get } from "./db";
+import { db, get } from "./db";
 
 /** 요금제 숫자는 여기서만 정한다. 화면 문구도 이 값을 쓴다. */
 export const PASS = {
@@ -29,3 +29,16 @@ export function limitsFor(teamId: number) {
 export const serverAiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
 export const PASS_REQUIRED = "모둠 패스가 있는 모둠에서 쓸 수 있어요.";
+
+/** 모둠 하루 AI 횟수를 하나 쓴다. 다 썼으면 안내 문장을 돌려준다. */
+export function takeAiQuota(teamId: number): string | null {
+  const perDay = limitsFor(teamId).aiPerDay;
+  if (!perDay) return PASS_REQUIRED;
+  const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  const used = get<{ n: number }>("SELECT n FROM ai_usage WHERE team_id = ? AND day = ?", teamId, day)?.n ?? 0;
+  if (used >= perDay) return `오늘은 AI를 ${perDay}번 다 썼어요. 내일 다시 쓸 수 있어요.`;
+  db.prepare(
+    "INSERT INTO ai_usage (team_id, day, n) VALUES (?, ?, 1) ON CONFLICT(team_id, day) DO UPDATE SET n = n + 1",
+  ).run(teamId, day);
+  return null;
+}
