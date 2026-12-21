@@ -249,6 +249,19 @@ function migrate(db: DatabaseSync): DatabaseSync {
     done_at     TEXT,
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
+  // 알림 (lib/notify.ts). dedup: 같은 알림을 두 번 만들지 않기 위한 키
+  db.exec(`CREATE TABLE IF NOT EXISTS notifications (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    team_id    INTEGER REFERENCES teams(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL,
+    body       TEXT NOT NULL,
+    link       TEXT NOT NULL DEFAULT '',
+    dedup      TEXT UNIQUE,
+    read_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  db.exec("CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id)");
   return db;
 }
 

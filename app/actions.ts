@@ -15,6 +15,7 @@ import { publish } from "@/lib/events";
 import { randomBytes } from "node:crypto";
 import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
 import { importText } from "@/lib/importDoc";
+import { markRead, onJoin, onTaskAssigned } from "@/lib/notify";
 
 export type FormState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
 
@@ -98,6 +99,7 @@ export async function joinTeam(_: FormState, form: FormData): Promise<FormState>
     .run(team.id, user.id, role);
   if (res.changes > 0) {
     logActivity(team.id, user.id, "team.join");
+    onJoin(team.id, user.id, role);
     publish(team.id, { type: "members" });
   }
   revalidatePath("/teams");
@@ -287,6 +289,7 @@ export async function addTask(teamId: number, _: FormState, form: FormData): Pro
     teamId, title, who, due || null, user.id,
   );
   logActivity(teamId, user.id, "task.add", title);
+  onTaskAssigned(teamId, user.id, who, title, due || null);
   publish(teamId, { type: "docs" });
   revalidatePath(`/teams/${teamId}`);
   return undefined;
@@ -314,4 +317,12 @@ export async function removeTask(teamId: number, taskId: number) {
   db.prepare("DELETE FROM tasks WHERE id = ? AND team_id = ?").run(taskId, teamId);
   publish(teamId, { type: "docs" });
   revalidatePath(`/teams/${teamId}`);
+}
+
+/* ---------- 알림 ---------- */
+
+export async function readAllNotices() {
+  const user = await requireUser();
+  markRead(user.id);
+  revalidatePath("/notifications");
 }

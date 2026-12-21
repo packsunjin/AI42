@@ -19,11 +19,13 @@ export default function Chat({
   meId,
   initial,
   readOnly = false,
+  names = [],
 }: {
   teamId: number;
   meId: number;
   initial: Message[];
   readOnly?: boolean;
+  names?: string[]; // @ 로 부를 수 있는 모둠원 (나 빼고)
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState(initial);
@@ -31,6 +33,19 @@ export default function Chat({
   const [error, setError] = useState("");
   const [live, setLive] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  // 글 끝이 "@김" 처럼 끝나면 부를 사람 고르기를 띄운다
+  const at = /(^|\s)@([^\s@]*)$/.exec(text);
+  const picks = at ? [...names, "모두"].filter((n) => n.startsWith(at[2])).slice(0, 6) : [];
+  const pick = (n: string) => {
+    setText((t) => t.replace(/@([^\s@]*)$/, "@" + n + " "));
+    boxRef.current?.focus();
+  };
+  const mentionRe = names.length
+    ? new RegExp(`(@(?:${[...names, "모두"].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}))`, "g")
+    : null;
+  const render = (body: string) =>
+    mentionRe ? body.split(mentionRe).map((part, i) => (i % 2 ? <b key={i} className="mention">{part}</b> : part)) : body;
 
   const add = (m: Message) =>
     setMessages((prev) =>
@@ -109,20 +124,43 @@ export default function Chat({
                 <Time value={m.created_at} />
               </small>
             </span>
-            <span className="bubble">{m.body}</span>
+            <span className="bubble">{render(m.body)}</span>
           </p>
         ))}
       </div>
       {!readOnly && (
         <form onSubmit={send} className="composer">
+          {picks.length > 0 && (
+            <div className="mention-pick" role="listbox" aria-label="부를 사람">
+              {picks.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  className="btn-sm"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(n)}
+                >
+                  @{n}
+                </button>
+              ))}
+            </div>
+          )}
           <textarea
+            ref={boxRef}
             aria-label="메시지"
-            placeholder="메시지 입력 (Enter 전송)"
+            placeholder={names.length ? "메시지 입력 (Enter 전송, @이름으로 부르기)" : "메시지 입력 (Enter 전송)"}
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               // Enter 전송, Shift+Enter 줄바꿈 (한글 조합 중에는 무시)
+              if (e.key === "Tab" && picks.length) {
+                e.preventDefault();
+                pick(picks[0]);
+                return;
+              }
               if (
                 e.key === "Enter" &&
                 !e.shiftKey &&

@@ -77,6 +77,14 @@ export default async function TeamPage({
   const pass = passOf(team.id);
   const tcode = isOwner && pass.active ? teacherCode(team) : null;
   const justPaid = (await searchParams).paid === "1";
+  const openTasks = tasks.filter((t) => !t.done).length;
+  const students = members.filter((m) => m.role !== "teacher").length;
+  const steps = [
+    { label: "친구 초대하기", done: students > 1, href: "#members", hint: "아래 친구 초대 코드를 단톡방에 보내세요." },
+    { label: "할 일 나누기", done: tasks.length > 0, href: "#tasks", hint: "누가 무엇을 언제까지 할지 적어요. 맡은 사람에게 알림이 가요." },
+    { label: "첫 문서 만들기", done: docs.length > 0, href: "#docs", hint: "탐구 보고서를 고르면 쓸 칸이 미리 들어가요." },
+    { label: "채팅으로 인사하기", done: messages.length > 0, href: "#chat", hint: "@이름으로 부르면 그 친구에게 알림이 가요." },
+  ];
   const until = pass.expires_at ? new Date(pass.expires_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "";
 
   return (
@@ -115,9 +123,44 @@ export default async function TeamPage({
       )}
       {teacher && <p className="banner">선생님 보기 화면이에요. 읽기만 할 수 있어요.</p>}
 
+      <nav className="jump" aria-label="이 화면 바로가기">
+        <a href="#tasks">
+          할 일{openTasks > 0 && <b>{openTasks}</b>}
+        </a>
+        <a href="#docs">문서</a>
+        <a href="#chat">채팅</a>
+        <a href="#files">자료실</a>
+        <a href="#members">모둠원</a>
+        <a href="#activity">활동 기록</a>
+      </nav>
+
+      {!teacher && steps.some((x) => !x.done) && (
+        <section className="card onboard" aria-label="시작하기">
+          <div className="card-head">
+            <h2>시작하기</h2>
+            <small>
+              {steps.filter((x) => x.done).length}/{steps.length} 끝남
+            </small>
+          </div>
+          <ol>
+            {steps.map((x) => (
+              <li key={x.label} className={x.done ? "done" : ""}>
+                <span className="check" aria-hidden>
+                  {x.done ? "✓" : ""}
+                </span>
+                <span>
+                  {x.done ? <s>{x.label}</s> : <a href={x.href}>{x.label}</a>}
+                  {!x.done && <small>{x.hint}</small>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <div className="workspace">
         <div className="stack">
-          <section className="card">
+          <section className="card" id="tasks">
             <div className="card-head">
               <h2>할 일</h2>
               <small>
@@ -175,7 +218,7 @@ export default async function TeamPage({
             )}
           </section>
 
-          <section className="card">
+          <section className="card" id="docs">
             <div className="card-head">
               <h2>문서</h2>
               <small>{docs.length}개</small>
@@ -217,6 +260,7 @@ export default async function TeamPage({
             )}
           </section>
 
+          <div id="files">
           <FilePanel
             teamId={team.id}
             meId={user.id}
@@ -225,8 +269,9 @@ export default async function TeamPage({
             readOnly={teacher}
             maxMB={limitsFor(team.id).fileMB}
           />
+          </div>
 
-          <section className="card">
+          <section className="card" id="activity">
             <h2>활동 기록</h2>
             {activity.length === 0 ? (
               <p className="empty">기록이 없어요.</p>
@@ -246,9 +291,17 @@ export default async function TeamPage({
         </div>
 
         <aside className="rail">
-          <Chat teamId={team.id} meId={user.id} initial={messages} readOnly={teacher} />
+          <div id="chat">
+            <Chat
+              teamId={team.id}
+              meId={user.id}
+              initial={messages}
+              readOnly={teacher}
+              names={members.filter((m) => m.id !== user.id).map((m) => m.name)}
+            />
+          </div>
 
-          <section className="card">
+          <section className="card" id="members">
             <h2>모둠원 {members.length}명</h2>
             <ul className="list">
               {members.map((m) => (

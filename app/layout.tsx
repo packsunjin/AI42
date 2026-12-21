@@ -8,6 +8,9 @@ import { currentUser } from "@/lib/auth";
 import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { logout } from "./actions";
+import Bell from "@/components/Bell";
+import { unreadCount } from "@/lib/notify";
+import { GraduationCap, LogOut, Plug, Users } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "모둠 — 무임승차 없는 모둠 과제",
@@ -39,16 +42,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <nav className="nav">
               {user ? (
                 <>
-                  <Link href="/teams">내 모둠</Link>
-                  <Link href="/classes">수업</Link>
-                  <Link href="/settings">AI 연결</Link>
+                  <Link href="/teams" aria-label="내 모둠">
+                    <Users size={16} aria-hidden className="nav-ic" />
+                    <span className="nav-t">내 모둠</span>
+                  </Link>
+                  <Link href="/classes" aria-label="수업">
+                    <GraduationCap size={16} aria-hidden className="nav-ic" />
+                    <span className="nav-t">수업</span>
+                  </Link>
+                  <Link href="/settings" aria-label="AI 연결">
+                    <Plug size={16} aria-hidden className="nav-ic" />
+                    <span className="nav-t">AI 연결</span>
+                  </Link>
+                  <Bell initial={unreadCount(user.id)} />
                   <form action={logout}>
                     <span className="me">
                       <Avatar name={user.name} />
                       <span className="name">{user.name}</span>
                     </span>
-                    <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-                      로그아웃
+                    <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground" aria-label="로그아웃">
+                      <LogOut size={15} aria-hidden className="nav-ic" />
+                      <span className="nav-t">로그아웃</span>
                     </Button>
                   </form>
                 </>

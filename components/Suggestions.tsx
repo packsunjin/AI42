@@ -50,7 +50,7 @@ export default function Suggestions({
 
   const pending = list.filter((s) => s.status === "pending");
   return (
-    <section className="card">
+    <section className="card" id="suggestions">
       <h2>AI 수정 제안 {pending.length}개</h2>
       {list.length === 0 && <p className="empty">제안이 없어요.</p>}
       {error && <p role="alert">⚠ {error}</p>}

@@ -22,6 +22,9 @@ export function listen(url: string, fn: Fn, onError?: () => void): () => void {
       if (ev.type === "ready") entry.ready = true;
       if (ev.type === "presence") entry.last.set("presence", ev); // 늦게 붙은 쪽을 위해 기억
       entry.fns.forEach((f) => f(ev));
+      // 알림 종이 다시 세도록 (채팅·댓글·할 일이 바뀌었을 수 있음)
+      if (["message", "comments", "suggestions", "docs", "members"].includes(ev.type))
+        window.dispatchEvent(new Event("modum:activity"));
     };
     es.onerror = () => entry.errs.forEach((f) => f());
     streams.set(url, (e = entry));

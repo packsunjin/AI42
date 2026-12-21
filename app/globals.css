@@ -1695,3 +1695,168 @@ tr:last-child td {
   .doc-manage summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   .doc-manage[open] summary { margin-bottom: 10px; }
 }
+
+/* ---------- 오류·빈 화면 ---------- */
+@layer components {
+  .state-page { padding-top: 64px; }
+  .state-code { font-family: var(--serif); font-size: 44px; font-weight: 700; color: var(--board); margin: 0 0 4px; }
+  .state-page h1 { margin-bottom: 10px; }
+  .state-page p { color: var(--ink-2); }
+  .empty-state h2 { margin-bottom: 6px; }
+}
+
+/* ---------- 위쪽 알림 종, 아이콘 메뉴 ---------- */
+@layer components {
+  .nav > a:not(.btn) { display: inline-flex; align-items: center; gap: 6px; }
+  .nav-ic { display: none; }
+  .bell { position: relative; }
+  button.bell-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-2);
+  }
+  button.bell-btn:hover { background: var(--grid-soft); border-color: transparent; }
+  .bell-count {
+    position: absolute;
+    top: 1px;
+    right: -2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid var(--paper);
+    box-sizing: content-box;
+  }
+  .bell-pop {
+    position: absolute;
+    right: 0;
+    top: 44px;
+    width: min(360px, calc(100vw - 24px));
+    background: var(--paper);
+    border: 1px solid var(--grid);
+    border-radius: var(--r-panel);
+    box-shadow: 0 12px 32px rgb(16 26 20 / 0.14);
+    padding: 12px;
+    z-index: 40;
+  }
+  .bell-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; padding: 0 4px; }
+  .bell-pop ul { margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow: auto; }
+  .bell-pop li a,
+  .notice-list li a {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 10px;
+    border-radius: var(--r-ctl);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .bell-pop li a:hover,
+  .notice-list li a:hover { background: var(--grid-soft); }
+  .bell-pop li.unread a,
+  .notice-list li.unread a { background: var(--hl-soft); }
+  .bell-pop li.unread a span::before,
+  .notice-list li.unread .notice-body::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    margin-right: 6px;
+    vertical-align: 2px;
+  }
+  .bell-pop small,
+  .notice-list small { color: var(--muted); font-size: 12px; }
+  .bell-pop > p { padding: 8px 4px; margin: 0; font-size: 14px; }
+  .bell-all { display: block; text-align: center; padding: 8px; margin-top: 6px; border-top: 1px solid var(--grid-soft); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .notice-list { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; }
+  .notice-kind { font-size: 12px; font-weight: 700; color: var(--board); }
+  .notice-kind.k-feedback { color: var(--red); }
+  .notice-kind.k-suggest { color: var(--ai); }
+  .notice-kind.k-due { color: #a15c00; }
+}
+
+/* ---------- 휴대폰 ---------- */
+@layer components {
+  @media (max-width: 640px) {
+    .topbar-in { padding: 0 12px; gap: 6px; }
+    .nav { gap: 0; }
+    .nav > a:not(.btn) { padding: 8px; }
+    .nav-ic { display: inline-block; }
+    .nav-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .nav form { margin-left: 2px; gap: 0; }
+    .nav form button { padding: 0 8px; }
+    .nav .me { display: none; }
+    /* 한 줄 폼은 휴대폰에서 칸마다 한 줄 */
+    .form-inline { flex-direction: column; align-items: stretch; }
+    .form-inline p { flex: none; }
+    .form-inline button[type="submit"] { width: 100%; padding: 10px; }
+    .chat-log { height: 52vh; }
+    .page-head { align-items: flex-start; margin-bottom: 14px; }
+    .page-head .row .btn { padding-left: 12px; padding-right: 12px; }
+    input, select, textarea { font-size: 16px; } /* iOS가 확대하지 않게 */
+  }
+  /* 모둠 화면 바로가기 (휴대폰) */
+  .jump { display: none; }
+  @media (max-width: 980px) {
+    .jump {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      position: sticky;
+      top: 56px;
+      z-index: 20;
+      margin: -6px -14px 14px;
+      padding: 8px 14px;
+      background: rgb(246 247 246 / 0.92);
+      backdrop-filter: blur(8px);
+      scrollbar-width: none;
+    }
+    .jump a {
+      flex: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--grid);
+      background: var(--paper);
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .jump a b { color: var(--red); margin-left: 4px; }
+  }
+  [id] { scroll-margin-top: 110px; }
+}
+
+@layer components {
+  .onboard { margin-bottom: 16px; border-color: #cfe0d5; background: linear-gradient(180deg, #f3faf6, var(--paper)); }
+  .onboard ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .onboard li { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
+  .onboard li small { display: block; font-weight: 400; color: var(--ink-2); font-size: 13px; line-height: 1.5; margin-top: 2px; }
+  .onboard li.done { color: var(--muted); }
+  .onboard .check { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--board); display: grid; place-items: center; font-size: 12px; color: #fff; margin-top: 1px; }
+  .onboard li.done .check { background: var(--board); }
+}
+
+@layer components {
+  .composer { position: relative; }
+  .mention-pick { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: var(--paper); border: 1px solid var(--grid); border-radius: var(--r-ctl); box-shadow: 0 6px 18px rgb(16 26 20 / 0.1); z-index: 5; }
+  .msg .mention { font-weight: 700; background: var(--hl-soft); color: var(--ink); border-radius: 3px; padding: 0 2px; }
+  .msg.mine .mention { background: rgb(255 255 255 / 0.2); color: #fff; }
+}

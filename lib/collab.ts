@@ -4,6 +4,7 @@ import { publish } from "./events";
 import { messageById } from "./messages";
 import { applyReplace, docText, locate, type DocRow } from "./docs";
 import { toB64 } from "./b64";
+import { onChat, onComment, onSuggestion } from "./notify";
 
 /*
  * 사람(브라우저)과 AI(MCP) 둘 다 쓰는 팀 작업들.
@@ -18,6 +19,7 @@ export function postMessage(teamId: number, userId: number, body: string, viaAi:
     .run(teamId, userId, body, viaAi ? 1 : 0);
   const message = messageById(Number(lastInsertRowid));
   publish(teamId, { type: "message", message });
+  onChat(teamId, userId, body, viaAi);
   return message;
 }
 
@@ -34,6 +36,7 @@ export function addComment(doc: DocRow, userId: number, body: string, quote: str
   const teacher = get("SELECT 1 FROM team_members WHERE team_id = ? AND user_id = ? AND role = 'teacher'", doc.team_id, userId);
   logActivity(doc.team_id, userId, viaAi ? "ai.comment" : teacher ? "teacher.comment" : "comment", doc.title);
   publish(doc.team_id, { type: "comments", docId: doc.id });
+  onComment(doc, userId, body, viaAi);
   return { ok: true };
 }
 
@@ -77,6 +80,7 @@ export function addSuggestion(
     .prepare("INSERT INTO suggestions (doc_id, user_id, find, replace, reason, request, via) VALUES (?, ?, ?, ?, ?, ?, ?)")
     .run(doc.id, userId, find, replace, reason.slice(0, 500), (meta.request ?? "").slice(0, 2000), (meta.via ?? "").slice(0, 40));
   logActivity(doc.team_id, userId, "ai.suggest", doc.title);
+  onSuggestion(doc, userId);
   publish(doc.team_id, { type: "suggestions", docId: doc.id });
   return { id: Number(lastInsertRowid) };
 }
