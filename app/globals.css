@@ -2782,3 +2782,77 @@ tr:last-child td {
   .final-sky [data-slot="button"] { height: 58px; padding: 0 30px; font-size: 17px; font-weight: 750; border-radius: 14px; }
   .final-sky + div footer, .final-sky + div { margin-top: 0; }
 }
+
+/* ---------- 앱 안도 웅장하게: 화면마다 위쪽은 밤하늘 띠, 아래 작업 칸은 밝게 ---------- */
+@layer components {
+  html { overflow-x: clip; }
+  /* 위 막대: 밤하늘 */
+  .topbar { background: #07061a; border-bottom: 1px solid rgb(255 255 255 / 0.06); backdrop-filter: none; }
+  .topbar a.logo, .topbar .logo-word { color: #fff; }
+  .nav > a:not(.btn) { color: rgb(255 255 255 / 0.72); }
+  .nav > a:not(.btn):hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+  .nav .me .name { color: #fff; }
+  .nav button, .nav [data-slot="button"] { color: rgb(255 255 255 / 0.65) !important; }
+  .nav button:hover, .nav [data-slot="button"]:hover { background: rgb(255 255 255 / 0.08) !important; color: #fff !important; }
+  .topbar .btn-primary { background: #fff; border-color: #fff; color: #07061a; }
+
+  /* 제목 띠: 화면 끝까지, 별 + 모둠원 네 색 성운 */
+  .page-head {
+    position: relative;
+    isolation: isolate;
+    align-items: flex-end;
+    padding: 28px 0 52px;
+    margin-bottom: 36px;
+    color: #fff;
+  }
+  .page-head::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -420px;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    background:
+      radial-gradient(1.3px 1.3px at 24px 32px, #fff 50%, transparent 56%) 0 0 / 190px 150px,
+      radial-gradient(1px 1px at 120px 96px, rgb(255 255 255 / 0.7) 50%, transparent 56%) 0 0 / 190px 150px,
+      radial-gradient(1px 1px at 70px 20px, rgb(255 255 255 / 0.45) 50%, transparent 56%) 0 0 / 260px 210px,
+      radial-gradient(1.6px 1.6px at 200px 160px, rgb(255 255 255 / 0.85) 50%, transparent 56%) 0 0 / 330px 260px,
+      radial-gradient(34% 70% at 88% 100%, rgb(61 123 255 / 0.42), transparent 72%),
+      radial-gradient(26% 60% at 66% 18%, rgb(255 77 141 / 0.26), transparent 72%),
+      radial-gradient(30% 70% at 100% 40%, rgb(20 195 142 / 0.22), transparent 72%),
+      radial-gradient(22% 50% at 46% 100%, rgb(255 176 32 / 0.14), transparent 72%),
+      #07061a;
+  }
+  .page-head h1 {
+    color: #fff;
+    font-size: clamp(40px, 5vw, 72px);
+    line-height: 1.02;
+    font-weight: 850;
+    letter-spacing: -0.06em;
+    text-wrap: balance;
+  }
+  .page-head p { color: rgb(255 255 255 / 0.68); font-size: 17px; margin-top: 14px; }
+  .page-head p b, .page-head p strong { color: #fff; }
+  .page-head .muted, .page-head small { color: rgb(255 255 255 / 0.6); }
+  .page-head a.btn,
+  .page-head button:not([data-slot]),
+  .page-head [data-slot="button"] {
+    background: rgb(255 255 255 / 0.08);
+    border-color: rgb(255 255 255 / 0.16);
+    color: #fff;
+  }
+  .page-head a.btn:hover,
+  .page-head button:not([data-slot]):hover,
+  .page-head [data-slot="button"]:hover { background: rgb(255 255 255 / 0.16); border-color: rgb(255 255 255 / 0.3); }
+  .page-head .btn-primary, .page-head button[type="submit"] { background: var(--hl) !important; border-color: var(--hl) !important; color: #1b1b1f !important; }
+  .page-head .avatar { box-shadow: 0 0 0 2px #07061a; }
+  /* 위로 가기 링크도 띠 안에 */
+  main > .crumb { position: relative; z-index: 1; color: rgb(255 255 255 / 0.62); }
+  main > .crumb:hover { color: #fff; }
+  @media (max-width: 640px) {
+    .page-head { padding: 18px 0 36px; margin-bottom: 24px; }
+    .page-head h1 { font-size: clamp(34px, 10vw, 44px); }
+    .page-head p { font-size: 15px; }
+  }
+}
