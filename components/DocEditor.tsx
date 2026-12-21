@@ -320,6 +320,7 @@ export default function DocEditor({
           clearQuote={() => setQuote("")}
           version={commentsVersion}
           readOnly={readOnly}
+          canComment
         />
       </aside>
     </div>

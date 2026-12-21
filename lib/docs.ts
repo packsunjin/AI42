@@ -21,12 +21,13 @@ export type Comment = {
   body: string;
   resolved: number;
   via_ai: number;
+  teacher: number;
   created_at: string;
 };
 
 export function getDoc(docId: number): DocRow | undefined {
   return get<DocRow>(
-    "SELECT id, team_id, title, creator_id, kind, created_at, updated_at FROM docs WHERE id = ?",
+    "SELECT id, team_id, title, creator_id, kind, created_at, updated_at FROM docs WHERE id = ? AND deleted_at IS NULL",
     docId,
   );
 }
@@ -34,14 +35,16 @@ export function getDoc(docId: number): DocRow | undefined {
 export function listDocs(teamId: number) {
   return all<DocRow & { creator_name: string }>(
     `SELECT d.id, d.team_id, d.title, d.creator_id, d.kind, d.created_at, d.updated_at, u.name AS creator_name
-     FROM docs d JOIN users u ON u.id = d.creator_id WHERE d.team_id = ? ORDER BY d.updated_at DESC`,
+     FROM docs d JOIN users u ON u.id = d.creator_id WHERE d.team_id = ? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC`,
     teamId,
   );
 }
 
 export function listComments(docId: number): Comment[] {
   return all<Comment>(
-    `SELECT c.id, c.user_id, u.name AS user_name, c.quote, c.body, c.resolved, c.via_ai, c.created_at
+    `SELECT c.id, c.user_id, u.name AS user_name, c.quote, c.body, c.resolved, c.via_ai, c.created_at,
+            EXISTS(SELECT 1 FROM docs d JOIN team_members m ON m.team_id = d.team_id
+                   WHERE d.id = c.doc_id AND m.user_id = c.user_id AND m.role = 'teacher') AS teacher
      FROM comments c JOIN users u ON u.id = c.user_id WHERE c.doc_id = ? ORDER BY c.id`,
     docId,
   );
@@ -83,7 +86,61 @@ function save(docId: number, doc: Y.Doc, userId: number, inserted: number, delet
     db.prepare(
       "INSERT INTO doc_edits (doc_id, user_id, inserted, deleted, via_ai) VALUES (?, ?, ?, ?, ?)",
     ).run(docId, userId, inserted, deleted, viaAi ? 1 : 0);
+    autoVersion(docId, doc, userId);
   }
+}
+
+/* ---------- 버전 기록 ---------- */
+
+export type Version = { id: number; user_id: number | null; user_name: string | null; label: string; created_at: string; chars: number };
+
+/** 마지막 기록이 10분 넘었으면 지금 글을 남긴다 */
+function autoVersion(docId: number, doc: Y.Doc, userId: number) {
+  const last = get<{ ok: number }>(
+    "SELECT created_at > datetime('now', '-10 minutes') ok FROM doc_versions WHERE doc_id = ? ORDER BY id DESC LIMIT 1",
+    docId,
+  );
+  if (!last?.ok) saveVersion(docId, userId, "", doc.getText("body").toString());
+}
+
+export function saveVersion(docId: number, userId: number | null, label: string, text = docText(docId)) {
+  db.prepare("INSERT INTO doc_versions (doc_id, user_id, text, label) VALUES (?, ?, ?, ?)").run(docId, userId, text, label.slice(0, 40));
+}
+
+export const listVersions = (docId: number) =>
+  all<Version>(
+    `SELECT v.id, v.user_id, u.name user_name, v.label, v.created_at, length(v.text) chars
+     FROM doc_versions v LEFT JOIN users u ON u.id = v.user_id WHERE v.doc_id = ? ORDER BY v.id DESC LIMIT 200`,
+    docId,
+  );
+
+export const versionText = (docId: number, id: number) =>
+  get<{ text: string }>("SELECT text FROM doc_versions WHERE doc_id = ? AND id = ?", docId, id)?.text ?? null;
+
+/**
+ * 예전 버전으로 되돌린다. 되돌리기 전 글을 먼저 남겨서 다시 되돌릴 수 있게 한다.
+ * 되돌린 글자는 누구의 기여로도 세지 않는다 (남이 쓴 글을 내 것으로 만들 수 없게).
+ */
+export function restoreVersion(docId: number, userId: number, id: number): Uint8Array | null {
+  const target = versionText(docId, id);
+  if (target === null) return null;
+  const doc = load(docId);
+  const text = doc.getText("body");
+  const cur = text.toString();
+  saveVersion(docId, userId, "되돌리기 전", cur);
+  const [off, del, ins] = diff(cur, target);
+  const before = Y.encodeStateVector(doc);
+  doc.transact(() => {
+    if (del) text.delete(off, del);
+    if (ins) text.insert(off, ins);
+  });
+  db.prepare("UPDATE docs SET state = ?, updated_at = datetime('now') WHERE id = ?").run(Y.encodeStateAsUpdate(doc), docId);
+  return Y.encodeStateAsUpdate(doc, before);
+}
+
+/** 문서를 지운다. 목록과 화면에서만 사라지고, 기여도 기록은 남는다. */
+export function removeDoc(docId: number) {
+  db.prepare("UPDATE docs SET deleted_at = datetime('now'), share_token = NULL WHERE id = ?").run(docId);
 }
 
 /**

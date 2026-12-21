@@ -36,7 +36,7 @@ export function getTeamFor(teamId: number, userId: number): Team | null {
 export function listTeams(userId: number) {
   return all<Team & { member_count: number; doc_count: number; last_at: string | null }>(
     `SELECT t.*, (SELECT COUNT(*) FROM team_members m2 WHERE m2.team_id = t.id) AS member_count,
-            (SELECT COUNT(*) FROM docs d WHERE d.team_id = t.id) AS doc_count,
+            (SELECT COUNT(*) FROM docs d WHERE d.team_id = t.id AND d.deleted_at IS NULL) AS doc_count,
             (SELECT MAX(a.created_at) FROM activity a WHERE a.team_id = t.id) AS last_at
      FROM teams t JOIN team_members m ON m.team_id = t.id
      WHERE m.user_id = ? ORDER BY t.created_at DESC, t.id DESC`,

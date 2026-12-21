@@ -2,6 +2,7 @@ import "server-only";
 import { all } from "./db";
 import { listMembers } from "./teams";
 import { inClassBy } from "./classes";
+import { doneBy } from "./tasks";
 
 /*
  * 기여도 계산. 선생님은 빼고, AI가 한 일은 사람이 직접 한 일과 따로 센다.
@@ -19,6 +20,7 @@ export type MemberReport = {
   docsMade: number;
   inserted: number; // 직접 쓴 글자
   inClass: number; // 그중 수업 시간에 쓴 글자 (수업 모드)
+  tasksDone: number; // 맡아서 끝낸 할 일
   deleted: number;
   aiSuggestions: number; // 내 AI가 낸 제안 수
   aiInserted: number; // 내 AI 제안이 수락돼 들어간 글자
@@ -44,6 +46,7 @@ export function teamReport(teamId: number): MemberReport[] {
     countBy(`SELECT e.user_id, SUM(e.${col}) n FROM doc_edits e ${docsJoin} AND e.via_ai = ${viaAi} GROUP BY e.user_id`);
   const inserted = edits("inserted", 0);
   const inClass = inClassBy(teamId);
+  const tasksDone = doneBy(teamId);
   const deleted = edits("deleted", 0);
   const aiInserted = edits("inserted", 1);
   const aiSuggestions = countBy("SELECT e.user_id, COUNT(*) n FROM suggestions e " + docsJoin + " GROUP BY e.user_id");
@@ -82,6 +85,7 @@ export function teamReport(teamId: number): MemberReport[] {
                       WHEN 'team.join' THEN '팀에 참여'
                       WHEN 'file.upload' THEN '파일 "' || detail || '" 올림'
                       WHEN 'doc.create' THEN '문서 "' || detail || '" 만듦'
+                      WHEN 'task.done' THEN '할 일 "' || detail || '" 끝냄'
                       WHEN 'comment' THEN '문서 "' || detail || '"에 댓글'
                       WHEN 'ai.suggest' THEN '(AI) 내 AI가 문서 "' || detail || '"에 수정 제안'
                       WHEN 'ai.comment' THEN '(AI) 내 AI가 문서 "' || detail || '"에 댓글'
@@ -106,6 +110,7 @@ export function teamReport(teamId: number): MemberReport[] {
         docsMade: n(docsMade, m.id),
         inserted: n(inserted, m.id),
         inClass: n(inClass, m.id),
+        tasksDone: n(tasksDone, m.id),
         deleted: n(deleted, m.id),
         aiSuggestions: n(aiSuggestions, m.id),
         aiInserted: n(aiInserted, m.id),
@@ -123,6 +128,7 @@ export function summarySentence(r: MemberReport): string {
   let s =
     `${r.days}일 동안 활동. 문서 ${r.docsMade}개를 만들고 ${r.inserted}자를 직접 작성했으며, ` +
     `댓글 ${r.comments}개, 채팅 ${r.messages}개, 파일 ${r.uploads}개를 올림.`;
+  if (r.tasksDone > 0) s += ` 맡은 할 일 ${r.tasksDone}개를 끝냄.`;
   if (r.inClass > 0) s += ` 직접 쓴 글자 중 ${r.inClass}자는 수업 시간에 작성함.`;
   if (r.aiSuggestions > 0)
     s += ` AI를 활용해 수정 제안 ${r.aiSuggestions}개를 받았고, 그중 팀원이 수락한 ${r.aiInserted}자가 문서에 반영됨.`;
@@ -142,4 +148,5 @@ export const COLUMNS: [string, (r: MemberReport) => string | number][] = [
   ["댓글", (r) => r.comments],
   ["채팅", (r) => r.messages],
   ["올린 파일", (r) => r.uploads],
+  ["끝낸 할 일", (r) => r.tasksDone],
 ];

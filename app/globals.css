@@ -528,6 +528,10 @@ main {
   border-color: var(--ai);
   color: var(--ai);
 }
+.badge-teacher {
+  border-color: var(--red);
+  color: var(--red);
+}
 .badge-ok {
   border-color: var(--ok);
   color: var(--ok);
@@ -1673,4 +1677,21 @@ tr:last-child td {
   .ai-log-items .block {
     display: block;
   }
+}
+
+@layer components {
+  .tasks li { gap: 10px; }
+  .tasks li form { margin: 0; }
+  .tasks li.done { color: var(--muted); }
+  .tasks .late { color: var(--red); }
+}
+
+@layer components {
+  .history-text { white-space: pre-wrap; font-family: var(--serif); font-size: 15px; line-height: 1.8; max-height: 70vh; overflow: auto; margin: 0; }
+}
+
+@layer components {
+  .doc-manage { margin: -6px 0 14px; }
+  .doc-manage summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .doc-manage[open] summary { margin-bottom: 10px; }
 }

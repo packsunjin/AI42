@@ -7,6 +7,9 @@ import { toB64 } from "@/lib/b64";
 import { hasPass, serverAiEnabled } from "@/lib/plan";
 import { kindOf } from "@/lib/templates";
 import DocEditor from "@/components/DocEditor";
+import ActionForm from "@/components/ActionForm";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { deleteDoc, renameDoc } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +31,27 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <h1>{doc.title}</h1>
           <p>{kindOf(doc.kind).label}</p>
         </div>
-        <Link href={`/docs/${doc.id}/ai-log`} className="btn">
-          AI 활용 내역
-        </Link>
+        <div className="row">
+          <Link href={`/docs/${doc.id}/history`} className="btn">
+            버전 기록
+          </Link>
+          <Link href={`/docs/${doc.id}/ai-log`} className="btn">
+            AI 활용 내역
+          </Link>
+        </div>
       </div>
-      {teacher && <p className="banner">선생님 보기 화면이에요. 학생들이 고치는 내용이 바로 보이고, 고칠 수는 없어요.</p>}
+      {!teacher && (
+        <details className="doc-manage">
+          <summary>문서 관리</summary>
+          <ActionForm action={renameDoc.bind(null, doc.id)} submit="이름 바꾸기" inline fields={[{ name: "title", label: "새 제목", required: true }]} />
+          {(doc.creator_id === user.id || role === "owner") && (
+            <form action={deleteDoc.bind(null, doc.id)} style={{ marginTop: 10 }}>
+              <ConfirmSubmit label="문서 지우기" question="문서를 지울까요? 목록에서 사라지지만 쓴 사람의 기여 기록은 남아요." className="btn btn-sm" />
+            </form>
+          )}
+        </details>
+      )}
+      {teacher && <p className="banner">선생님 보기 화면이에요. 학생들이 고치는 내용이 바로 보여요. 글은 고칠 수 없고, 글을 드래그해 댓글로 피드백을 남길 수 있어요.</p>}
       <DocEditor
         docId={doc.id}
         teamId={doc.team_id}

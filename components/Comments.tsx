@@ -10,6 +10,7 @@ type Comment = {
   body: string;
   resolved: number;
   via_ai: number;
+  teacher?: number;
   created_at: string;
 };
 
@@ -20,12 +21,15 @@ export default function Comments({
   clearQuote,
   version,
   readOnly = false,
+  canComment = !readOnly,
 }: {
   docId: number;
   quote: string;
   clearQuote: () => void;
   version: number;
   readOnly?: boolean;
+  /** 선생님은 고칠 수 없지만 피드백 댓글은 단다 */
+  canComment?: boolean;
 }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [body, setBody] = useState("");
@@ -79,6 +83,7 @@ export default function Comments({
                 {c.via_ai ? "의 AI" : ""}
               </b>
               {c.via_ai ? <span className="badge badge-ai">AI</span> : null}
+              {c.teacher ? <span className="badge badge-teacher">선생님 피드백</span> : null}
               <small>
                 <Time value={c.created_at} />
               </small>
@@ -94,7 +99,7 @@ export default function Comments({
           </li>
         ))}
       </ul>
-      {!readOnly && (
+      {canComment && (
         <form onSubmit={send} className="stack" style={{ gap: 8 }}>
           {quote && (
             <blockquote className="row">

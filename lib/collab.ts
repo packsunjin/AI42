@@ -31,7 +31,8 @@ export function addComment(doc: DocRow, userId: number, body: string, quote: str
     body,
     viaAi ? 1 : 0,
   );
-  logActivity(doc.team_id, userId, viaAi ? "ai.comment" : "comment", doc.title);
+  const teacher = get("SELECT 1 FROM team_members WHERE team_id = ? AND user_id = ? AND role = 'teacher'", doc.team_id, userId);
+  logActivity(doc.team_id, userId, viaAi ? "ai.comment" : teacher ? "teacher.comment" : "comment", doc.title);
   publish(doc.team_id, { type: "comments", docId: doc.id });
   return { ok: true };
 }

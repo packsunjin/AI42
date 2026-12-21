@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { hasPass, limitsFor, LIMITS } from "@/lib/plan";
 import { kindOf } from "@/lib/templates";
-import { initDoc } from "@/lib/docs";
+import { getDoc, initDoc, removeDoc, restoreVersion, saveVersion } from "@/lib/docs";
+import { toB64 } from "@/lib/b64";
 import { headers } from "next/headers";
 import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
@@ -111,7 +112,7 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
   if (role === "teacher") return { error: TEACHER_READ_ONLY };
   const title = str(form, "title");
   if (!title || title.length > 100) return fail(form, "문서 제목을 1~100자로 입력해 주세요.", ["title"]);
-  const { n } = db.prepare("SELECT COUNT(*) AS n FROM docs WHERE team_id = ?").get(teamId) as { n: number };
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM docs WHERE team_id = ? AND deleted_at IS NULL").get(teamId) as { n: number };
   if (n >= limitsFor(teamId).docs)
     return fail(
       form,
@@ -202,7 +203,7 @@ export async function shareGalaxy(target: { docId?: number; teamId?: number }, o
   const table = target.docId ? "docs" : "teams";
   const id = target.docId ?? target.teamId!;
   const teamId = target.docId
-    ? (db.prepare("SELECT team_id FROM docs WHERE id = ?").get(id) as { team_id: number } | undefined)?.team_id
+    ? (db.prepare("SELECT team_id FROM docs WHERE id = ? AND deleted_at IS NULL").get(id) as { team_id: number } | undefined)?.team_id
     : id;
   const role = teamId ? roleIn(teamId, user.id) : null;
   if (!role || role === "teacher") return null;
@@ -211,4 +212,106 @@ export async function shareGalaxy(target: { docId?: number; teamId?: number }, o
   const token = on ? randomBytes(12).toString("base64url") : null;
   db.prepare(`UPDATE ${table} SET share_token = ? WHERE id = ?`).run(token, id);
   return token;
+}
+
+/* ---------- 문서 관리: 이름 바꾸기, 지우기, 버전 ---------- */
+
+/** 쓸 수 있는 사람(선생님 아님)만. 지우기는 만든 사람이나 팀장만. */
+async function docFor(docId: number, owner = false) {
+  const user = await requireUser();
+  const doc = getDoc(docId);
+  const role = doc ? roleIn(doc.team_id, user.id) : null;
+  if (!doc || !role || role === "teacher") return null;
+  if (owner && role !== "owner" && doc.creator_id !== user.id) return null;
+  return { user, doc };
+}
+
+export async function renameDoc(docId: number, _: FormState, form: FormData): Promise<FormState> {
+  const c = await docFor(docId);
+  if (!c) return { error: "이 문서를 고칠 수 없어요." };
+  const title = str(form, "title");
+  if (!title || title.length > 100) return fail(form, "문서 제목을 1~100자로 입력해 주세요.", ["title"]);
+  db.prepare("UPDATE docs SET title = ? WHERE id = ?").run(title, docId);
+  logActivity(c.doc.team_id, c.user.id, "doc.rename", title);
+  publish(c.doc.team_id, { type: "docs" });
+  revalidatePath(`/docs/${docId}`);
+  return { message: "이름을 바꿨어요." };
+}
+
+export async function deleteDoc(docId: number) {
+  const c = await docFor(docId, true);
+  if (!c) return;
+  removeDoc(docId);
+  logActivity(c.doc.team_id, c.user.id, "doc.delete", c.doc.title);
+  publish(c.doc.team_id, { type: "docs" });
+  redirect(`/teams/${c.doc.team_id}`);
+}
+
+export async function saveVersionNow(docId: number, _: FormState, form: FormData): Promise<FormState> {
+  const c = await docFor(docId);
+  if (!c) return { error: "이 문서를 고칠 수 없어요." };
+  saveVersion(docId, c.user.id, str(form, "label") || "직접 저장");
+  revalidatePath(`/docs/${docId}/history`);
+  return { message: "지금 글을 저장했어요." };
+}
+
+export async function restoreDoc(docId: number, versionId: number) {
+  const c = await docFor(docId);
+  if (!c) return;
+  const update = restoreVersion(docId, c.user.id, versionId);
+  if (!update) return;
+  publish(c.doc.team_id, { type: "doc", docId, update: toB64(update) });
+  logActivity(c.doc.team_id, c.user.id, "doc.restore", c.doc.title);
+  redirect(`/docs/${docId}`);
+}
+
+/* ---------- 할 일 (역할 분담, 마감) ---------- */
+
+async function teamWriter(teamId: number) {
+  const user = await requireUser();
+  const role = roleIn(teamId, user.id);
+  return role && role !== "teacher" ? user : null;
+}
+
+export async function addTask(teamId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await teamWriter(teamId);
+  if (!user) return { error: "할 일을 만들 수 없어요." };
+  const title = str(form, "title");
+  const due = str(form, "due");
+  const who = Number(str(form, "assignee")) || null;
+  const keep = (m: string) => fail(form, m, ["title", "due", "assignee"]);
+  if (!title || title.length > 100) return keep("할 일을 1~100자로 써 주세요.");
+  if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return keep("마감일 형식이 올바르지 않아요.");
+  if (who && roleIn(teamId, who) !== "owner" && roleIn(teamId, who) !== "member") return keep("모둠원만 맡을 수 있어요.");
+  db.prepare("INSERT INTO tasks (team_id, title, assignee_id, due, created_by) VALUES (?, ?, ?, ?, ?)").run(
+    teamId, title, who, due || null, user.id,
+  );
+  logActivity(teamId, user.id, "task.add", title);
+  publish(teamId, { type: "docs" });
+  revalidatePath(`/teams/${teamId}`);
+  return undefined;
+}
+
+export async function toggleTask(teamId: number, taskId: number) {
+  const user = await teamWriter(teamId);
+  if (!user) return;
+  const t = db.prepare("SELECT title, done FROM tasks WHERE id = ? AND team_id = ?").get(taskId, teamId) as
+    | { title: string; done: number }
+    | undefined;
+  if (!t) return;
+  if (t.done) db.prepare("UPDATE tasks SET done = 0, done_by = NULL, done_at = NULL WHERE id = ?").run(taskId);
+  else {
+    db.prepare("UPDATE tasks SET done = 1, done_by = ?, done_at = datetime('now') WHERE id = ?").run(user.id, taskId);
+    logActivity(teamId, user.id, "task.done", t.title);
+  }
+  publish(teamId, { type: "docs" });
+  revalidatePath(`/teams/${teamId}`);
+}
+
+export async function removeTask(teamId: number, taskId: number) {
+  const user = await teamWriter(teamId);
+  if (!user) return;
+  db.prepare("DELETE FROM tasks WHERE id = ? AND team_id = ?").run(taskId, teamId);
+  publish(teamId, { type: "docs" });
+  revalidatePath(`/teams/${teamId}`);
 }

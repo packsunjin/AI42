@@ -6,7 +6,8 @@ import { getTeamFor, listMembers, roleIn, teacherCode } from "@/lib/teams";
 import { listFiles } from "@/lib/files";
 import { recentMessages } from "@/lib/messages";
 import { listDocs } from "@/lib/docs";
-import { createDoc, linkClass } from "@/app/actions";
+import { addTask, createDoc, linkClass, removeTask, toggleTask } from "@/app/actions";
+import { dday, listTasks } from "@/lib/tasks";
 import { classOfTeam, liveSession } from "@/lib/classes";
 import { IMPORT_ACCEPT } from "@/lib/importDoc";
 import ActionForm from "@/components/ActionForm";
@@ -33,6 +34,12 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "pass.buy": () => "모둠 패스를 샀어요",
   "pass.ref": (d) => `추천 코드로 ${d}일을 더 받았어요`,
   "class.link": (d) => `수업 "${d}"에 연결했어요`,
+  "teacher.comment": (d) => `(선생님) 문서 "${d}"에 피드백을 남겼어요`,
+  "doc.rename": (d) => `문서 이름을 "${d}"(으)로 바꿨어요`,
+  "doc.delete": (d) => `문서 "${d}"을(를) 지웠어요`,
+  "doc.restore": (d) => `문서 "${d}"을(를) 예전 버전으로 되돌렸어요`,
+  "task.add": (d) => `할 일 "${d}"을(를) 만들었어요`,
+  "task.done": (d) => `할 일 "${d}"을(를) 끝냈어요`,
 };
 
 export default async function TeamPage({
@@ -47,6 +54,8 @@ export default async function TeamPage({
   if (!team) notFound();
 
   const members = listMembers(team.id);
+  const tasks = listTasks(team.id);
+  const next = tasks.find((t) => !t.done && t.due);
   const klass = classOfTeam(team.id);
   const live = klass ? liveSession(klass.id) : null;
   const files = listFiles(team.id);
@@ -108,6 +117,64 @@ export default async function TeamPage({
 
       <div className="workspace">
         <div className="stack">
+          <section className="card">
+            <div className="card-head">
+              <h2>할 일</h2>
+              <small>
+                {tasks.filter((t) => t.done).length}/{tasks.length} 끝남
+                {next && ` · 가장 가까운 마감 ${dday(next.due!)}`}
+              </small>
+            </div>
+            {tasks.length === 0 ? (
+              <p className="empty">누가 무엇을 언제까지 할지 적어 두세요. 끝낸 할 일은 기여도 보고서에 들어가요.</p>
+            ) : (
+              <ul className="list tasks">
+                {tasks.map((t) => (
+                  <li key={t.id} className={t.done ? "done" : ""}>
+                    {!teacher ? (
+                      <form action={toggleTask.bind(null, team.id, t.id)}>
+                        <button type="submit" className="btn-sm" aria-label={t.done ? `${t.title} 다시 열기` : `${t.title} 끝내기`}>
+                          {t.done ? "✓" : "○"}
+                        </button>
+                      </form>
+                    ) : (
+                      <span>{t.done ? "✓" : "○"}</span>
+                    )}
+                    <span className="grow">
+                      {t.done ? <s>{t.title}</s> : t.title} <small>{t.assignee ?? "담당 없음"}</small>
+                    </span>
+                    {t.due && !t.done && <b className={dday(t.due).startsWith("D+") ? "late" : ""}>{dday(t.due)}</b>}
+                    {!teacher && (
+                      <form action={removeTask.bind(null, team.id, t.id)}>
+                        <button type="submit" className="btn-sm btn-ghost" aria-label={`${t.title} 지우기`}>
+                          ✕
+                        </button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!teacher && (
+              <div style={{ marginTop: 14 }}>
+                <ActionForm
+                  action={addTask.bind(null, team.id)}
+                  submit="할 일 추가"
+                  inline
+                  fields={[
+                    { name: "title", label: "할 일", required: true },
+                    {
+                      name: "assignee",
+                      label: "맡을 사람",
+                      options: [["", "정하지 않음"], ...members.filter((m) => m.role !== "teacher").map((m) => [String(m.id), m.name] as [string, string])],
+                    },
+                    { name: "due", label: "마감일", type: "date" },
+                  ]}
+                />
+              </div>
+            )}
+          </section>
+
           <section className="card">
             <div className="card-head">
               <h2>문서</h2>

@@ -224,6 +224,31 @@ function migrate(db: DatabaseSync): DatabaseSync {
   addColumn(db, "teams", "referred_by", "INTEGER");
   addColumn(db, "orders", "ref_team_id", "INTEGER");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_ref_code ON teams(ref_code)");
+  // 버전 기록: 10분에 한 번(또는 직접 저장할 때) 문서 글을 통째로 남긴다
+  db.exec(`CREATE TABLE IF NOT EXISTS doc_versions (
+    id         INTEGER PRIMARY KEY,
+    doc_id     INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+    user_id    INTEGER REFERENCES users(id),
+    text       TEXT NOT NULL,
+    label      TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  db.exec("CREATE INDEX IF NOT EXISTS doc_versions_doc ON doc_versions(doc_id, id)");
+  // 지운 문서는 숨기기만 한다 (쓴 사람의 기여 기록은 남는다)
+  addColumn(db, "docs", "deleted_at", "TEXT");
+  // 할 일 (역할 분담, 마감)
+  db.exec(`CREATE TABLE IF NOT EXISTS tasks (
+    id          INTEGER PRIMARY KEY,
+    team_id     INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    title       TEXT NOT NULL,
+    assignee_id INTEGER REFERENCES users(id),
+    due         TEXT,
+    done        INTEGER NOT NULL DEFAULT 0,
+    created_by  INTEGER NOT NULL REFERENCES users(id),
+    done_by     INTEGER REFERENCES users(id),
+    done_at     TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
   return db;
 }
 

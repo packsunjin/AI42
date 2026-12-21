@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 /** 공유된 키워드 우주. 문장은 보내지 않고 낱말과 연결만 보낸다. */
 function load(token: string) {
   if (!/^[\w-]{10,40}$/.test(token)) return null;
-  const doc = get<{ id: number; title: string }>("SELECT id, title FROM docs WHERE share_token = ?", token);
+  const doc = get<{ id: number; title: string }>("SELECT id, title FROM docs WHERE share_token = ? AND deleted_at IS NULL", token);
   if (doc) return { title: doc.title, text: docText(doc.id) };
   const team = get<{ id: number; name: string }>("SELECT id, name FROM teams WHERE share_token = ?", token);
   if (!team) return null;
-  const docs = all<{ id: number }>("SELECT id FROM docs WHERE team_id = ?", team.id);
+  const docs = all<{ id: number }>("SELECT id FROM docs WHERE team_id = ? AND deleted_at IS NULL", team.id);
   return { title: team.name, text: docs.map((d) => docText(d.id)).join("\n\n") };
 }
 
