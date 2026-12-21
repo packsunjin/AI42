@@ -19,6 +19,8 @@ import Avatar from "@/components/Avatar";
 import { limitsFor, passOf } from "@/lib/plan";
 import { KINDS, kindOf } from "@/lib/templates";
 import Presence from "@/components/Presence";
+import HeadIcon from "@/components/HeadIcon";
+import { Activity, Check, FileText, ListChecks, Orbit, BarChart3, Users, X } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -111,10 +113,10 @@ export default async function TeamPage({
             )
           )}
           <Link href={`/teams/${team.id}/map`} className="btn space-btn">
-            키워드 우주
+            <Orbit size={16} aria-hidden /> 키워드 우주
           </Link>
           <Link href={`/teams/${team.id}/contrib`} className="btn">
-            기여도 보고서
+            <BarChart3 size={16} aria-hidden /> 기여도 보고서
           </Link>
         </div>
       </div>
@@ -162,7 +164,7 @@ export default async function TeamPage({
         <div className="stack">
           <section className="card" id="tasks">
             <div className="card-head">
-              <h2>할 일</h2>
+              <h2><HeadIcon icon={ListChecks} color="#ff4d8d" />할 일</h2>
               <small>
                 {tasks.filter((t) => t.done).length}/{tasks.length} 끝남
                 {next && ` · 가장 가까운 마감 ${dday(next.due!)}`}
@@ -176,21 +178,24 @@ export default async function TeamPage({
                   <li key={t.id} className={t.done ? "done" : ""}>
                     {!teacher ? (
                       <form action={toggleTask.bind(null, team.id, t.id)}>
-                        <button type="submit" className="btn-sm" aria-label={t.done ? `${t.title} 다시 열기` : `${t.title} 끝내기`}>
-                          {t.done ? "✓" : "○"}
+                        <button type="submit" className="check-btn" aria-label={t.done ? `${t.title} 다시 열기` : `${t.title} 끝내기`}>
+                          {t.done ? <Check size={14} strokeWidth={3} aria-hidden /> : null}
                         </button>
                       </form>
                     ) : (
-                      <span>{t.done ? "✓" : "○"}</span>
+                      <span className={t.done ? "check-btn on" : "check-btn"} aria-hidden>
+                        {t.done ? <Check size={14} strokeWidth={3} /> : null}
+                      </span>
                     )}
-                    <span className="grow">
-                      {t.done ? <s>{t.title}</s> : t.title} <small>{t.assignee ?? "담당 없음"}</small>
+                    <span className="grow task-title">
+                      {t.done ? <s>{t.title}</s> : t.title}
+                      <small className="who-chip">{t.assignee ?? "담당 없음"}</small>
                     </span>
-                    {t.due && !t.done && <b className={dday(t.due).startsWith("D+") ? "late" : ""}>{dday(t.due)}</b>}
+                    {t.due && !t.done && <b className={"dday " + (dday(t.due).startsWith("D+") ? "late" : dday(t.due) === "D-day" ? "today" : "")}>{dday(t.due)}</b>}
                     {!teacher && (
                       <form action={removeTask.bind(null, team.id, t.id)}>
-                        <button type="submit" className="btn-sm btn-ghost" aria-label={`${t.title} 지우기`}>
-                          ✕
+                        <button type="submit" className="icon-btn" aria-label={`${t.title} 지우기`}>
+                          <X size={16} aria-hidden />
                         </button>
                       </form>
                     )}
@@ -220,7 +225,7 @@ export default async function TeamPage({
 
           <section className="card" id="docs">
             <div className="card-head">
-              <h2>문서</h2>
+              <h2><HeadIcon icon={FileText} color="#3d7bff" />문서</h2>
               <small>{docs.length}개</small>
             </div>
             {docs.length === 0 ? (
@@ -272,7 +277,7 @@ export default async function TeamPage({
           </div>
 
           <section className="card" id="activity">
-            <h2>활동 기록</h2>
+            <h2><HeadIcon icon={Activity} color="#12b5cb" />활동 기록</h2>
             {activity.length === 0 ? (
               <p className="empty">기록이 없어요.</p>
             ) : (
@@ -302,15 +307,15 @@ export default async function TeamPage({
           </div>
 
           <section className="card" id="members">
-            <h2>모둠원 {members.length}명</h2>
+            <h2><HeadIcon icon={Users} color="#ff7a3d" />모둠원 {members.length}명</h2>
             <ul className="list">
               {members.map((m) => (
                 <li key={m.id}>
                   <Avatar name={m.name} />
                   <span className="grow">
                     {m.name}
-                    {m.role === "owner" && " (팀장)"}
-                    {m.role === "teacher" && " (선생님)"}
+                    {m.role === "owner" && <span className="badge badge-brand role-badge">팀장</span>}
+                    {m.role === "teacher" && <span className="badge badge-teacher role-badge">선생님</span>}
                   </span>
                   {m.role !== "teacher" && <small>채팅 {msgCounts.get(m.id) ?? 0}</small>}
                 </li>

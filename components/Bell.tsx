@@ -99,7 +99,7 @@ export default function Bell({ initial }: { initial: number }) {
                   <a href={`/notifications/${n.id}`}>
                     <span>{n.body}</span>
                     <small>
-                      {n.team_name && <>{n.team_name} · </>}
+                      {n.team_name && <>{n.team_name}, </>}
                       <Time value={n.created_at} />
                     </small>
                   </a>

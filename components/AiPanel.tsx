@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import HeadIcon from "./HeadIcon";
+import { Bot } from "lucide-react";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { MODEL, Output, SYSTEM, userMessage } from "@/lib/aiPrompt";
@@ -99,7 +101,7 @@ export default function AiPanel({
   const ready = serverAi || key;
   return (
     <section className="card ai-panel">
-      <h2>AI에게 부탁하기</h2>
+      <h2><HeadIcon icon={Bot} color="#c66bff" />AI에게 부탁하기</h2>
       {!ready ? (
         <form action={saveKey}>
           <p className="muted">

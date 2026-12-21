@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import HeadIcon from "./HeadIcon";
+import { MessageSquareText } from "lucide-react";
 import Time from "./Time";
 
 type Comment = {
@@ -70,7 +72,7 @@ export default function Comments({
 
   return (
     <section className="card" id="comments">
-      <h2>댓글 {comments.filter((c) => !c.resolved).length}개</h2>
+      <h2><HeadIcon icon={MessageSquareText} color="#ffb020" />댓글 {comments.filter((c) => !c.resolved).length}개</h2>
       {comments.length === 0 && (
         <p className="empty">댓글이 없어요. 문서에서 글을 드래그하면 그 부분에 댓글을 달 수 있어요.</p>
       )}

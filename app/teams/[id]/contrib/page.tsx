@@ -5,6 +5,7 @@ import { getTeamFor } from "@/lib/teams";
 import { hasPass } from "@/lib/plan";
 import { COLUMNS, summarySentence, teamReport } from "@/lib/contrib";
 import PrintButton from "@/components/PrintButton";
+import Avatar, { memberColor } from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,29 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
+      {(() => {
+        const max = Math.max(1, ...report.map((r) => r.inserted + r.aiInserted));
+        return (
+          <section className="card share-bars" aria-label="모둠원별 쓴 글자">
+            <h2>누가 몇 글자를 썼나</h2>
+            {report.map((r) => (
+              <div key={r.id} className="share-row">
+                <span className="share-name">
+                  <Avatar name={r.name} /> {r.name}
+                </span>
+                <span className="share-track">
+                  <span style={{ width: `${(r.inserted / max) * 100}%`, background: memberColor(r.name) }} />
+                  {r.aiInserted > 0 && <span className="ai" style={{ width: `${(r.aiInserted / max) * 100}%` }} />}
+                </span>
+                <span className="share-n">
+                  {r.inserted.toLocaleString()}자{r.aiInserted > 0 && <small> + AI {r.aiInserted.toLocaleString()}</small>}
+                </span>
+              </div>
+            ))}
+          </section>
+        );
+      })()}
+
       <p className="muted">
         글자 수가 많다고 기여가 큰 건 아니에요. 자료 조사, 실험, 발표 준비처럼 앱 밖에서 한 일은 세지 못하니 참고용으로만
         쓰세요. AI가 한 일은 사람이 직접 한 일과 따로 셌어요.
@@ -92,7 +116,9 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
       <div className="stack">
         {report.map((r) => (
           <section key={r.id} className="card">
-            <h3 style={{ fontFamily: "var(--serif)", fontSize: 18 }}>{r.name}</h3>
+            <h3 className="member-h">
+              <Avatar name={r.name} large /> {r.name}
+            </h3>
             <p>{summarySentence(r)}</p>
             {r.perDoc.length > 0 && (
               <ul className="list" style={{ marginBottom: 12 }}>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import HeadIcon from "./HeadIcon";
+import { MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Time from "./Time";
 import { listen, streamUrl } from "@/lib/stream";
@@ -98,7 +100,7 @@ export default function Chat({
   return (
     <section className="card">
       <div className="card-head">
-        <h2>모둠 채팅</h2>
+        <h2><HeadIcon icon={MessageCircle} color="#14c38e" />모둠 채팅</h2>
         <span className="badge">
           <span className={live ? "dot on" : "dot"} />{" "}
           {live ? "실시간 연결됨" : "연결 중"}
@@ -150,7 +152,7 @@ export default function Chat({
           <textarea
             ref={boxRef}
             aria-label="메시지"
-            placeholder={names.length ? "메시지 입력 (Enter 전송, @이름으로 부르기)" : "메시지 입력 (Enter 전송)"}
+            placeholder={names.length ? "메시지 (@이름으로 부르기)" : "메시지 입력 (Enter 전송)"}
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}

@@ -5,7 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { LIMITS, PASS, serverAiEnabled } from "@/lib/plan";
 import Wongoji from "@/components/Wongoji";
 import Footer from "@/components/Footer";
-import Highlight from "@/components/landing/Highlight";
+import Logo from "@/components/Logo";
 import { Contrib, Playground, Suggest, Teacher } from "@/components/landing/Demos";
 import { Button } from "@/components/ui/button";
 import Galaxy from "@/components/Galaxy";
@@ -64,43 +64,46 @@ export default async function Home() {
 
   return (
     <main className="m-0 max-w-none p-0">
-      <section className="relative overflow-hidden bg-board text-white">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:34px_34px]"
-        />
-        <div className={`${wrap} relative grid items-center gap-12 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:py-24`}>
+      <section className="relative overflow-hidden">
+        <div className={`${wrap} relative grid items-center gap-14 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pt-20 lg:pb-28`}>
           <div>
-            <h1 className="m-0 font-sans text-[44px] font-extrabold leading-[1.12] tracking-[-0.04em] sm:text-6xl lg:text-[68px]">
-              <span className="text-ink">
-                <Highlight>무임승차 없는</Highlight>
-              </span>
+            <p className="m-0 mb-6 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-ink-2 shadow-[0_0_0_1px_var(--color-border)]">
+              <Logo size={16} word={false} /> 생기부 모둠 과제를 같이 쓰는 곳
+            </p>
+            <h1 className="m-0 text-[46px] font-extrabold leading-[1.08] tracking-[-0.055em] text-ink sm:text-[64px] lg:text-[76px]">
+              무임승차 없는
               <br />
               모둠 과제
             </h1>
-            <p className="mt-6 mb-0 max-w-xl text-lg leading-relaxed text-white/75">
+            <p className="mt-7 mb-0 max-w-[30em] text-lg leading-relaxed text-ink-2">
               같이 쓰는 문서에서 누가 몇 글자를 썼는지, 누구의 AI가 무엇을 고쳤는지 그대로 남아요. 생기부 바이트는 쓰는 동안
               세어 줘요.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild variant="highlight" size="lg">
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Button asChild size="lg">
                 <Link href="/signup">무료로 모둠 만들기</Link>
               </Button>
-              <Button asChild variant="onDark" size="lg">
+              <Button asChild variant="outline" size="lg">
                 <Link href="/login">로그인</Link>
               </Button>
             </div>
-            <p className="mt-4 mb-0 text-sm text-white/55">카드 등록 없이 바로 써요.</p>
+            <p className="mt-4 mb-0 text-sm text-muted-foreground">카드 등록 없이 바로 써요.</p>
           </div>
-          <div className="text-ink [&_.sheet]:rounded-2xl [&_.sheet]:border-0 [&_.sheet]:shadow-[0_30px_60px_-20px_rgb(0_0_0/0.5)]">
-            <Wongoji />
+          <div className="hero-desks">
+            <span aria-hidden className="desk d1" />
+            <span aria-hidden className="desk d2" />
+            <span aria-hidden className="desk d3" />
+            <span aria-hidden className="desk d4" />
+            <div className="hero-sheet">
+              <Wongoji />
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="border-b border-border bg-background">
+      <section className="border-y border-border bg-white">
         <div className={`${wrap} flex flex-wrap items-center gap-x-6 gap-y-2 py-5 text-sm`}>
-          <span className="font-semibold text-muted-foreground">2026학년도 기재요령 한도</span>
+          <span className="font-bold text-ink">2026학년도 기재요령 한도</span>
           {ITEMS.map(([k, v]) => (
             <span key={k} className="whitespace-nowrap">
               <b>{k}</b> <span className="text-muted-foreground">{v}</span>
@@ -109,7 +112,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="bg-[#04040d] py-20 text-white">
+      <section className="bg-[#0b0a22] py-20 text-white">
         <div className={wrap}>
           <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">쓴 글이 별자리가 돼요</h2>
           <p className="mt-3 mb-8 max-w-2xl text-lg text-white/65">
@@ -149,21 +152,21 @@ export default async function Home() {
         <p className="mt-3 mb-8 max-w-2xl text-lg text-muted-foreground">
           구글 문서에서 .docx로 받거나 한글에서 .hwpx로 저장해 새 문서를 만들 때 넣으면 끝이에요. 가져온 글은 누구의 기여로도 세지 않아요.
         </p>
-        <div className="max-w-4xl overflow-x-auto rounded-xl border border-border">
+        <div className="max-w-4xl overflow-x-auto rounded-2xl bg-white">
           <table className="w-full border-collapse text-left text-[15px]">
             <thead className="bg-secondary">
               <tr>
-                <th className="p-3 font-semibold"></th>
-                <th className="p-3 font-semibold">구글 문서</th>
-                <th className="p-3 font-semibold text-primary">모둠</th>
+                <th className="p-3 text-left font-semibold"></th>
+                <th className="p-3 text-left font-semibold">구글 문서</th>
+                <th className="p-3 text-left font-semibold text-primary">모둠</th>
               </tr>
             </thead>
             <tbody>
               {COMPARE.map(([what, g, m]) => (
                 <tr key={what} className="border-t border-border">
-                  <td className="p-3 font-medium">{what}</td>
-                  <td className="p-3 text-muted-foreground">{g}</td>
-                  <td className="p-3">{m}</td>
+                  <td className="p-3 text-left font-medium">{what}</td>
+                  <td className="p-3 text-left font-normal whitespace-normal text-muted-foreground">{g}</td>
+                  <td className="p-3 text-left font-semibold whitespace-normal">{m}</td>
                 </tr>
               ))}
             </tbody>

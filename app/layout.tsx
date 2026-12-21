@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import "@fontsource/gowun-batang/400.css";
-import "@fontsource/gowun-batang/700.css";
 import "./globals.css";
 import { currentUser } from "@/lib/auth";
 import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { logout } from "./actions";
 import Bell from "@/components/Bell";
+import Logo from "@/components/Logo";
 import { unreadCount } from "@/lib/notify";
 import { GraduationCap, LogOut, Plug, Users } from "lucide-react";
 
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#f4f4f8",
   width: "device-width",
   initialScale: 1,
 };
@@ -34,10 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="topbar">
           <div className="topbar-in">
             <Link href={user ? "/teams" : "/"} className="logo" aria-label="모둠 처음으로">
-              <span className="logo-mark" aria-hidden>
-                <span>모</span>
-                <span>둠</span>
-              </span>
+              <Logo />
             </Link>
             <nav className="nav">
               {user ? (

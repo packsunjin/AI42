@@ -66,7 +66,7 @@ export function Playground() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={7}
-          className="w-full resize-y rounded-xl border border-border bg-[repeating-linear-gradient(transparent_0_33px,var(--color-grid)_33px_34px)] px-4 pt-[5px] font-serif text-[17px] leading-[34px] text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
+          className="w-full resize-y rounded-xl border border-border bg-secondary/50 px-4 py-3 text-[17px] leading-8 text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
         />
         <p className="m-0 text-[15px] leading-relaxed text-muted-foreground">
           <Segments text={text} />
@@ -81,7 +81,7 @@ export function Playground() {
           </div>
           <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-border">
             <motion.div
-              className={cn("h-full rounded-full", over ? "bg-redpen" : "bg-board")}
+              className={cn("h-full rounded-full", over ? "bg-redpen" : "bg-[linear-gradient(90deg,var(--color-mint),var(--color-sky))]")}
               animate={{ width: `${pct}%` }}
               transition={{ type: "spring", stiffness: 220, damping: 30 }}
             />
@@ -118,10 +118,10 @@ export function Playground() {
 
 /* ---------- 기여도 ---------- */
 const MEMBERS = [
-  { name: "지은", own: 1530, ai: 0, h: 22 },
-  { name: "민수", own: 1284, ai: 96, h: 152 },
-  { name: "서준", own: 842, ai: 210, h: 212 },
-  { name: "도윤", own: 12, ai: 0, h: 280 },
+  { name: "지은", own: 1530, ai: 0, c: "#ff4d8d" },
+  { name: "민수", own: 1284, ai: 96, c: "#14c38e" },
+  { name: "서준", own: 842, ai: 210, c: "#3d7bff" },
+  { name: "도윤", own: 12, ai: 0, c: "#ffb020" },
 ];
 const MAX = 1600;
 
@@ -140,10 +140,10 @@ export function Contrib() {
         {MEMBERS.map((m, i) => (
           <div key={m.name} className="grid grid-cols-[44px_minmax(0,1fr)_64px] items-center gap-3 text-sm">
             <span className="font-semibold">{m.name}</span>
-            <div className="flex h-6 overflow-hidden rounded-md bg-secondary">
+            <div className="flex h-7 overflow-hidden rounded-lg bg-secondary">
               <motion.div
                 className="h-full"
-                style={{ background: `hsl(${m.h} 50% 42%)` }}
+                style={{ background: m.c }}
                 initial={{ width: 0 }}
                 animate={{ width: show ? `${(m.own / MAX) * 100}%` : 0 }}
                 transition={{ duration: still ? 0 : 0.9, delay: still ? 0 : i * 0.12, ease: [0.22, 1, 0.36, 1] }}
@@ -160,7 +160,7 @@ export function Contrib() {
         ))}
         <div className="flex gap-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <i className="inline-block size-2.5 rounded-sm bg-ink/60" /> 직접 쓴 글자
+            <i className="inline-block h-2.5 w-5 rounded-sm bg-[linear-gradient(90deg,#ff4d8d,#14c38e,#3d7bff)]" /> 직접 쓴 글자 (사람마다 색)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <i className="inline-block size-2.5 rounded-sm bg-ai" /> AI 제안 반영
@@ -180,10 +180,10 @@ export function Suggest() {
         <CardTitle>AI는 제안만 해요</CardTitle>
         <CardDescription>모둠원마다 자기 AI를 데려와요. 넣을지는 사람이 정해요.</CardDescription>
       </div>
-      <div className="rounded-xl border border-border bg-background p-4 font-serif text-[16px] leading-8">
+      <div className="rounded-xl border border-border bg-background p-4 text-[16px] leading-8">
         농도가 높을수록 더 많이 먹는다는 것을{" "}
         {state === "yes" ? (
-          <motion.span initial={{ backgroundColor: "#e9f0fb" }} animate={{ backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 1.2 }} className="text-ai">
+          <motion.span initial={{ backgroundColor: "#f0ecff" }} animate={{ backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 1.2 }} className="text-ai">
             실험으로 확인했다.
           </motion.span>
         ) : state === "no" ? (

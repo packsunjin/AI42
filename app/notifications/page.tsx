@@ -45,7 +45,7 @@ export default async function NotificationsPage() {
                 <span className={`notice-kind k-${n.kind}`}>{NOTICE_LABEL[n.kind] ?? "알림"}</span>
                 <span className="notice-body">{n.body}</span>
                 <small>
-                  {n.team_name && <>{n.team_name} · </>}
+                  {n.team_name && <>{n.team_name}, </>}
                   <Time value={n.created_at} />
                 </small>
               </a>

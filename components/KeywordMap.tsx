@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import HeadIcon from "./HeadIcon";
+import { Orbit } from "lucide-react";
 import { Maximize2 } from "lucide-react";
 import Galaxy from "./Galaxy";
 import SpaceView from "./SpaceView";
@@ -30,7 +32,7 @@ export default function KeywordMap({
   return (
     <section className="card">
       <div className="card-head">
-        <h2>키워드 우주</h2>
+        <h2><HeadIcon icon={Orbit} color="#3d7bff" />키워드 우주</h2>
         {enough && (
           <button type="button" className="btn-ghost btn-sm" onClick={() => setOpen(true)}>
             <Maximize2 size={14} /> 크게 보기
