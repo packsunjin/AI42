@@ -32,6 +32,27 @@ const HEADINGS = new Set(
 /** 동사·형용사로 끝나는 말 (먹었다, 많았다, 높을수록, 먹으면서) */
 const VERBY = /(었다|았다|였다|인다|는다|싶다|면서|수록|으면|어서|아서|었고|았고|지만|으며|겠다|ㄴ다)$/;
 
+/** 받침 번호 (없으면 0, ㅆ = 20) */
+const jong = (ch: string) => {
+  const c = ch.charCodeAt(0) - 0xac00;
+  return c >= 0 && c < 11172 ? c % 28 : -1;
+};
+/** 형태소 분석기 없이 잡는 동사·형용사 꼴: 궁금해졌다, 바꿨다, 배우고, 다르게 */
+export function isVerbForm(w: string): boolean {
+  if (w.length < 2) return false;
+  const last = w[w.length - 1];
+  const prev = w[w.length - 2];
+  if (last === "다" && w.length >= 3 && (jong(prev) === 20 || "했졌웠렸됐갔왔봤줬켰쳤겼녔".includes(prev))) return true;
+  if (/(하다|되다|지다|해지다|이다|스럽다|롭다|답다)$/.test(w) && w.length >= 3) return true;
+  if (last === "고" && w.length >= 3 && "우하되지리치기르오주두아어여워려".includes(prev) && jong(prev) === 0) return true;
+  if (/(르게|롭게|쉽게|렵게|높게|낮게|많게|적게|크게|작게|같게|길게|짧게|하게|답게|있게|없게)$/.test(w)) return true;
+  if (/(해서|해야|하면|하니|하자|해도|했을|하던|하는지|었는지|았는지|을까|ㄹ까|는지)$/.test(w)) return true;
+  if (/(려면|려고|도록|는데|던데|라서|니까|면서)$/.test(w) && w.length >= 3) return true;
+  if (/[이히리기우추하되]는$/.test(w) && w.length >= 3) return true;
+  if (last === "다" && w.length <= 3 && jong(prev) === 4 && !/^(판다|만다)$/.test(w)) return true; // 된다, 한다, 간다
+  return false;
+}
+
 function stem(w: string) {
   if (/^[a-z0-9]+$/i.test(w)) return w.toLowerCase();
   for (const e of EOMI) if (w.length - e.length >= 2 && w.endsWith(e)) return w.slice(0, -e.length);
@@ -46,7 +67,7 @@ export function keywords(text: string, max = 36): Keyword[] {
   for (const line of text.split("\n")) {
     if (HEADINGS.has(line.trim())) continue; // 양식 제목은 세지 않는다
     for (const raw of line.match(/[가-힣]+|[A-Za-z][A-Za-z0-9]+/g) ?? []) {
-      if (VERBY.test(raw)) continue;
+      if (VERBY.test(raw) || isVerbForm(raw)) continue;
       const w = stem(raw);
       if (w.length < 2 || STOP.has(w) || STOP.has(raw)) continue;
       if (/^[a-z0-9]+$/.test(w) && w.length < 3) continue; // mm, cm 같은 단위

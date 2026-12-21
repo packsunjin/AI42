@@ -19,6 +19,21 @@ const FONT = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic
 
 type Star = { id: number; word: string; n: number; r: number; c: string; group: string; goal: boolean; lonely: boolean; x: number; y: number; z: number };
 
+type Pt = { x: number; y: number };
+/** 별자리 선은 살짝 휘게: 두 별 사이 가운데에서 옆으로 비킨 점 */
+function mid(a: Pt, b: Pt) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  return { x: (a.x + b.x) / 2 - dy * 0.14, y: (a.y + b.y) / 2 + dx * 0.14 };
+}
+function arc(a: Pt, b: Pt) {
+  const m = mid(a, b);
+  // 2차 곡선의 조절점 = 곡선 위 가운데 점을 지나도록
+  const cx = 2 * m.x - (a.x + b.x) / 2;
+  const cy = 2 * m.y - (a.y + b.y) / 2;
+  return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+}
+
 function seeded(seed: number) {
   return () => {
     seed |= 0;
@@ -108,8 +123,9 @@ function layout(
     )
     .force("charge", forceManyBody().strength(-170))
     .force("center", forceCenter(W / 2, H / 2))
-    .force("x", forceX(W / 2).strength(0.05))
-    .force("y", forceY(H / 2).strength(0.08))
+    // 화면이 세로로 길면 가로로 더 세게 모아서, 화면 모양대로 퍼지게
+    .force("x", forceX(W / 2).strength(0.06 * Math.max(1, H / W)))
+    .force("y", forceY(H / 2).strength(0.06 * Math.max(1, W / H)))
     .force("collide", forceCollide<(typeof nodes)[number]>((d) => d.r + 14 + d.word.length * 3))
     .stop();
   for (let i = 0; i < 320; i++) sim.tick();
@@ -147,7 +163,16 @@ export default function Galaxy({
   onFlatChange,
   ai,
   graph: given,
+  visible,
+  fresh,
+  query = "",
 }: {
+  /** 시간 여행: 이 낱말들만 보인다 (없으면 모두) */
+  visible?: Set<string> | null;
+  /** 시간 여행: 이번에 새로 태어난 별 */
+  fresh?: Set<string> | null;
+  /** 별 찾기: 이 글자가 들어간 별만 밝게 */
+  query?: string;
   text: string;
   /** 이미 만든 별자리 (공유 화면: 문장 없이 낱말만 받는다) */
   graph?: Graph;
@@ -251,8 +276,12 @@ export default function Galaxy({
   }, [W, H, compact]);
   const wrap = (v: number, m: number) => ((v % m) + m) % m;
 
+  const gone = (i: number) => !!visible && !stars[i].goal && !visible.has(stars[i].word);
+  const q = query.trim();
+  const hits = q ? stars.filter((s) => s.word.includes(q)).map((s) => s.id) : [];
   const focus = hover ?? stars.find((s) => s.word === selected)?.id ?? null;
-  const near = new Set<number>();
+  const near = new Set<number>(hits);
+  if (q && focus === null && !hits.length) near.add(-1); // 찾는 별이 없으면 모두 흐리게
   if (focus !== null) {
     near.add(focus);
     for (const e of graph.edges) {
@@ -260,13 +289,21 @@ export default function Galaxy({
       if (e.b === focus) near.add(e.a);
     }
   }
-  const dim = (i: number) => focus !== null && !near.has(i);
+  const dim = (i: number) => (focus !== null || q !== "") && !near.has(i);
+  const degree = stars.map(() => 0);
+  for (const e of graph.edges) {
+    degree[e.a]++;
+    degree[e.b]++;
+  }
   const maxW = Math.max(1, ...graph.edges.map((e) => e.w));
   const groups = new Map<string, number[]>();
   stars.forEach((s, i) => !s.goal && groups.set(s.group, [...(groups.get(s.group) ?? []), i]));
   const order = stars.map((_, i) => i).sort((a, b) => P[b].z - P[a].z); // 먼 별부터 그린다
 
   const interactive = !compact;
+  // 좁은 화면(휴대폰)에서는 글자를 조금 줄이고, 작은 별 이름은 고르거나 찾을 때만 보여 준다
+  const narrow = !compact && W < 600;
+  const ls = compact ? 1 : Math.max(0.74, Math.min(1, Math.min(W, H) / 640));
   const pick = (word: string) => onSelect?.(selected === word ? null : word);
 
   return (
@@ -371,14 +408,16 @@ export default function Galaxy({
       </g>
 
       <g aria-hidden filter="url(#g-nebula)" style={{ mixBlendMode: "screen" }}>
-        {[...groups].map(([key, ids]) => {
+        {[...groups].map(([key, all]) => {
+          // 시간 여행 중이면 그때 떠 있던 별로만 성운을 만든다
+          const ids = all.some((i) => !gone(i)) ? all.filter((i) => !gone(i)) : all;
           const cx = ids.reduce((t, i) => t + P[i].x, 0) / ids.length;
           const cyy = ids.reduce((t, i) => t + P[i].y, 0) / ids.length;
           const spread = Math.max(40, ...ids.map((i) => Math.hypot(P[i].x - cx, P[i].y - cyy)));
           return (
-            <g key={key} opacity={focus !== null && !ids.some((i) => near.has(i)) ? 0.25 : 1}>
+            <g key={key} className="g-fade" style={{ opacity: all.every(gone) ? 0 : focus !== null && !ids.some((i) => near.has(i)) ? 0.25 : 1 }}>
               <ellipse cx={cx} cy={cyy} rx={spread * 1.1} ry={spread * 0.8} fill={stars[ids[0]].c} opacity={0.2} />
-              {ids.map((i) => (
+              {ids.filter((i) => !gone(i)).map((i) => (
                 <circle key={i} cx={P[i].x} cy={P[i].y} r={stars[i].r * 5 * P[i].s} fill={stars[i].c} opacity={0.16} />
               ))}
             </g>
@@ -395,17 +434,25 @@ export default function Galaxy({
           const depth = (near01(P[e.a].z) + near01(P[e.b].z)) / 2;
           const goalEdge = stars[e.a].goal || stars[e.b].goal;
           return (
-            <line
+            <path
               key={i}
-              x1={P[e.a].x}
-              y1={P[e.a].y}
-              x2={P[e.b].x}
-              y2={P[e.b].y}
+              d={arc(P[e.a], P[e.b])}
+              fill="none"
+              className="g-fade"
               stroke={`url(#g-e${i})`}
               strokeWidth={(0.5 + (e.w / maxW) * 2) * (0.6 + depth * 0.6) * (goalEdge ? 1.4 : 1)}
               strokeLinecap="round"
               strokeDasharray={goalEdge ? "1 5" : undefined}
-              opacity={focus === null ? (0.18 + (e.w / maxW) * 0.4) * (0.5 + depth * 0.6) : on ? 0.95 : 0.05}
+              style={{
+                opacity:
+                  gone(e.a) || gone(e.b)
+                    ? 0
+                    : focus === null
+                      ? (0.18 + (e.w / maxW) * 0.4) * (0.5 + depth * 0.6) * (q ? 0.4 : 1)
+                      : on
+                        ? 0.95
+                        : 0.05,
+              }}
             />
           );
         })}
@@ -444,8 +491,8 @@ export default function Galaxy({
             .map((e, i) => (
               <text
                 key={i}
-                x={(P[e.a].x + P[e.b].x) / 2}
-                y={(P[e.a].y + P[e.b].y) / 2 - 4}
+                x={mid(P[e.a], P[e.b]).x}
+                y={mid(P[e.a], P[e.b]).y - 4}
                 textAnchor="middle"
                 fontSize={12}
                 fill="#e8e8ff"
@@ -471,8 +518,12 @@ export default function Galaxy({
               key={s.word}
               data-word={s.word}
               transform={`translate(${p.x} ${p.y})`}
-              opacity={(dim(i) ? 0.2 : 1) * (0.45 + depth * 0.55)}
-              style={{ cursor: onSelect ? "pointer" : undefined }}
+              className="g-fade"
+              style={{
+                cursor: onSelect ? "pointer" : undefined,
+                opacity: gone(i) ? 0 : (dim(i) ? 0.2 : 1) * (0.45 + depth * 0.55),
+                pointerEvents: gone(i) ? "none" : undefined,
+              }}
               onMouseEnter={() => setHover(i)}
               onMouseLeave={() => setHover(null)}
               onClick={interactive ? undefined : () => pick(s.word)}
@@ -488,14 +539,16 @@ export default function Galaxy({
                   opacity={0.6}
                 />
               )}
+              {fresh?.has(s.word) && !gone(i) && <circle r={r + 4} fill="none" stroke={s.c} strokeWidth={2} className="g-born" />}
+              {hits.includes(i) && <circle r={r + 6} fill="none" stroke="#fff" strokeWidth={1.5} />}
               {s.lonely && <circle r={r + 5} fill="none" stroke="#fff" strokeOpacity={0.55} strokeDasharray="2 3" />}
               {selected === s.word && (
                 <circle r={r + 7} fill="none" stroke="#fff" strokeWidth={1.3} strokeDasharray="3 3" className="g-spin" />
               )}
-              <text
-                y={r + (compact ? 11 : 15) * p.s}
+              {!(narrow && s.r < 4.6 && !s.goal && !near.has(i)) && <text
+                y={r + (compact ? 11 : 15) * p.s * ls}
                 textAnchor="middle"
-                fontSize={((compact ? 9 : 11) + Math.sqrt(s.r) * (compact ? 2 : 2.8)) * p.s}
+                fontSize={((compact ? 9 : 11) + Math.sqrt(s.r) * (compact ? 2 : 2.8)) * p.s * ls}
                 fontWeight={s.r > 5 ? 700 : 500}
                 fill={s.goal ? GOLD : "#fff"}
                 fillOpacity={s.r > 5 ? 0.95 : 0.75}
@@ -505,11 +558,23 @@ export default function Galaxy({
                 strokeOpacity={0.6}
               >
                 {s.goal ? `진로: ${s.word}` : s.word}
-              </text>
+              </text>}
             </g>
           );
         })}
       </g>
+
+      {hover !== null && !compact && !gone(hover) && (
+        <g aria-hidden pointerEvents="none" transform={`translate(${Math.min(P[hover].x + 18, W - 170)} ${Math.max(P[hover].y - 66, 8)})`}>
+          <rect width={158} height={54} rx={10} fill="#0d0b2a" fillOpacity={0.92} stroke={stars[hover].c} strokeOpacity={0.6} />
+          <text x={12} y={22} fontSize={14} fontWeight={700} fill="#fff" style={{ fontFamily: FONT }}>
+            {stars[hover].goal ? `진로: ${stars[hover].word}` : stars[hover].word}
+          </text>
+          <text x={12} y={41} fontSize={12} fill="#b9b7ec" style={{ fontFamily: FONT }}>
+            {stars[hover].goal ? "" : `${stars[hover].n}번 나옴, `}이어진 별 {degree[hover]}개
+          </text>
+        </g>
+      )}
     </svg>
   );
 }

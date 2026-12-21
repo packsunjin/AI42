@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Box, Copy, Download, Link2, Sparkles, Square, X } from "lucide-react";
+import { Box, Copy, Download, Link2, Pause, Play, Search, Sparkles, Square, X } from "lucide-react";
 import Galaxy, { analyze } from "./Galaxy";
 import { aiGraph, keywordGraph, sentencesWith } from "@/lib/keywords";
 import { analyze as runAi, cachedAnalysis, savePng } from "@/lib/galaxyClient";
@@ -63,10 +63,72 @@ export default function SpaceView({
     }
   }
   const [aiMsg, setAiMsg] = useState("");
+  const [query, setQuery] = useState("");
+
+  /* 화면을 꽉 채우도록 지도 칸의 실제 크기를 잰다 */
+  const stage = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 1200, h: 760 });
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.max(320, Math.round(e.contentRect.width));
+      const h = Math.max(300, Math.round(e.contentRect.height));
+      setSize((s) => (Math.abs(s.w - w) > 8 || Math.abs(s.h - h) > 8 ? { w, h } : s));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  /* 시간 여행: 저장된 버전마다 어떤 별이 떠 있었는지 */
+  const [versions, setVersions] = useState<{ id: number; at: string; name: string | null; text: string }[]>([]);
+  const [step, setStep] = useState(-1); // -1 = 지금
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!target.docId) return;
+    fetch(`/api/docs/${target.docId}/versions`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((v) => setVersions(Array.isArray(v) ? v : []))
+      .catch(() => {});
+  }, [target.docId]);
   useEffect(() => setAi(cachedAnalysis(tkey, text, goal)), [tkey, text, goal]);
   const on = useAi && ai ? ai : null;
   const graph = useMemo(() => (on ? aiGraph(text, on, goal) : keywordGraph(text, 40, goal)), [text, goal, on]);
   const info = useMemo(() => analyze(graph), [graph]);
+  const last = versions.length; // 이 번호 = 지금
+  const at = step < 0 ? last : step;
+  const has = (t: string, w: string) => termsOf(w).some((x) => t.includes(x));
+  const seenAt = (i: number) =>
+    i >= last ? null : new Set(graph.nodes.filter((k) => has(versions[i].text, k.word)).map((k) => k.word));
+  const visible = useMemo(() => seenAt(at), [at, versions, graph]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fresh = useMemo(() => {
+    if (step < 0 && !playing) return null;
+    const now = seenAt(at) ?? new Set(graph.nodes.map((k) => k.word));
+    const before = at > 0 ? seenAt(at - 1) : new Set<string>();
+    return new Set([...now].filter((w) => !before?.has(w)));
+  }, [at, versions, graph, playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!playing) return;
+    const id = setTimeout(() => {
+      if (at >= last) setPlaying(false);
+      else setStep(at + 1 >= last ? -1 : at + 1);
+    }, 1100);
+    return () => clearTimeout(id);
+  }, [playing, at, last]);
+  const play = () => {
+    if (playing) return setPlaying(false);
+    setPick(null);
+    setFlat(true);
+    setStep(0);
+    setPlaying(true);
+  };
+  const when = (iso: string) => {
+    const d = new Date(iso.replace(" ", "T") + "Z");
+    return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const shown = visible ? visible.size : graph.nodes.length;
+  const lit = (i: number) => !visible || graph.nodes[i].goal || visible.has(graph.nodes[i].word);
+  const lines_ = graph.edges.filter((e) => lit(e.a) && lit(e.b)).length;
   const top = graph.nodes
     .filter((k) => !k.goal)
     .slice()
@@ -108,7 +170,9 @@ export default function SpaceView({
   };
 
   // AI 개념이면 글에 나온 여러 표현으로 문장을 찾는다
-  const termsOf = (w: string) => [w, ...(on?.concepts.find((c) => c.name === w)?.aliases ?? [])].filter(Boolean);
+  function termsOf(w: string) {
+    return [w, ...(on?.concepts.find((c) => c.name === w)?.aliases ?? [])].filter(Boolean);
+  }
   const find = (t: string, max: number) => {
     const seen = new Set<string>();
     return termsOf(pick!)
@@ -175,12 +239,37 @@ export default function SpaceView({
               복사했어요 (문장은 안 보이고 별자리만 보여요): <a href={shareUrl}>{shareUrl}</a>
             </span>
           )}
+          <label className="space-find">
+            <Search size={14} />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="별 찾기"
+              aria-label="별 찾기"
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                const hit = graph.nodes.find((k) => k.word.includes(query.trim()));
+                if (query.trim() && hit) choose(hit.word);
+              }}
+            />
+          </label>
           <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요" : "끌어서 돌려 보세요. 별을 누르면 평면으로 펼쳐져요"}</span>
         </div>
+        <div className="space-stage" ref={stage}>
+        <p className="space-stats" aria-live="polite">
+          별 <b>{shown}</b>개 &nbsp; 별자리 선 <b>{lines_}</b>개
+          {info.lonely.length > 0 && (
+            <>
+              {" "}
+              &nbsp; 외톨이 별 <b>{info.lonely.length}</b>개
+            </>
+          )}
+        </p>
         <Galaxy
           text={text}
-          width={1200}
-          height={760}
+          width={size.w}
+          height={size.h}
           max={40}
           selected={pick}
           onSelect={choose}
@@ -191,6 +280,9 @@ export default function SpaceView({
           ai={on}
           flat={flat}
           onFlatChange={setFlat}
+          visible={visible}
+          fresh={fresh}
+          query={query}
         />
         {colorBy === "person" && people && (
           <div className="space-legend">
@@ -202,6 +294,32 @@ export default function SpaceView({
             ))}
           </div>
         )}
+        {last > 0 && (
+          <div className="space-time" role="group" aria-label="시간 여행">
+            <button type="button" onClick={play} aria-label={playing ? "멈추기" : "처음부터 재생"}>
+              {playing ? <Pause size={16} /> : <Play size={16} />}
+            </button>
+            <div>
+              <input
+                type="range"
+                min={0}
+                max={last}
+                value={at}
+                aria-label="버전 고르기"
+                onChange={(e) => {
+                  setPlaying(false);
+                  const v = Number(e.target.value);
+                  setStep(v >= last ? -1 : v);
+                }}
+              />
+            </div>
+            <p className="space-time-label" aria-live="polite">
+              <b>{at >= last ? "지금" : `${at + 1}번째 저장`}</b>
+              {at >= last ? `버전 ${last}개를 거쳐 왔어요` : `${when(versions[at].at)}${versions[at].name ? `, ${versions[at].name}` : ""}`}
+            </p>
+          </div>
+        )}
+        </div>
       </div>
 
       <aside className="space-side">

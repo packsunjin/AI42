@@ -1445,8 +1445,21 @@ tr:last-child td {
   @keyframes g-spin {
     to { transform: rotate(360deg); }
   }
+  .g-fade {
+    transition: opacity 0.5s ease;
+  }
+  .g-born {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: g-born 1.2s ease-out both;
+  }
+  @keyframes g-born {
+    from { transform: scale(0.4); opacity: 1; }
+    to { transform: scale(3); opacity: 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .g-twinkle, .g-float, .g-spin { animation: none; }
+    .g-twinkle, .g-float, .g-spin, .g-born { animation: none; }
+    .g-fade { transition: none; }
   }
   .galaxy-thumb {
     display: block;
@@ -1609,7 +1622,168 @@ tr:last-child td {
     justify-content: center;
   }
   .space-map .galaxy {
-    max-height: calc(100vh - 92px);
+    max-height: none;
+  }
+  .space-map {
+    padding: 0;
+    gap: 0;
+    align-items: stretch;
+    background: #04040d;
+  }
+  .space .space-tools {
+    padding: 14px 16px 10px;
+  }
+  .space-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+  .space-stage > svg.galaxy {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .space-find {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .space-find svg {
+    position: absolute;
+    left: 10px;
+    color: #7d7bb0;
+    pointer-events: none;
+  }
+  .space-find input {
+    width: 150px;
+    padding: 6px 10px 6px 30px !important;
+    font-size: 13px !important;
+    border-radius: 10px !important;
+    background: rgb(255 255 255 / 0.06) !important;
+    border: 1px solid rgb(255 255 255 / 0.1) !important;
+    color: #fff !important;
+  }
+  .space-find input::placeholder {
+    color: #7d7bb0;
+  }
+  .space-stats {
+    position: absolute;
+    z-index: 1;
+    left: 16px;
+    top: 12px;
+    margin: 0;
+    font-size: 13px;
+    color: #a5a3d9;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .space-stats b {
+    color: #fff;
+    font-weight: 700;
+  }
+  .space-stage .space-legend {
+    position: absolute;
+    z-index: 1;
+    right: 16px;
+    top: 12px;
+    justify-content: flex-end;
+  }
+  .space-time {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 16px;
+    background: rgb(13 11 42 / 0.82);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    backdrop-filter: blur(8px);
+  }
+  .space-time button {
+    width: 38px;
+    height: 38px;
+    padding: 0 !important;
+    display: grid;
+    place-items: center;
+    border-radius: 99px !important;
+    background: #6a4dff !important;
+    border: 0 !important;
+    color: #fff !important;
+  }
+  .space-time input[type="range"] {
+    width: 100%;
+    accent-color: #8d77ff;
+  }
+  .space-time-ticks {
+    position: relative;
+    height: 6px;
+    margin-top: 2px;
+  }
+  .space-time-ticks i {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 6px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.2);
+  }
+  .space-time-label {
+    min-width: 132px;
+    text-align: right;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #c9c8f0;
+    font-variant-numeric: tabular-nums;
+  }
+  .space-time-label b {
+    display: block;
+    color: #fff;
+    font-size: 14px;
+  }
+  @media (max-width: 860px) {
+    .space {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .space-map {
+      min-width: 0;
+      height: 64vh;
+      height: 64dvh;
+    }
+    .space .space-tools {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 10px 12px 8px;
+    }
+    .space-tools > * {
+      flex: none;
+    }
+    .space-tools .space-hint {
+      display: none;
+    }
+    .space-time {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      gap: 10px;
+    }
+    .space-time-label {
+      min-width: 0;
+      font-size: 12px;
+    }
+    .space-stage .space-legend {
+      top: auto;
+      bottom: 76px;
+      left: 12px;
+      justify-content: flex-start;
+    }
   }
   .space-tools {
     display: flex;
