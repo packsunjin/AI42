@@ -9,9 +9,9 @@ import { countText } from "@/lib/neis";
  * 원고지처럼 문단 첫 칸은 비운다. 움직임 줄이기 설정이면 마지막 모습만 보여 준다.
  */
 const PEOPLE = [
-  { name: "민수", c: "#4dab9a" },
-  { name: "지은", c: "#e16259" },
-  { name: "서준", c: "#529cca" },
+  { name: "민수", c: "#14c38e" },
+  { name: "지은", c: "#ff4d8d" },
+  { name: "서준", c: "#3d7bff" },
 ];
 const LINES = [
   { by: 0, text: "수업에서 먹이사슬을 배우고 바다 속 미세플라스틱이 궁금해졌다." },
@@ -76,7 +76,7 @@ export default function Wongoji() {
         <span className="spacer" />
         <span className="avatars" aria-hidden>
           {PEOPLE.map((p) => (
-            <span key={p.name} className="avatar" style={{ "--c": p.c, "--fg": "#fff" } as React.CSSProperties}>
+            <span key={p.name} className="avatar" style={{ "--c": p.c, "--fg": "#17153a" } as React.CSSProperties}>
               {p.name[0]}
             </span>
           ))}

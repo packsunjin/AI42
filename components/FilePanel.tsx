@@ -78,7 +78,7 @@ export default function FilePanel({
   return (
     <section className="card">
       <div className="card-head">
-        <h2><HeadIcon icon={FolderOpen} color="#cb912f" />자료실</h2>
+        <h2><HeadIcon icon={FolderOpen} color="#ffb020" />자료실</h2>
         <span className="badge">{files.length}개</span>
       </div>
       {!readOnly && (

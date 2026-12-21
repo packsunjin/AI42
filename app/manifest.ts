@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "같이 쓰는 문서와 글자 단위 기여 기록. 생기부 팀 프로젝트용.",
     start_url: "/teams",
     display: "standalone",
-    background_color: "#f7f7f5",
-    theme_color: "#f7f7f5",
+    background_color: "#f4f4f8",
+    theme_color: "#f4f4f8",
     lang: "ko",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
   };

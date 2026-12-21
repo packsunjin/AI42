@@ -32,7 +32,7 @@ export default function KeywordMap({
   return (
     <section className="card">
       <div className="card-head">
-        <h2><HeadIcon icon={Orbit} color="#529cca" />키워드 우주</h2>
+        <h2><HeadIcon icon={Orbit} color="#3d7bff" />키워드 우주</h2>
         {enough && (
           <button type="button" className="btn-ghost btn-sm" onClick={() => setOpen(true)}>
             <Maximize2 size={14} /> 크게 보기

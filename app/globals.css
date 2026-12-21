@@ -6,32 +6,32 @@
  */
 @theme inline {
   --color-background: #ffffff;
-  --color-foreground: #191919;
+  --color-foreground: #17153a;
   --color-card: #ffffff;
-  --color-card-foreground: #191919;
-  --color-primary: #191919;
+  --color-card-foreground: #17153a;
+  --color-primary: #17153a;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #f1f1ef;
-  --color-muted: #f1f1ef;
-  --color-muted-foreground: #787774;
-  --color-border: #e9e9e7;
-  --color-ring: #2383e2;
-  --color-board: #191919;
-  --color-board-2: #2f2f2f;
-  --color-ink: #191919;
-  --color-grid: #e9e9e7;
+  --color-secondary: #f1f1f6;
+  --color-muted: #f1f1f6;
+  --color-muted-foreground: #66647f;
+  --color-border: #e6e6ef;
+  --color-ring: #6a4dff;
+  --color-board: #17153a;
+  --color-board-2: #2a2760;
+  --color-ink: #17153a;
+  --color-grid: #e6e6ef;
   --color-hl: #ffe45e;
   --color-hl-soft: #fff8d6;
   --color-redpen: #e5383b;
   --color-red-soft: #ffecec;
-  --color-ai: #9065b0;
-  --color-ai-soft: #f6f3f9;
+  --color-ai: #6a4dff;
+  --color-ai-soft: #f0ecff;
   --color-ok: #0c9a63;
   --color-ok-soft: #e2f6ec;
-  --color-cherry: #e16259;
-  --color-sun: #cb912f;
-  --color-mint: #4dab9a;
-  --color-sky: #529cca;
+  --color-cherry: #ff4d8d;
+  --color-sun: #ffb020;
+  --color-mint: #14c38e;
+  --color-sky: #3d7bff;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --font-serif: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
@@ -44,31 +44,30 @@
 :root {
   /* 모둠 2026: 흰 바탕 + 남보라 잉크 + 모둠원 네 가지 색(체리·해·민트·하늘). 굵은 것은 색 하나가 아니라 "네 명" */
   --paper: #ffffff;
-  --sheet: #f7f7f5; /* 바탕 */
-  --grid: #e9e9e7; /* 선 */
-  --grid-soft: #f1f1ef;
-  --board: #191919; /* 주요 버튼, 강조 (남보라 잉크) */
-  --board-2: #2f2f2f;
-  --ink: #191919; /* 본문 */
-  --ink-2: #5f5e5b;
-  --muted: #787774;
+  --sheet: #f4f4f8; /* 바탕 */
+  --grid: #e6e6ef; /* 선 */
+  --grid-soft: #f0f0f5;
+  --board: #17153a; /* 주요 버튼, 강조 (남보라 잉크) */
+  --board-2: #2a2760;
+  --ink: #17153a; /* 본문 */
+  --ink-2: #4d4b6b;
+  --muted: #7c7a93;
   --hl: #ffe45e; /* 형광펜 */
   --hl-soft: #fff8d6;
   --red: #e5383b; /* 고칠 곳, 오류 */
   --red-soft: #ffecec;
-  --ai: #9065b0; /* AI가 한 일: 보라 */
-  --ai-soft: #f6f3f9;
+  --ai: #6a4dff; /* AI가 한 일: 보라 */
+  --ai-soft: #f0ecff;
   --ok: #0c9a63;
   --ok-soft: #e2f6ec;
-  --cherry: #e16259;
-  --sun: #cb912f;
-  --mint: #4dab9a;
-  --sky: #529cca;
-  --focus: #2383e2;
-  --blue: #2383e2;
+  --cherry: #ff4d8d;
+  --sun: #ffb020;
+  --mint: #14c38e;
+  --sky: #3d7bff;
+  --focus: #6a4dff;
 
-  --r-panel: 10px;
-  --r-ctl: 6px;
+  --r-panel: 20px;
+  --r-ctl: 12px;
   --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --serif: var(--sans);
   color-scheme: light;
@@ -239,7 +238,7 @@ textarea:focus,
 select:focus {
   outline: none;
   border-color: var(--focus);
-  box-shadow: 0 0 0 4px rgb(35 131 226 / 0.14);
+  box-shadow: 0 0 0 4px rgb(106 77 255 / 0.14);
 }
 label {
   display: block;
@@ -655,8 +654,8 @@ main {
   border-radius: 12px;
   background:
     linear-gradient(var(--sky) 0 0) 10px 12px / 18px 2.5px no-repeat,
-    linear-gradient(#a6cbe4 0 0) 10px 18px / 18px 2.5px no-repeat,
-    linear-gradient(#a6cbe4 0 0) 10px 24px / 11px 2.5px no-repeat,
+    linear-gradient(#a9c4ff 0 0) 10px 18px / 18px 2.5px no-repeat,
+    linear-gradient(#a9c4ff 0 0) 10px 24px / 11px 2.5px no-repeat,
     #eaf1ff;
 }
 .icon-file {
@@ -1414,7 +1413,7 @@ tr:last-child td {
     width: 100%;
     height: auto;
     border-radius: 12px;
-    background: #1e1e1e;
+    background: #04040d;
     user-select: none;
   }
   .galaxy :focus-visible {
@@ -1475,7 +1474,7 @@ tr:last-child td {
     filter: brightness(1.15);
   }
   .space-btn {
-    background: radial-gradient(120% 140% at 0% 0%, #3b2a99 0%, #191919 55%, #1e1e1e 100%) !important;
+    background: radial-gradient(120% 140% at 0% 0%, #3b2a99 0%, #17153a 55%, #0b0a22 100%) !important;
     border-color: transparent !important;
     color: #fff !important;
   }
@@ -1488,8 +1487,8 @@ tr:last-child td {
     z-index: 100;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 340px;
-    background: #1e1e1e;
-    color: #dcddde;
+    background: #04040d;
+    color: #e8e8ff;
     animation: space-in 0.35s ease-out;
   }
   @keyframes space-in {
@@ -1518,7 +1517,7 @@ tr:last-child td {
     gap: 12px;
   }
   .space-head small {
-    color: #9b9b9b;
+    color: #a5a3d9;
     font-size: 13px;
   }
   .space-head h2 {
@@ -1536,7 +1535,7 @@ tr:last-child td {
     border-radius: 999px !important;
   }
   .space-help {
-    color: #9b9b9b;
+    color: #a5a3d9;
     font-size: 14px;
     line-height: 1.6;
   }
@@ -1551,16 +1550,16 @@ tr:last-child td {
     justify-content: space-between !important;
     background: transparent !important;
     border: 1px solid transparent !important;
-    color: #dcddde !important;
+    color: #e8e8ff !important;
     font-weight: 600;
   }
   .space-top button:hover,
   .space-top button[aria-pressed="true"] {
-    background: rgb(255 255 255 / 0.08) !important;
+    background: rgb(122 162 255 / 0.12) !important;
     border-color: rgb(122 162 255 / 0.35) !important;
   }
   .space-top b {
-    color: #9b9b9b;
+    color: #a5a3d9;
     font-weight: 500;
   }
   .space-lines h3 {
@@ -1580,12 +1579,12 @@ tr:last-child td {
     padding: 10px 12px;
     border-radius: 10px;
     background: rgb(255 255 255 / 0.05);
-    border-left: 3px solid #529cca;
+    border-left: 3px solid #7aa2ff;
   }
   .space-lines li small {
     display: block;
     font-family: var(--sans);
-    color: #9b9b9b;
+    color: #a5a3d9;
     font-size: 12px;
   }
   @media (max-width: 860px) {
@@ -1609,7 +1608,7 @@ tr:last-child td {
     cursor: grabbing;
   }
   .galaxy-3d:focus-visible {
-    outline: 2px solid #529cca;
+    outline: 2px solid #7aa2ff;
     outline-offset: 2px;
   }
   .space-map {
@@ -1629,7 +1628,7 @@ tr:last-child td {
     padding: 0;
     gap: 0;
     align-items: stretch;
-    background: #1e1e1e;
+    background: #04040d;
   }
   .space .space-tools {
     padding: 14px 16px 10px;
@@ -1656,7 +1655,7 @@ tr:last-child td {
   .space-find svg {
     position: absolute;
     left: 10px;
-    color: #7a7a7a;
+    color: #7d7bb0;
     pointer-events: none;
   }
   .space-find input {
@@ -1669,7 +1668,7 @@ tr:last-child td {
     color: #fff !important;
   }
   .space-find input::placeholder {
-    color: #7a7a7a;
+    color: #7d7bb0;
   }
   .space-stats {
     position: absolute;
@@ -1678,7 +1677,7 @@ tr:last-child td {
     top: 12px;
     margin: 0;
     font-size: 13px;
-    color: #9b9b9b;
+    color: #a5a3d9;
     pointer-events: none;
     font-variant-numeric: tabular-nums;
   }
@@ -1704,7 +1703,7 @@ tr:last-child td {
     gap: 14px;
     padding: 10px 14px 10px 10px;
     border-radius: 16px;
-    background: rgb(38 38 38 / 0.94);
+    background: rgb(13 11 42 / 0.82);
     border: 1px solid rgb(255 255 255 / 0.08);
     backdrop-filter: blur(8px);
   }
@@ -1715,13 +1714,13 @@ tr:last-child td {
     display: grid;
     place-items: center;
     border-radius: 99px !important;
-    background: #9065b0 !important;
+    background: #6a4dff !important;
     border: 0 !important;
     color: #fff !important;
   }
   .space-time input[type="range"] {
     width: 100%;
-    accent-color: #a98bc4;
+    accent-color: #8d77ff;
   }
   .space-time-ticks {
     position: relative;
@@ -1741,7 +1740,7 @@ tr:last-child td {
     text-align: right;
     font-size: 13px;
     line-height: 1.35;
-    color: #bbbbbb;
+    color: #c9c8f0;
     font-variant-numeric: tabular-nums;
   }
   .space-time-label b {
@@ -1802,7 +1801,7 @@ tr:last-child td {
   .space-seg button {
     background: transparent !important;
     border: 0 !important;
-    color: #9b9b9b !important;
+    color: #a5a3d9 !important;
     padding: 5px 12px !important;
     border-radius: 8px !important;
     font-size: 13px !important;
@@ -1812,7 +1811,7 @@ tr:last-child td {
     color: #fff !important;
   }
   .space-hint {
-    color: #7a7a7a;
+    color: #7d7bb0;
     font-size: 13px;
   }
   .space-legend {
@@ -1820,7 +1819,7 @@ tr:last-child td {
     flex-wrap: wrap;
     gap: 14px;
     font-size: 13px;
-    color: #bbbbbb;
+    color: #c9c8f0;
   }
   .space-legend i {
     display: inline-block;
@@ -1836,7 +1835,7 @@ tr:last-child td {
     display: block;
     font-size: 13px;
     font-weight: 600;
-    color: #ffdc49;
+    color: #ffd84d;
     margin-bottom: 6px;
   }
   .space-goal div {
@@ -1851,9 +1850,9 @@ tr:last-child td {
     color: #fff !important;
   }
   .space-goal button {
-    background: #ffdc49 !important;
-    border-color: #ffdc49 !important;
-    color: #191919 !important;
+    background: #ffd84d !important;
+    border-color: #ffd84d !important;
+    color: #1a1440 !important;
   }
   .space-note {
     font-size: 14px;
@@ -1862,12 +1861,12 @@ tr:last-child td {
     border-radius: 10px;
   }
   .space-note.ok {
-    background: rgb(255 220 73 / 0.08);
-    color: #ffdc49;
+    background: rgb(255 216 77 / 0.1);
+    color: #ffe58a;
   }
   .space-note.warn {
-    background: rgb(255 115 105 / 0.12);
-    color: #ff7369;
+    background: rgb(244 114 182 / 0.12);
+    color: #f9a8d4;
   }
   .space-block h3 {
     color: #fff;
@@ -1882,7 +1881,7 @@ tr:last-child td {
   .space-chips button {
     background: transparent !important;
     border: 1px dashed rgb(255 255 255 / 0.35) !important;
-    color: #dcddde !important;
+    color: #e8e8ff !important;
     border-radius: 99px !important;
     padding: 3px 12px !important;
     font-size: 13px !important;
@@ -1895,7 +1894,7 @@ tr:last-child td {
 
 @layer components {
   .space-ai {
-    background: linear-gradient(90deg, #529cca, #c084fc) !important;
+    background: linear-gradient(90deg, #7aa2ff, #c084fc) !important;
     border: 0 !important;
     color: #0b0b24 !important;
     font-size: 13px !important;
@@ -1905,7 +1904,7 @@ tr:last-child td {
   .space-ghost {
     background: rgb(255 255 255 / 0.06) !important;
     border: 0 !important;
-    color: #dcddde !important;
+    color: #e8e8ff !important;
     font-size: 13px !important;
     padding: 6px 12px !important;
     border-radius: 10px !important;
@@ -1920,7 +1919,7 @@ tr:last-child td {
   .space-groups li {
     font-size: 14px;
     line-height: 1.55;
-    color: #bbbbbb;
+    color: #c9c8f0;
   }
   .space-groups b {
     color: #fff;
@@ -1929,7 +1928,7 @@ tr:last-child td {
   .space-qs li {
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgb(255 255 255 / 0.04);
+    background: rgb(122 162 255 / 0.08);
     border: 1px solid rgb(122 162 255 / 0.2);
   }
   .space-qs p {
@@ -1946,7 +1945,7 @@ tr:last-child td {
   .space-qs button {
     background: rgb(255 255 255 / 0.08) !important;
     border: 0 !important;
-    color: #bbbbbb !important;
+    color: #c9c8f0 !important;
     font-size: 12px !important;
     padding: 2px 10px !important;
     border-radius: 99px !important;
@@ -2247,7 +2246,7 @@ tr:last-child td {
 
 /* ---------- 첫 화면: 책상 네 개 ---------- */
 @theme inline {
-  --color-ink-2: #5f5e5b;
+  --color-ink-2: #4d4b6b;
 }
 @layer components {
   .hero-desks {
@@ -2278,7 +2277,7 @@ tr:last-child td {
     border: 0;
     border-radius: 22px;
     padding: 20px;
-    box-shadow: 0 30px 60px -24px rgb(15 15 15 / 0.45), 0 0 0 1px rgb(15 15 15 / 0.04);
+    box-shadow: 0 30px 60px -24px rgb(23 21 58 / 0.45), 0 0 0 1px rgb(23 21 58 / 0.04);
   }
   @media (max-width: 640px) {
     .hero-desks { min-height: 300px; padding: 16px; gap: 10px; }
@@ -2338,7 +2337,7 @@ tr:last-child td {
   .share-name { display: flex; align-items: center; gap: 8px; font-weight: 700; min-width: 0; }
   .share-track { display: flex; height: 14px; border-radius: 999px; background: var(--grid-soft); overflow: hidden; }
   .share-track span { height: 100%; }
-  .share-track .ai { background: repeating-linear-gradient(135deg, var(--ai) 0 6px, #a98bc4 6px 12px); }
+  .share-track .ai { background: repeating-linear-gradient(135deg, var(--ai) 0 6px, #8d77ff 6px 12px); }
   .share-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .share-n small { color: var(--ai); font-weight: 650; }
   .member-h { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
@@ -2409,7 +2408,7 @@ tr:last-child td {
     margin: 0 -14px;
     padding: 0 14px;
     border-radius: 3px 10px 10px 3px;
-    background: #f7f6f3;
+    background: #f1effd;
     box-shadow: inset 3px 0 0 var(--ai);
   }
   .bd-h::before {
@@ -2545,7 +2544,7 @@ tr:last-child td {
   .history-bar form { margin: 0; }
   .history-bar .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--grid-soft); }
   .history-bar .seg a { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink-2); text-decoration: none; }
-  .history-bar .seg a[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(15 15 15 / 0.12); }
+  .history-bar .seg a[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(23 21 58 / 0.12); }
   .diff-sum { font-size: 13px; font-weight: 700; }
   .diff-sum ins, .history-text ins { text-decoration: none; border-bottom: 0; background: #d9f7ec; color: #0b7a57; border-radius: 4px; }
   .diff-sum del, .history-text del { background: #ffe3ea; color: #c2185b; border-radius: 4px; }
@@ -2556,120 +2555,4 @@ tr:last-child td {
     .history-layout { grid-template-columns: 1fr; }
     .history-view .history-text { padding: 20px 18px 28px; }
   }
-}
-
-/* ---------- 앱처럼 (노션·구글 문서 결): 흰 바탕, 회색 실선, 파란 버튼 하나 ---------- */
-@layer components {
-  :root {
-    --ink: #37352f;
-    --ink-2: #5f5e5b;
-  }
-  body { background: #fff; }
-  .card {
-    border: 1px solid var(--grid);
-    border-radius: var(--r-panel);
-    padding: 20px 22px;
-  }
-  button:not([data-slot]):not(.check-btn):not(.icon-btn)[type="submit"],
-  .btn-primary {
-    background: var(--blue);
-    border-color: var(--blue);
-    font-weight: 500;
-  }
-  button:not([data-slot]):not(.check-btn):not(.icon-btn)[type="submit"]:hover,
-  .btn-primary:hover {
-    background: #0b6fcc;
-    border-color: #0b6fcc;
-  }
-  button:not([data-slot]),
-  .btn {
-    font-weight: 500;
-    min-height: 34px;
-    padding: 6px 12px;
-  }
-  button:not([data-slot]):hover,
-  .btn:hover {
-    border-color: var(--grid);
-    background: #f1f1ef;
-  }
-  button:not([data-slot]):active,
-  .btn:active { transform: none; }
-  /* 칸 제목 앞 아이콘: 색 칩 대신 회색 선 아이콘 */
-  .h-ic {
-    width: 20px;
-    height: 20px;
-    border-radius: 0;
-    background: none;
-    color: var(--muted);
-  }
-  .card h2 { font-size: 16px; font-weight: 600; }
-  .ai-panel { background: var(--paper); }
-  .ai-panel h2 { color: var(--ink); }
-  .page-head h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
-  /* 문서 안 제목 줄: 띠 대신 아래 실선 하나 */
-  .bd-h {
-    background: none;
-    box-shadow: inset 0 -1px 0 var(--grid);
-    border-radius: 0;
-  }
-  .bd-h::before { color: var(--muted); font-weight: 500; }
-  .space-btn {
-    background: var(--paper) !important;
-    border: 1px solid var(--grid) !important;
-    color: var(--ink) !important;
-  }
-  .space-btn:hover { filter: none; background: #f1f1ef !important; }
-  input:focus, textarea:focus, select:focus {
-    border-color: var(--blue);
-    box-shadow: 0 0 0 3px rgb(35 131 226 / 0.15);
-  }
-}
-
-/* 키워드 우주: 옵시디언 그래프 보기 결 (회색 바탕, 납작한 점, 얇은 선) */
-@layer components {
-  .space { background: #1e1e1e; color: #dcddde; animation: none; }
-  .space-map { background: #1e1e1e; }
-  .space-side { background: #262626; border-left-color: #333 !important; }
-  .space-ai {
-    background: #363636 !important;
-    color: #dcddde !important;
-    border: 1px solid #444 !important;
-    border-radius: 6px !important;
-  }
-  .space-ai:hover { background: #404040 !important; }
-  .space-seg { border-radius: 6px; background: #2a2a2a; }
-  .space-seg button { border-radius: 4px !important; color: #9b9b9b !important; }
-  .space-seg button[aria-pressed="true"] { background: #404040 !important; }
-  .space-ghost { border-radius: 6px !important; }
-  .space-find input { border-radius: 6px !important; background: #2a2a2a !important; border-color: #3a3a3a !important; }
-  .space-time { border-radius: 8px; background: #262626; border-color: #333; backdrop-filter: none; }
-  .space-time button { background: #dcddde !important; color: #1e1e1e !important; width: 32px; height: 32px; border-radius: 6px !important; }
-  .space-time input[type="range"] { accent-color: #9b9b9b; }
-  .space-goal button { border-radius: 6px !important; }
-  .space-goal input { border-radius: 6px !important; }
-  .space-chips button { border-radius: 4px !important; }
-  .galaxy { border-radius: 8px; }
-  .space-stage > svg.galaxy { border-radius: 0; }
-  .galaxy-3d:focus-visible { outline-color: #529cca; }
-}
-@layer components {
-  .topbar { background: rgb(255 255 255 / 0.92); backdrop-filter: none; border-bottom: 1px solid var(--grid); }
-  .doc-outline-item { border-radius: 6px; }
-  .doc-outline-item.filled i { background: var(--ink); }
-  .doc-outline-item.filled small { color: var(--muted); font-weight: 500; }
-  .doc-outline-item:focus-visible { outline-color: var(--blue); }
-  .space-goal button { background: #363636 !important; border: 1px solid #444 !important; color: #ffdc49 !important; }
-}
-@layer components {
-  button.check-btn:not([data-slot]), span.check-btn { width: 20px; height: 20px; border-radius: 4px; border: 1.5px solid #c7c7c5; }
-  button.check-btn:not([data-slot]):hover { border-color: var(--blue); background: #fff; }
-  .tasks li.done button.check-btn:not([data-slot]), span.check-btn.on { background: var(--blue); border-color: var(--blue); color: #fff; }
-}
-@layer components {
-  /* 첫 화면: 색 덩어리 없이 문서 한 장만 (스크린샷처럼) */
-  .hero-desks .desk { display: none; }
-  .hero-desks { min-height: 0; padding: 0; display: block; }
-  .hero-sheet { position: static; width: 100%; transform: none; }
-  .hero-desks:hover .hero-sheet { transform: none; }
-  .hero-sheet .sheet { border: 1px solid var(--grid); border-radius: 10px; box-shadow: 0 12px 32px -12px rgb(15 15 15 / 0.18); }
 }
