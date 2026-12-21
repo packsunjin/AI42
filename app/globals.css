@@ -6,26 +6,26 @@
  */
 @theme inline {
   --color-background: #ffffff;
-  --color-foreground: #17153a;
+  --color-foreground: #1b1b1f;
   --color-card: #ffffff;
-  --color-card-foreground: #17153a;
-  --color-primary: #17153a;
+  --color-card-foreground: #1b1b1f;
+  --color-primary: #1b1b1f;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #f1f1f6;
-  --color-muted: #f1f1f6;
-  --color-muted-foreground: #66647f;
-  --color-border: #e6e6ef;
-  --color-ring: #6a4dff;
-  --color-board: #17153a;
-  --color-board-2: #2a2760;
-  --color-ink: #17153a;
-  --color-grid: #e6e6ef;
+  --color-secondary: #f1f1ee;
+  --color-muted: #f1f1ee;
+  --color-muted-foreground: #6c6c74;
+  --color-border: #e5e5e2;
+  --color-ring: #2450d6;
+  --color-board: #1b1b1f;
+  --color-board-2: #2e2e34;
+  --color-ink: #1b1b1f;
+  --color-grid: #e5e5e2;
   --color-hl: #ffe45e;
   --color-hl-soft: #fff8d6;
   --color-redpen: #e5383b;
   --color-red-soft: #ffecec;
-  --color-ai: #6a4dff;
-  --color-ai-soft: #f0ecff;
+  --color-ai: #2450d6;
+  --color-ai-soft: #eaf0ff;
   --color-ok: #0c9a63;
   --color-ok-soft: #e2f6ec;
   --color-cherry: #ff4d8d;
@@ -44,27 +44,27 @@
 :root {
   /* 모둠 2026: 흰 바탕 + 남보라 잉크 + 모둠원 네 가지 색(체리·해·민트·하늘). 굵은 것은 색 하나가 아니라 "네 명" */
   --paper: #ffffff;
-  --sheet: #f4f4f8; /* 바탕 */
-  --grid: #e6e6ef; /* 선 */
-  --grid-soft: #f0f0f5;
-  --board: #17153a; /* 주요 버튼, 강조 (남보라 잉크) */
-  --board-2: #2a2760;
-  --ink: #17153a; /* 본문 */
-  --ink-2: #4d4b6b;
-  --muted: #7c7a93;
+  --sheet: #f5f5f2; /* 바탕 */
+  --grid: #e5e5e2; /* 선 */
+  --grid-soft: #f0f0ed;
+  --board: #1b1b1f; /* 주요 버튼, 강조 (남보라 잉크) */
+  --board-2: #2e2e34;
+  --ink: #1b1b1f; /* 본문 */
+  --ink-2: #4a4a52;
+  --muted: #76767e;
   --hl: #ffe45e; /* 형광펜 */
   --hl-soft: #fff8d6;
   --red: #e5383b; /* 고칠 곳, 오류 */
   --red-soft: #ffecec;
-  --ai: #6a4dff; /* AI가 한 일: 보라 */
-  --ai-soft: #f0ecff;
+  --ai: #2450d6; /* AI가 한 일: 보라 */
+  --ai-soft: #eaf0ff;
   --ok: #0c9a63;
   --ok-soft: #e2f6ec;
   --cherry: #ff4d8d;
   --sun: #ffb020;
   --mint: #14c38e;
   --sky: #3d7bff;
-  --focus: #6a4dff;
+  --focus: #2450d6;
 
   --r-panel: 20px;
   --r-ctl: 12px;
@@ -208,7 +208,7 @@ select {
 input:hover,
 textarea:hover,
 select:hover {
-  border-color: #cfcfe0;
+  border-color: #cfcfca;
 }
 input[type="file"] {
   padding: 8px;
@@ -238,7 +238,7 @@ textarea:focus,
 select:focus {
   outline: none;
   border-color: var(--focus);
-  box-shadow: 0 0 0 4px rgb(106 77 255 / 0.14);
+  box-shadow: 0 0 0 4px rgb(36 80 214 / 0.14);
 }
 label {
   display: block;
@@ -282,7 +282,7 @@ button:not([data-slot]):active,
 }
 button:not([data-slot]):hover,
 .btn:hover {
-  border-color: #c9c8dc;
+  border-color: #cfcfca;
   background: var(--sheet);
 }
 button:not([data-slot]):disabled {
@@ -371,7 +371,7 @@ button.btn-sm {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgb(244 244 248 / 0.82);
+  background: rgb(245 245 242 / 0.86);
   backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid transparent;
 }
@@ -1011,7 +1011,7 @@ tr:last-child td {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #cfcfe0;
+  background: #cfcfca;
 }
 .timeline > li::after {
   content: "";
@@ -1474,7 +1474,7 @@ tr:last-child td {
     filter: brightness(1.15);
   }
   .space-btn {
-    background: radial-gradient(120% 140% at 0% 0%, #3b2a99 0%, #17153a 55%, #0b0a22 100%) !important;
+    background: radial-gradient(120% 140% at 0% 0%, #3b2a99 0%, #1b1b1f 55%, #0b0a22 100%) !important;
     border-color: transparent !important;
     color: #fff !important;
   }
@@ -1714,13 +1714,13 @@ tr:last-child td {
     display: grid;
     place-items: center;
     border-radius: 99px !important;
-    background: #6a4dff !important;
+    background: #2450d6 !important;
     border: 0 !important;
     color: #fff !important;
   }
   .space-time input[type="range"] {
     width: 100%;
-    accent-color: #8d77ff;
+    accent-color: #5a7fe0;
   }
   .space-time-ticks {
     position: relative;
@@ -2188,7 +2188,7 @@ tr:last-child td {
     min-height: 0;
     padding: 0;
     border-radius: 8px;
-    border: 2px solid #cfcfe0;
+    border: 2px solid #cfcfca;
     background: var(--paper);
     color: var(--ink);
     display: inline-grid;
@@ -2246,7 +2246,7 @@ tr:last-child td {
 
 /* ---------- 첫 화면: 책상 네 개 ---------- */
 @theme inline {
-  --color-ink-2: #4d4b6b;
+  --color-ink-2: #4a4a52;
 }
 @layer components {
   .hero-desks {
@@ -2277,7 +2277,7 @@ tr:last-child td {
     border: 0;
     border-radius: 22px;
     padding: 20px;
-    box-shadow: 0 30px 60px -24px rgb(23 21 58 / 0.45), 0 0 0 1px rgb(23 21 58 / 0.04);
+    box-shadow: 0 30px 60px -24px rgb(20 20 24 / 0.45), 0 0 0 1px rgb(20 20 24 / 0.04);
   }
   @media (max-width: 640px) {
     .hero-desks { min-height: 300px; padding: 16px; gap: 10px; }
@@ -2337,7 +2337,7 @@ tr:last-child td {
   .share-name { display: flex; align-items: center; gap: 8px; font-weight: 700; min-width: 0; }
   .share-track { display: flex; height: 14px; border-radius: 999px; background: var(--grid-soft); overflow: hidden; }
   .share-track span { height: 100%; }
-  .share-track .ai { background: repeating-linear-gradient(135deg, var(--ai) 0 6px, #8d77ff 6px 12px); }
+  .share-track .ai { background: repeating-linear-gradient(135deg, var(--ai) 0 6px, #5a7fe0 6px 12px); }
   .share-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .share-n small { color: var(--ai); font-weight: 650; }
   .member-h { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
@@ -2408,7 +2408,7 @@ tr:last-child td {
     margin: 0 -14px;
     padding: 0 14px;
     border-radius: 3px 10px 10px 3px;
-    background: #f1effd;
+    background: #eef3ff;
     box-shadow: inset 3px 0 0 var(--ai);
   }
   .bd-h::before {
@@ -2429,7 +2429,7 @@ tr:last-child td {
   }
   .by-none {
     border-radius: 3px;
-    background: repeating-linear-gradient(135deg, #e9e8f2 0 4px, transparent 4px 8px);
+    background: repeating-linear-gradient(135deg, #e8e8e4 0 4px, transparent 4px 8px);
   }
 
   .paper-bar button.who-btn[aria-pressed="true"],
@@ -2488,7 +2488,7 @@ tr:last-child td {
     font-size: 13px;
   }
   .who-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--grid-soft); }
-  .who-bar span.none, .who-legend i.none { background: repeating-linear-gradient(135deg, #d9d7e8 0 3px, #f3f2f8 3px 6px); }
+  .who-bar span.none, .who-legend i.none { background: repeating-linear-gradient(135deg, #dcdcd6 0 3px, #f4f4f1 3px 6px); }
   .who-legend ul { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 10px 0 6px; padding: 0; }
   .who-legend li { display: inline-flex; align-items: center; gap: 6px; }
   .who-legend i { width: 10px; height: 10px; border-radius: 3px; }
@@ -2544,7 +2544,7 @@ tr:last-child td {
   .history-bar form { margin: 0; }
   .history-bar .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--grid-soft); }
   .history-bar .seg a { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink-2); text-decoration: none; }
-  .history-bar .seg a[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(23 21 58 / 0.12); }
+  .history-bar .seg a[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(20 20 24 / 0.12); }
   .diff-sum { font-size: 13px; font-weight: 700; }
   .diff-sum ins, .history-text ins { text-decoration: none; border-bottom: 0; background: #d9f7ec; color: #0b7a57; border-radius: 4px; }
   .diff-sum del, .history-text del { background: #ffe3ea; color: #c2185b; border-radius: 4px; }
@@ -2555,4 +2555,44 @@ tr:last-child td {
     .history-layout { grid-template-columns: 1fr; }
     .history-view .history-text { padding: 20px 18px 28px; }
   }
+}
+
+/* ---------- 문방구 결: 형광펜 제목, 파란 볼펜 AI, 빨간펜 고칠 곳 ---------- */
+@layer components {
+  /* 칸 제목: 색 아이콘 칩 대신 모둠원 색 형광펜을 긋는다 */
+  h2:has(> .h-ic) {
+    position: relative;
+    z-index: 0;
+    width: fit-content;
+    gap: 0;
+  }
+  .h-ic {
+    position: absolute;
+    left: -4px;
+    right: -6px;
+    bottom: 0.08em;
+    width: auto;
+    height: 0.5em;
+    border-radius: 2px 6px 3px 8px;
+    background: color-mix(in srgb, var(--c) 42%, transparent);
+    transform: rotate(-0.6deg);
+    z-index: -1;
+  }
+  .h-ic svg { display: none; }
+  /* AI 칸: 보라 판 대신 흰 종이 + 파란 볼펜 제목 */
+  .ai-panel { background: var(--paper); }
+  .ai-panel h2 { color: var(--ai); }
+  /* 문서 안 소제목: 형광펜 한 줄 (글자 자리는 그대로) */
+  .bd-h {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 -3px;
+    padding: 0 3px;
+    border-radius: 2px 6px 3px 8px;
+    background: linear-gradient(transparent 52%, rgb(255 228 94 / 0.75) 52%, rgb(255 228 94 / 0.75) 92%, transparent 92%);
+    box-shadow: none;
+  }
+  .bd-h::before { color: var(--muted); font-weight: 600; left: -31px; }
+  .doc-outline-item.filled i { background: var(--ink); }
+  .doc-outline-item.filled small { color: var(--ink-2); }
 }

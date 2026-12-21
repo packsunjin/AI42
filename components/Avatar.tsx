@@ -15,7 +15,7 @@ export function memberColor(name: string) {
 /** 이름 첫 글자 + 고정 색 */
 export default function Avatar({ name, large = false }: { name: string; large?: boolean }) {
   return (
-    <span className={large ? "avatar avatar-lg" : "avatar"} style={{ "--c": memberColor(name), "--fg": "#17153a" } as React.CSSProperties} aria-hidden>
+    <span className={large ? "avatar avatar-lg" : "avatar"} style={{ "--c": memberColor(name), "--fg": "#1b1b1f" } as React.CSSProperties} aria-hidden>
       {name.trim().charAt(0) || "?"}
     </span>
   );

@@ -101,7 +101,7 @@ export default function AiPanel({
   const ready = serverAi || key;
   return (
     <section className="card ai-panel">
-      <h2><HeadIcon icon={Bot} color="#c66bff" />AI에게 부탁하기</h2>
+      <h2><HeadIcon icon={Bot} color="#3d7bff" />AI에게 부탁하기</h2>
       {!ready ? (
         <form action={saveKey}>
           <p className="muted">

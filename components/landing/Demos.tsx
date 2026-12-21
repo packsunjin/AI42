@@ -183,7 +183,7 @@ export function Suggest() {
       <div className="rounded-xl border border-border bg-background p-4 text-[16px] leading-8">
         농도가 높을수록 더 많이 먹는다는 것을{" "}
         {state === "yes" ? (
-          <motion.span initial={{ backgroundColor: "#f0ecff" }} animate={{ backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 1.2 }} className="text-ai">
+          <motion.span initial={{ backgroundColor: "#eaf0ff" }} animate={{ backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 1.2 }} className="text-ai">
             실험으로 확인했다.
           </motion.span>
         ) : state === "no" ? (

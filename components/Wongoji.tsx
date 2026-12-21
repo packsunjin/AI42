@@ -76,7 +76,7 @@ export default function Wongoji() {
         <span className="spacer" />
         <span className="avatars" aria-hidden>
           {PEOPLE.map((p) => (
-            <span key={p.name} className="avatar" style={{ "--c": p.c, "--fg": "#17153a" } as React.CSSProperties}>
+            <span key={p.name} className="avatar" style={{ "--c": p.c, "--fg": "#1b1b1f" } as React.CSSProperties}>
               {p.name[0]}
             </span>
           ))}
