@@ -11,6 +11,9 @@ import { db, logActivity } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
 import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
+import { randomBytes } from "node:crypto";
+import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
+import { importText } from "@/lib/importDoc";
 
 export type FormState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
 
@@ -117,10 +120,18 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
     );
 
   const kind = kindOf(str(form, "kind"));
+  // 구글 문서 등에서 받은 파일을 가져오면 그 글로 시작한다 (아무의 기여로도 세지 않음)
+  const file = form.get("file");
+  let body = kind.body;
+  if (file instanceof File && file.size > 0) {
+    const r = await importText(file);
+    if ("error" in r) return fail(form, r.error, ["title", "kind"]);
+    body = r.text;
+  }
   const { lastInsertRowid } = db
     .prepare("INSERT INTO docs (team_id, title, creator_id, kind) VALUES (?, ?, ?, ?)")
     .run(teamId, title, user.id, kind.id);
-  initDoc(Number(lastInsertRowid), kind.body);
+  initDoc(Number(lastInsertRowid), body);
   logActivity(teamId, user.id, "doc.create", title);
   publish(teamId, { type: "docs" });
   redirect(`/docs/${lastInsertRowid}`);
@@ -155,4 +166,49 @@ export async function setCareer(career: string) {
   const v = career.trim().slice(0, 40);
   db.prepare("UPDATE users SET career = ? WHERE id = ?").run(v, user.id);
   return v;
+}
+
+/* ---------- 수업 모드 ---------- */
+
+export async function newClass(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = str(form, "name");
+  if (!name || name.length > 50) return fail(form, "수업 이름을 1~50자로 입력해 주세요.", ["name"]);
+  const id = createClass(user.id, name);
+  redirect(`/classes/${id}`);
+}
+
+export async function toggleClass(classId: number) {
+  const user = await requireUser();
+  if (!classFor(classId, user.id)) return;
+  toggleSession(classId);
+  revalidatePath(`/classes/${classId}`);
+}
+
+/** 팀장만 모둠을 수업에 연결할 수 있다 */
+export async function linkClass(teamId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (roleIn(teamId, user.id) !== "owner") return { error: "팀장만 수업에 연결할 수 있어요." };
+  const err = linkTeam(teamId, user.id, str(form, "code"));
+  if (err) return fail(form, err, ["code"]);
+  revalidatePath(`/teams/${teamId}`);
+  return { message: "수업에 연결했어요. 선생님이 모둠을 볼 수 있어요." };
+}
+
+/* ---------- 공유 링크 (키워드 우주, 별자리만) ---------- */
+
+export async function shareGalaxy(target: { docId?: number; teamId?: number }, on: boolean): Promise<string | null> {
+  const user = await requireUser();
+  const table = target.docId ? "docs" : "teams";
+  const id = target.docId ?? target.teamId!;
+  const teamId = target.docId
+    ? (db.prepare("SELECT team_id FROM docs WHERE id = ?").get(id) as { team_id: number } | undefined)?.team_id
+    : id;
+  const role = teamId ? roleIn(teamId, user.id) : null;
+  if (!role || role === "teacher") return null;
+  const cur = (db.prepare(`SELECT share_token FROM ${table} WHERE id = ?`).get(id) as { share_token: string | null }).share_token;
+  if (on && cur) return cur;
+  const token = on ? randomBytes(12).toString("base64url") : null;
+  db.prepare(`UPDATE ${table} SET share_token = ? WHERE id = ?`).run(token, id);
+  return token;
 }

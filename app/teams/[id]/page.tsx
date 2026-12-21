@@ -6,7 +6,9 @@ import { getTeamFor, listMembers, roleIn, teacherCode } from "@/lib/teams";
 import { listFiles } from "@/lib/files";
 import { recentMessages } from "@/lib/messages";
 import { listDocs } from "@/lib/docs";
-import { createDoc } from "@/app/actions";
+import { createDoc, linkClass } from "@/app/actions";
+import { classOfTeam, liveSession } from "@/lib/classes";
+import { IMPORT_ACCEPT } from "@/lib/importDoc";
 import ActionForm from "@/components/ActionForm";
 import Chat from "@/components/Chat";
 import FilePanel from "@/components/FilePanel";
@@ -29,6 +31,8 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "ai.comment": (d) => `(AI) 문서 "${d}"에 댓글을 달았어요`,
   "ai.suggest": (d) => `(AI) 문서 "${d}"에 수정을 제안했어요`,
   "pass.buy": () => "모둠 패스를 샀어요",
+  "pass.ref": (d) => `추천 코드로 ${d}일을 더 받았어요`,
+  "class.link": (d) => `수업 "${d}"에 연결했어요`,
 };
 
 export default async function TeamPage({
@@ -43,6 +47,8 @@ export default async function TeamPage({
   if (!team) notFound();
 
   const members = listMembers(team.id);
+  const klass = classOfTeam(team.id);
+  const live = klass ? liveSession(klass.id) : null;
   const files = listFiles(team.id);
   const docs = listDocs(team.id);
   const messages = recentMessages(team.id);
@@ -137,6 +143,7 @@ export default async function TeamPage({
                   fields={[
                     { name: "kind", label: "종류", options: KINDS.map((k) => [k.id, k.label]) },
                     { name: "title", label: "문서 제목", required: true },
+                    { name: "file", label: "가져오기 (선택: 구글 문서·한글에서 받은 .docx/.hwpx/.txt)", type: "file", accept: IMPORT_ACCEPT },
                   ]}
                 />
               </div>
@@ -209,7 +216,24 @@ export default async function TeamPage({
                 </span>
               </p>
             )}
-            {isOwner && !pass.active && (
+            {klass ? (
+              <p className="muted" style={{ marginTop: 10 }}>
+                수업 <b>{klass.name}</b>에 연결됨.{" "}
+                {live ? "지금 수업 중이에요. 이때 쓴 글자는 수업 중 작성으로 세요." : "수업 시간이 아니에요."}
+              </p>
+            ) : (
+              isOwner && (
+                <div style={{ marginTop: 14 }}>
+                  <ActionForm
+                    action={linkClass.bind(null, team.id)}
+                    submit="수업에 연결"
+                    inline
+                    fields={[{ name: "code", label: "선생님께 받은 수업 코드", required: true }]}
+                  />
+                </div>
+              )
+            )}
+            {isOwner && !pass.active && !klass && (
               <p className="muted" style={{ marginTop: 6 }}>
                 선생님께 진행 상황을 보여 주려면 <Link href={`/teams/${team.id}/pass`}>모둠 패스</Link>가 필요해요.
               </p>

@@ -146,8 +146,11 @@ export default function Galaxy({
   flat = false,
   onFlatChange,
   ai,
+  graph: given,
 }: {
   text: string;
+  /** 이미 만든 별자리 (공유 화면: 문장 없이 낱말만 받는다) */
+  graph?: Graph;
   width?: number;
   height?: number;
   max?: number;
@@ -167,7 +170,10 @@ export default function Galaxy({
 }) {
   const W = width;
   const H = height;
-  const graph = useMemo(() => (ai ? aiGraph(text, ai, goal) : keywordGraph(text, max, goal)), [text, max, goal, ai]);
+  const graph = useMemo(
+    () => given ?? (ai ? aiGraph(text, ai, goal) : keywordGraph(text, max, goal)),
+    [given, text, max, goal, ai],
+  );
   const sig =
     graph.nodes.map((k) => k.word + k.n).join(",") + "|" + graph.edges.map((e) => `${e.a}-${e.b}-${e.w}`).join(",") + colorBy + (ai ? "ai" : "");
   const stars = useMemo(

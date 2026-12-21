@@ -24,8 +24,9 @@ function loadToss(): Promise<void> {
 }
 
 /** 토스페이먼츠 결제창을 연다. 주문은 서버에서 먼저 만든다. */
-export default function PayButton({ teamId, clientKey, label }: { teamId: number; clientKey: string; label: string }) {
+export default function PayButton({ teamId, clientKey, label, refable = false }: { teamId: number; clientKey: string; label: string; refable?: boolean }) {
   const [error, setError] = useState("");
+  const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function pay() {
@@ -35,7 +36,7 @@ export default function PayButton({ teamId, clientKey, label }: { teamId: number
       const res = await fetch("/api/pay/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId }),
+        body: JSON.stringify({ teamId, ref }),
       });
       const order = await res.json();
       if (!res.ok) throw new Error(order.error ?? "주문을 만들지 못했어요.");
@@ -61,6 +62,14 @@ export default function PayButton({ teamId, clientKey, label }: { teamId: number
 
   return (
     <>
+      {refable && (
+        <p className="form" style={{ marginBottom: 10 }}>
+          <label>
+            추천 코드 (선택: 다른 모둠에게 받았다면 두 모둠 다 30일 더)
+            <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="R로 시작하는 8자" maxLength={8} />
+          </label>
+        </p>
+      )}
       <button type="button" className="btn btn-primary btn-lg" onClick={pay} disabled={busy}>
         {busy ? "결제창 여는 중…" : label}
       </button>

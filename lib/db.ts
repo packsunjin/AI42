@@ -202,6 +202,28 @@ function migrate(db: DatabaseSync): DatabaseSync {
     user_id INTEGER NOT NULL REFERENCES users(id),
     PRIMARY KEY (doc_id, client)
   )`);
+  // 수업 모드: 선생님이 만든 수업(학급)에 모둠을 연결하고, 수업 시간을 기록한다
+  db.exec(`CREATE TABLE IF NOT EXISTS classes (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    teacher_id INTEGER NOT NULL REFERENCES users(id),
+    code       TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS class_sessions (
+    id         INTEGER PRIMARY KEY,
+    class_id   INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+    started_at TEXT NOT NULL DEFAULT (datetime('now')),
+    ended_at   TEXT
+  )`);
+  addColumn(db, "teams", "class_id", "INTEGER");
+  // 공유 링크 (키워드 우주, 별자리만), 추천 코드
+  addColumn(db, "docs", "share_token", "TEXT");
+  addColumn(db, "teams", "share_token", "TEXT");
+  addColumn(db, "teams", "ref_code", "TEXT");
+  addColumn(db, "teams", "referred_by", "INTEGER");
+  addColumn(db, "orders", "ref_team_id", "INTEGER");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_ref_code ON teams(ref_code)");
   return db;
 }
 

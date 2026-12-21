@@ -10,6 +10,7 @@ type Field = {
   required?: boolean;
   textarea?: boolean;
   options?: [string, string][]; // 고르기: [값, 보이는 글]
+  accept?: string; // type="file" 일 때 받을 파일
 };
 
 /** 서버 액션에 연결된 폼. 실패하면 { error } 를 보여주고 입력값은 유지한다. */
@@ -42,7 +43,13 @@ export default function ActionForm({
             ) : f.textarea ? (
               <textarea name={f.name} required={f.required} defaultValue={state?.values?.[f.name]} />
             ) : (
-              <input name={f.name} type={f.type ?? "text"} required={f.required} defaultValue={state?.values?.[f.name]} />
+              <input
+                name={f.name}
+                type={f.type ?? "text"}
+                accept={f.accept}
+                required={f.required}
+                defaultValue={f.type === "file" ? undefined : state?.values?.[f.name]}
+              />
             )}
           </label>
         </p>

@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Box, Copy, Download, Sparkles, Square, X } from "lucide-react";
+import { Box, Copy, Download, Link2, Sparkles, Square, X } from "lucide-react";
 import Galaxy, { analyze } from "./Galaxy";
 import { aiGraph, keywordGraph, sentencesWith } from "@/lib/keywords";
 import { analyze as runAi, cachedAnalysis, savePng } from "@/lib/galaxyClient";
+import { shareGalaxy } from "@/app/actions";
 import type { AnalysisT } from "@/lib/galaxyAi";
 import { setCareer } from "@/app/actions";
 
@@ -48,6 +49,19 @@ export default function SpaceView({
   const [ai, setAi] = useState<AnalysisT | null>(null);
   const [useAi, setUseAi] = useState(true);
   const [aiBusy, setAiBusy] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [sharing, setSharing] = useState(false);
+  async function share(on: boolean) {
+    setSharing(true);
+    try {
+      const token = await shareGalaxy(target, on);
+      const url = on && token ? `${location.origin}/share/${token}` : "";
+      setShareUrl(url);
+      if (url) await navigator.clipboard?.writeText(url).catch(() => {});
+    } finally {
+      setSharing(false);
+    }
+  }
   const [aiMsg, setAiMsg] = useState("");
   useEffect(() => setAi(cachedAnalysis(tkey, text, goal)), [tkey, text, goal]);
   const on = useAi && ai ? ai : null;
@@ -153,6 +167,14 @@ export default function SpaceView({
           >
             <Download size={14} /> 이미지로 저장
           </button>
+          <button type="button" className="space-ghost" onClick={() => share(!shareUrl)} disabled={sharing}>
+            <Link2 size={14} /> {shareUrl ? "공유 끄기" : "공유 링크"}
+          </button>
+          {shareUrl && (
+            <span className="space-hint" role="status">
+              복사했어요 (문장은 안 보이고 별자리만 보여요): <a href={shareUrl}>{shareUrl}</a>
+            </span>
+          )}
           <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요" : "끌어서 돌려 보세요. 별을 누르면 평면으로 펼쳐져요"}</span>
         </div>
         <Galaxy

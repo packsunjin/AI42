@@ -22,6 +22,10 @@ const ITEMS: [string, string][] = [
 
 const FAQ = [
   [
+    "과제형 수행평가를 수업 시간에만 해야 한다던데요?",
+    "선생님이 '수업' 메뉴에서 수업을 만들고 코드를 주면, 팀장이 모둠을 연결해요. 선생님이 수업 시작~끝을 누른 사이에 쓴 글자는 '수업 중 작성'으로 따로 세서 기여도 보고서와 선생님 화면에 보여요. 선생님은 돈을 내지 않아요.",
+  ],
+  [
     "AI가 쓴 글이 생기부 재료에 들어가도 되나요?",
     "AI는 문서를 직접 고칠 수 없고 제안만 해요. 수락된 글자는 기여도 보고서에 'AI 제안'으로 따로 표시되니, 누가 직접 썼는지 감출 수 없어요. 선생님이 AI 사용을 어디까지 허용하는지는 꼭 먼저 확인하세요.",
   ],
@@ -42,6 +46,16 @@ const SAMPLE = `수업에서 먹이사슬을 배우고 바다 속 미세플라�
 비커 세 개에 물벼룩을 넣고 미세플라스틱 농도를 다르게 하여 실험했다. 농도가 높을수록 물벼룩이 미세플라스틱을 더 많이 먹었다. 물벼룩 실험은 세 번 반복했다.
 해양 생태계를 지키려면 미세플라스틱 배출을 줄이는 정책이 필요하다. 하수 처리장 필터 기술도 조사했다. 필터 기술과 정책을 함께 비교했다.
 실험 결과 먹이사슬 위쪽 생물일수록 축적이 많았다. 플랑크톤 실험을 더 해 보고 싶다. 해양 생태계 보전에 관심이 생겼다.`;
+
+const COMPARE: [string, string, string][] = [
+  ["같이 쓰기", "됨", "됨 (모둠 채팅, 댓글, 파일 같이)"],
+  ["누가 몇 자 썼는지", "버전 기록을 하나씩 열어 봐야 함", "사람별로 자동으로 세서 표로 뽑아 줌"],
+  ["AI가 쓴 글", "사람이 쓴 것과 구분 안 됨", "AI 제안은 따로 세고, AI 활용 내역을 만들어 줌"],
+  ["NEIS 바이트", "직접 계산", "항목별 한도에 맞춰 바로 셈"],
+  ["생기부에 못 쓰는 말", "없음", "교외 대회, 어학 점수 등을 빨간 줄로"],
+  ["수업 시간 안에 쓴 글", "알 수 없음", "선생님이 수업 시작~끝을 누르면 따로 셈"],
+  ["보고서 틀", "직접 만들기", "주제 탐구, 실험, 독서, 세특 자기평가서"],
+];
 
 export default async function Home() {
   if (await currentUser()) redirect("/teams");
@@ -127,6 +141,33 @@ export default async function Home() {
             <Suggest />
             <Teacher />
           </div>
+        </div>
+      </section>
+
+      <section className={`${wrap} py-20`}>
+        <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">구글 문서에서 쓰던 그대로 옮겨 오세요</h2>
+        <p className="mt-3 mb-8 max-w-2xl text-lg text-muted-foreground">
+          구글 문서에서 .docx로 받거나 한글에서 .hwpx로 저장해 새 문서를 만들 때 넣으면 끝이에요. 가져온 글은 누구의 기여로도 세지 않아요.
+        </p>
+        <div className="max-w-4xl overflow-x-auto rounded-xl border border-border">
+          <table className="w-full border-collapse text-left text-[15px]">
+            <thead className="bg-secondary">
+              <tr>
+                <th className="p-3 font-semibold"></th>
+                <th className="p-3 font-semibold">구글 문서</th>
+                <th className="p-3 font-semibold text-primary">모둠</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE.map(([what, g, m]) => (
+                <tr key={what} className="border-t border-border">
+                  <td className="p-3 font-medium">{what}</td>
+                  <td className="p-3 text-muted-foreground">{g}</td>
+                  <td className="p-3">{m}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

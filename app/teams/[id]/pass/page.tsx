@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getTeamFor, roleIn } from "@/lib/teams";
+import { getTeamFor, refCode, roleIn } from "@/lib/teams";
+import { REF_DAYS } from "@/lib/orders";
+import CopyButton from "@/components/CopyButton";
+import { get } from "@/lib/db";
 import { LIMITS, PASS, passOf, serverAiEnabled } from "@/lib/plan";
 import { isTestMode, TOSS_CLIENT_KEY } from "@/lib/toss";
 import PayButton from "@/components/PayButton";
@@ -16,6 +19,8 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
   if (!team) notFound();
   const pass = passOf(team.id);
   const teacher = roleIn(team.id, user.id) === "teacher";
+  const code = teacher ? "" : refCode(team.id);
+  const referred = !!get("SELECT 1 FROM teams WHERE id = ? AND referred_by IS NOT NULL", team.id);
 
   return (
     <main className="narrow">
@@ -84,12 +89,23 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
               teamId={team.id}
               clientKey={TOSS_CLIENT_KEY}
               label={`${PASS.price.toLocaleString()}원 결제하기`}
+              refable={!referred}
             />
           )}
         </div>
         {isTestMode() && (
           <p className="muted" style={{ marginTop: 12 }}>
             지금은 테스트 결제예요. 카드 정보를 넣어도 실제로 돈이 나가지 않아요.
+          </p>
+        )}
+        {code && (
+          <p style={{ marginTop: 12 }}>
+            <span className="muted" style={{ display: "block", marginBottom: 6 }}>
+              우리 모둠 추천 코드: 다른 모둠이 이 코드를 넣고 패스를 사면 두 모둠 다 {REF_DAYS}일을 더 받아요.
+            </span>
+            <span className="row">
+              <code>{code}</code> <CopyButton text={code} />
+            </span>
           </p>
         )}
         <p className="muted" style={{ marginTop: 12 }}>

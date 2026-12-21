@@ -67,3 +67,12 @@ export function teacherCode(team: Team): string {
   team.teacher_code = code; // 같은 화면에서 다시 불러도 같은 코드
   return code;
 }
+
+/** 추천 코드. 이 코드로 다른 모둠이 패스를 사면 두 모둠 다 기간이 늘어난다. */
+export function refCode(teamId: number): string {
+  const cur = get<{ ref_code: string | null }>("SELECT ref_code FROM teams WHERE id = ?", teamId)?.ref_code;
+  if (cur) return cur;
+  const code = "R" + newInviteCode().slice(1);
+  db.prepare("UPDATE teams SET ref_code = ? WHERE id = ?").run(code, teamId);
+  return code;
+}

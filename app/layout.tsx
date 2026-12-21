@@ -40,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user ? (
                 <>
                   <Link href="/teams">내 모둠</Link>
+                  <Link href="/classes">수업</Link>
                   <Link href="/settings">AI 연결</Link>
                   <form action={logout}>
                     <span className="me">
