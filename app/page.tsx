@@ -112,7 +112,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="bg-[#0b0a22] py-20 text-white">
+      <section className="bg-[#1e1e1e] py-20 text-white">
         <div className={wrap}>
           <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">쓴 글이 별자리가 돼요</h2>
           <p className="mt-3 mb-8 max-w-2xl text-lg text-white/65">

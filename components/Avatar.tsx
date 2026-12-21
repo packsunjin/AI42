@@ -1,5 +1,5 @@
 /** 모둠원 색: 이름에서 뽑은 고정 색 (책상 네 개 로고와 같은 색 묶음) */
-export const MEMBER_COLORS = ["#ff4d8d", "#ffb020", "#14c38e", "#3d7bff", "#ff7a3d", "#12b5cb", "#c66bff", "#9ccc3d"];
+export const MEMBER_COLORS = ["#e16259", "#cb912f", "#4dab9a", "#529cca", "#d9730d", "#4a9fb5", "#9a6dd7", "#6c9b3d"];
 
 export function memberColor(name: string) {
   let h = 0;
@@ -15,7 +15,7 @@ export function memberColor(name: string) {
 /** 이름 첫 글자 + 고정 색 */
 export default function Avatar({ name, large = false }: { name: string; large?: boolean }) {
   return (
-    <span className={large ? "avatar avatar-lg" : "avatar"} style={{ "--c": memberColor(name), "--fg": "#17153a" } as React.CSSProperties} aria-hidden>
+    <span className={large ? "avatar avatar-lg" : "avatar"} style={{ "--c": memberColor(name), "--fg": "#fff" } as React.CSSProperties} aria-hidden>
       {name.trim().charAt(0) || "?"}
     </span>
   );

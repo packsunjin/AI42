@@ -164,7 +164,7 @@ export default async function TeamPage({
         <div className="stack">
           <section className="card" id="tasks">
             <div className="card-head">
-              <h2><HeadIcon icon={ListChecks} color="#ff4d8d" />할 일</h2>
+              <h2><HeadIcon icon={ListChecks} color="#e16259" />할 일</h2>
               <small>
                 {tasks.filter((t) => t.done).length}/{tasks.length} 끝남
                 {next && ` · 가장 가까운 마감 ${dday(next.due!)}`}
@@ -225,7 +225,7 @@ export default async function TeamPage({
 
           <section className="card" id="docs">
             <div className="card-head">
-              <h2><HeadIcon icon={FileText} color="#3d7bff" />문서</h2>
+              <h2><HeadIcon icon={FileText} color="#529cca" />문서</h2>
               <small>{docs.length}개</small>
             </div>
             {docs.length === 0 ? (
@@ -277,7 +277,7 @@ export default async function TeamPage({
           </div>
 
           <section className="card" id="activity">
-            <h2><HeadIcon icon={Activity} color="#12b5cb" />활동 기록</h2>
+            <h2><HeadIcon icon={Activity} color="#4a9fb5" />활동 기록</h2>
             {activity.length === 0 ? (
               <p className="empty">기록이 없어요.</p>
             ) : (
@@ -307,7 +307,7 @@ export default async function TeamPage({
           </div>
 
           <section className="card" id="members">
-            <h2><HeadIcon icon={Users} color="#ff7a3d" />모둠원 {members.length}명</h2>
+            <h2><HeadIcon icon={Users} color="#d9730d" />모둠원 {members.length}명</h2>
             <ul className="list">
               {members.map((m) => (
                 <li key={m.id}>

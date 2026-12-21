@@ -118,10 +118,10 @@ export function Playground() {
 
 /* ---------- 기여도 ---------- */
 const MEMBERS = [
-  { name: "지은", own: 1530, ai: 0, c: "#ff4d8d" },
-  { name: "민수", own: 1284, ai: 96, c: "#14c38e" },
-  { name: "서준", own: 842, ai: 210, c: "#3d7bff" },
-  { name: "도윤", own: 12, ai: 0, c: "#ffb020" },
+  { name: "지은", own: 1530, ai: 0, c: "#e16259" },
+  { name: "민수", own: 1284, ai: 96, c: "#4dab9a" },
+  { name: "서준", own: 842, ai: 210, c: "#529cca" },
+  { name: "도윤", own: 12, ai: 0, c: "#cb912f" },
 ];
 const MAX = 1600;
 
@@ -160,7 +160,7 @@ export function Contrib() {
         ))}
         <div className="flex gap-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <i className="inline-block h-2.5 w-5 rounded-sm bg-[linear-gradient(90deg,#ff4d8d,#14c38e,#3d7bff)]" /> 직접 쓴 글자 (사람마다 색)
+            <i className="inline-block h-2.5 w-5 rounded-sm bg-[linear-gradient(90deg,#e16259,#4dab9a,#529cca)]" /> 직접 쓴 글자 (사람마다 색)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <i className="inline-block size-2.5 rounded-sm bg-ai" /> AI 제안 반영
@@ -183,7 +183,7 @@ export function Suggest() {
       <div className="rounded-xl border border-border bg-background p-4 text-[16px] leading-8">
         농도가 높을수록 더 많이 먹는다는 것을{" "}
         {state === "yes" ? (
-          <motion.span initial={{ backgroundColor: "#f0ecff" }} animate={{ backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 1.2 }} className="text-ai">
+          <motion.span initial={{ backgroundColor: "#f6f3f9" }} animate={{ backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 1.2 }} className="text-ai">
             실험으로 확인했다.
           </motion.span>
         ) : state === "no" ? (
