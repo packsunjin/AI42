@@ -59,14 +59,22 @@ export function listSuggestions(docId: number): Suggestion[] {
 }
 
 /** AI의 수정 제안을 올린다. 문서에 바로 들어가지 않고, 사람이 수락해야 들어간다. */
-export function addSuggestion(doc: DocRow, userId: number, find: string, replace: string, reason: string) {
+/** via: 어떤 길로 온 AI인지 ("모둠 AI", "내 Claude 키", "MCP 연결 AI"). request: 학생이 AI에게 부탁한 말 */
+export function addSuggestion(
+  doc: DocRow,
+  userId: number,
+  find: string,
+  replace: string,
+  reason: string,
+  meta: { request?: string; via?: string } = {},
+) {
   if (find.length > 5000 || replace.length > 5000) return "제안은 5000자까지 할 수 있어요.";
   if (find === replace) return "바꿀 글과 새 글이 같아요.";
   const at = locate(docText(doc.id), find);
   if (typeof at === "string") return at;
   const { lastInsertRowid } = db
-    .prepare("INSERT INTO suggestions (doc_id, user_id, find, replace, reason) VALUES (?, ?, ?, ?, ?)")
-    .run(doc.id, userId, find, replace, reason.slice(0, 500));
+    .prepare("INSERT INTO suggestions (doc_id, user_id, find, replace, reason, request, via) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(doc.id, userId, find, replace, reason.slice(0, 500), (meta.request ?? "").slice(0, 2000), (meta.via ?? "").slice(0, 40));
   logActivity(doc.team_id, userId, "ai.suggest", doc.title);
   publish(doc.team_id, { type: "suggestions", docId: doc.id });
   return { id: Number(lastInsertRowid) };

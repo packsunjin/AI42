@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import Highlight from "@/components/landing/Highlight";
 import { Contrib, Playground, Suggest, Teacher } from "@/components/landing/Demos";
 import { Button } from "@/components/ui/button";
+import Galaxy from "@/components/Galaxy";
 import { Card } from "@/components/ui/card";
 
 const ITEMS: [string, string][] = [
@@ -36,6 +37,11 @@ const FAQ = [
 ];
 
 const wrap = "mx-auto w-full max-w-6xl px-5";
+
+const SAMPLE = `수업에서 먹이사슬을 배우고 바다 속 미세플라스틱이 궁금해졌다. 플랑크톤이 미세플라스틱을 먹고, 물고기가 플랑크톤을 먹으면서 먹이사슬을 따라 미세플라스틱이 쌓인다.
+비커 세 개에 물벼룩을 넣고 미세플라스틱 농도를 다르게 하여 실험했다. 농도가 높을수록 물벼룩이 미세플라스틱을 더 많이 먹었다. 물벼룩 실험은 세 번 반복했다.
+해양 생태계를 지키려면 미세플라스틱 배출을 줄이는 정책이 필요하다. 하수 처리장 필터 기술도 조사했다. 필터 기술과 정책을 함께 비교했다.
+실험 결과 먹이사슬 위쪽 생물일수록 축적이 많았다. 플랑크톤 실험을 더 해 보고 싶다. 해양 생태계 보전에 관심이 생겼다.`;
 
 export default async function Home() {
   if (await currentUser()) redirect("/teams");
@@ -86,6 +92,18 @@ export default async function Home() {
               <b>{k}</b> <span className="text-muted-foreground">{v}</span>
             </span>
           ))}
+        </div>
+      </section>
+
+      <section className="bg-[#04040d] py-20 text-white">
+        <div className={wrap}>
+          <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">쓴 글이 별자리가 돼요</h2>
+          <p className="mt-3 mb-8 max-w-2xl text-lg text-white/65">
+            많이 쓴 말은 큰 별, 같은 문장에 나온 말은 별자리 선. 진로를 넣으면 가운데에 진로 별이 뜨고, 아직 안 이어진 생각은
+            점선으로 짚어 줘요. AI로 분석하면 생각 묶음에 이름을 붙이고 다음 탐구 질문까지 추천해요.
+          </p>
+          <Galaxy text={SAMPLE} width={1200} height={600} max={26} goal="해양 생태" />
+          <p className="mt-3 mb-0 text-sm text-white/45">끌어서 돌려 보세요. 모둠 전체 우주에서는 누가 어떤 생각을 맡았는지 색으로 보여요.</p>
         </div>
       </section>
 

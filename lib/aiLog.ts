@@ -1,0 +1,79 @@
+import "server-only";
+import { all, get } from "./db";
+
+/**
+ * 문서의 AI 활용 내역.
+ * 2025.12 교육부 '수행평가 시 AI 활용 관리 방안'은 AI를 쓴 과정(어떤 AI, 무엇을 물었는지, 어디에 썼는지)을
+ * 밝히도록 지도하라고 한다. 표기 양식은 정해지지 않았으니 선생님 안내가 있으면 그것을 따른다.
+ */
+export type AiUse = {
+  day: string;
+  name: string;
+  via: string;
+  request: string;
+  total: number;
+  accepted: number;
+  rejected: number;
+  items: { find: string; replace: string; reason: string; status: string }[];
+};
+
+export function aiLog(docId: number) {
+  const rows = all<{
+    name: string;
+    via: string;
+    request: string;
+    find: string;
+    replace: string;
+    reason: string;
+    status: string;
+    day: string;
+    minute: string;
+  }>(
+    `SELECT u.name, s.via, s.request, s.find, s.replace, s.reason, s.status,
+            date(s.created_at, '+9 hours') AS day, strftime('%Y-%m-%d %H:%M', s.created_at) AS minute
+     FROM suggestions s JOIN users u ON u.id = s.user_id WHERE s.doc_id = ? ORDER BY s.id`,
+    docId,
+  );
+  // 같은 사람이 같은 부탁으로 한 번에 받은 제안끼리 묶는다
+  const uses: AiUse[] = [];
+  const key = new Map<string, AiUse>();
+  for (const r of rows) {
+    const k = [r.name, r.via, r.request, r.request ? "" : r.minute].join("|");
+    let u = key.get(k);
+    if (!u) {
+      u = { day: r.day, name: r.name, via: r.via || "AI", request: r.request, total: 0, accepted: 0, rejected: 0, items: [] };
+      key.set(k, u);
+      uses.push(u);
+    }
+    u.total++;
+    if (r.status === "accepted") u.accepted++;
+    if (r.status === "rejected") u.rejected++;
+    u.items.push({ find: r.find, replace: r.replace, reason: r.reason, status: r.status });
+  }
+  const chars = get<{ own: number; ai: number }>(
+    `SELECT COALESCE(SUM(CASE WHEN via_ai = 0 THEN inserted END), 0) AS own,
+            COALESCE(SUM(CASE WHEN via_ai = 1 THEN inserted END), 0) AS ai
+     FROM doc_edits WHERE doc_id = ?`,
+    docId,
+  ) ?? { own: 0, ai: 0 };
+  return { uses, chars };
+}
+
+/** 보고서 끝에 붙일 글 */
+export function aiLogText(title: string, log: ReturnType<typeof aiLog>) {
+  const { uses, chars } = log;
+  if (!uses.length) return `AI 활용 내역\n이 문서("${title}")를 쓰는 데 AI를 쓰지 않았습니다.`;
+  const kinds = [...new Set(uses.map((u) => u.via))].join(", ");
+  const pct = chars.own + chars.ai ? Math.round((chars.ai / (chars.own + chars.ai)) * 100) : 0;
+  const lines = uses.map((u) => {
+    const what = u.request ? `"${u.request}"라고 부탁함` : "수정 제안을 받음";
+    return `- ${u.day.replaceAll("-", ".")} ${u.name}: ${what}. 제안 ${u.total}개 중 ${u.accepted}개 수락, ${u.rejected}개 거절.`;
+  });
+  return [
+    "AI 활용 내역",
+    `사용한 AI: ${kinds}`,
+    "사용 방법: AI는 문서를 직접 고치지 않고 수정 제안만 했으며, 모둠원이 읽고 수락한 것만 반영했습니다.",
+    ...lines,
+    `반영된 글자: 직접 쓴 글자 ${chars.own.toLocaleString()}자, AI 제안으로 들어간 글자 ${chars.ai.toLocaleString()}자 (${pct}%).`,
+  ].join("\n");
+}

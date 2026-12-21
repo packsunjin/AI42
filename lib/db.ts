@@ -190,6 +190,9 @@ function migrate(db: DatabaseSync): DatabaseSync {
   // 문서 종류 (lib/templates.ts)
   addColumn(db, "docs", "kind", "TEXT NOT NULL DEFAULT 'free'");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_teacher_code ON teams(teacher_code)");
+  // AI 활용 내역: 무엇을 부탁했고 어떤 AI였는지
+  addColumn(db, "suggestions", "request", "TEXT NOT NULL DEFAULT ''");
+  addColumn(db, "suggestions", "via", "TEXT NOT NULL DEFAULT ''");
   // 내 진로 (키워드 우주 가운데 뜨는 별)
   addColumn(db, "users", "career", "TEXT NOT NULL DEFAULT ''");
   // Yjs 편집기 번호 → 사람. 어떤 글자를 누가 썼는지 알아내는 데 쓴다.

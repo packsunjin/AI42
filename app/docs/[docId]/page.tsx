@@ -28,6 +28,9 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <h1>{doc.title}</h1>
           <p>{kindOf(doc.kind).label}</p>
         </div>
+        <Link href={`/docs/${doc.id}/ai-log`} className="btn">
+          AI 활용 내역
+        </Link>
       </div>
       {teacher && <p className="banner">선생님 보기 화면이에요. 학생들이 고치는 내용이 바로 보이고, 고칠 수는 없어요.</p>}
       <DocEditor

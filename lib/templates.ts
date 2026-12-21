@@ -2,7 +2,18 @@
  * 문서 종류. 학생이 선생님께 내는 "생기부 재료"를 항목별로 정리한다.
  * bytes: NEIS 입력 한도 (한글 1자 = 3바이트). 2026학년도 기재요령 기준이며 학교마다 다를 수 있다.
  */
-export type Kind = "free" | "report" | "setuk" | "autonomy" | "club" | "career" | "behavior";
+export type Kind =
+  | "free"
+  | "report"
+  | "inquiry"
+  | "experiment"
+  | "reading"
+  | "selfeval"
+  | "setuk"
+  | "autonomy"
+  | "club"
+  | "career"
+  | "behavior";
 
 export const KINDS: { id: Kind; label: string; bytes: number; body: string }[] = [
   { id: "free", label: "자유 문서", bytes: 0, body: "" },
@@ -25,6 +36,100 @@ export const KINDS: { id: Kind; label: string; bytes: number; body: string }[] =
 더 알아보고 싶은 것
 
 참고 자료 (책, 기사, 사이트 주소)
+
+AI 활용 내역 (문서 위 "AI 활용 내역"에서 복사해 붙이기)
+`,
+  },
+  {
+    id: "inquiry",
+    label: "교과 연계 주제 탐구 보고서",
+    bytes: 0,
+    body: `과목과 단원 (어느 수업에서 나온 궁금증인가)
+
+탐구 질문 (한 문장으로)
+
+왜 궁금했나, 이미 알려진 것
+
+탐구 방법과 역할 나누기
+
+알아낸 것 (자료, 표, 그래프)
+
+내 생각과 해석
+
+한계와 더 해 볼 것
+
+진로와의 연결
+
+참고 자료 (책, 기사, 사이트 주소와 본 날짜)
+
+AI 활용 내역 (문서 위 "AI 활용 내역"에서 복사해 붙이기)
+`,
+  },
+  {
+    id: "experiment",
+    label: "실험 보고서",
+    bytes: 0,
+    body: `실험 제목
+
+가설
+
+변인 (바꾼 것, 같게 둔 것, 잰 것)
+
+준비물
+
+실험 방법 (순서대로, 반복 횟수)
+
+결과 (표, 그래프, 사진 설명)
+
+결과 해석
+
+오차가 생긴 까닭과 고칠 점
+
+결론
+
+참고 자료
+
+AI 활용 내역 (문서 위 "AI 활용 내역"에서 복사해 붙이기)
+`,
+  },
+  {
+    id: "reading",
+    label: "독서 탐구 보고서",
+    bytes: 0,
+    body: `책 제목, 지은이, 출판사
+
+이 책을 고른 까닭 (수업, 궁금증과의 연결)
+
+핵심 내용 요약
+
+인상 깊은 부분과 그 까닭
+
+책을 읽고 생긴 질문
+
+더 찾아본 것 (다른 책, 기사)
+
+생각이 어떻게 달라졌나
+
+AI 활용 내역 (문서 위 "AI 활용 내역"에서 복사해 붙이기)
+`,
+  },
+  {
+    id: "selfeval",
+    label: "세특 자기평가서",
+    bytes: 1500,
+    body: `과목
+
+수업 시간에 한 활동 (언제, 무엇을)
+
+내가 맡은 역할과 직접 한 일
+
+활동하며 생긴 질문과 더 찾아본 것
+
+알게 된 것과 생각이 달라진 점
+
+성취기준과 연결되는 부분
+
+다음에 더 알고 싶은 것
 `,
   },
   {

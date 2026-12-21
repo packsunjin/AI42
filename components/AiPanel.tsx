@@ -59,7 +59,7 @@ export default function AiPanel({
       const r = await fetch(`/api/docs/${docId}/suggestions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(s),
+        body: JSON.stringify({ ...s, request }),
       });
       if (!r.ok) failed.push((await r.json().catch(() => ({}))).error ?? "실패");
     }

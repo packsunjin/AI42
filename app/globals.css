@@ -1655,3 +1655,22 @@ tr:last-child td {
     border-radius: 99px !important;
   }
 }
+
+@layer components {
+  .ai-log-text {
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.8;
+    background: var(--hl-soft);
+    border-color: #f2e29a;
+  }
+  .ai-log-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .ai-log-items .block {
+    display: block;
+  }
+}

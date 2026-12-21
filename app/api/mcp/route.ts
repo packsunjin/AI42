@@ -113,7 +113,7 @@ const TOOLS: Tool[] = [
     ),
     run: (user, a) => {
       const doc = docFor(user, num(a, "doc_id"), true);
-      const res = check(addSuggestion(doc, user.id, str(a, "find"), str(a, "replace"), str(a, "reason")));
+      const res = check(addSuggestion(doc, user.id, str(a, "find"), str(a, "replace"), str(a, "reason"), { via: "MCP로 연결한 AI" }));
       return { suggestion_id: res.id, status: "팀원이 수락하면 문서에 반영돼요." };
     },
   },

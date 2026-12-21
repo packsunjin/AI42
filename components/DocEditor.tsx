@@ -46,7 +46,7 @@ export default function DocEditor({
   const [count, setCount] = useState({ chars: 0, noSpace: 0, bytes: 0 });
   const [preset, setPreset] = useState(() => {
     const k = kindOf(kind).id;
-    const i = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(k);
+    const i = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(k === "selfeval" ? "setuk" : k);
     return i >= 0 ? i : BYTE_PRESETS.length - 1;
   });
   const limit = BYTE_PRESETS[preset].bytes;

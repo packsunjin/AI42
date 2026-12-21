@@ -15,7 +15,10 @@ export async function POST(req: Request, { params }: Params) {
   const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
   const d = await req.json().catch(() => null);
-  const res = addSuggestion(ctx.doc, ctx.user.id, String(d?.find ?? ""), String(d?.replace ?? ""), String(d?.reason ?? ""));
+  const res = addSuggestion(ctx.doc, ctx.user.id, String(d?.find ?? ""), String(d?.replace ?? ""), String(d?.reason ?? ""), {
+    request: String(d?.request ?? ""),
+    via: "내 키 (Claude)",
+  });
   if (typeof res === "string") return jsonError(400, res);
   return NextResponse.json(res, { status: 201 });
 }
