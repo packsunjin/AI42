@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
-import { Sparkles } from "lucide-react";
+import { Palette, Sparkles } from "lucide-react";
+import { isHeading, ownersOf, sections } from "@/lib/docView";
+import { memberColor } from "./Avatar";
 import * as Y from "yjs";
 import { fromB64, toB64 } from "@/lib/b64";
 import { diff, shiftPos } from "@/lib/textDiff";
@@ -30,6 +32,7 @@ export default function DocEditor({
   serverAi = false,
   career = "",
   readOnly = false,
+  meName = "나",
 }: {
   docId: number;
   teamId: number;
@@ -40,6 +43,7 @@ export default function DocEditor({
   serverAi?: boolean; // 모둠 패스 + 운영자 키: API 키 없이 AI
   career?: string; // 키워드 우주의 진로 별
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
+  meName?: string;
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
@@ -57,6 +61,19 @@ export default function DocEditor({
   const [quote, setQuote] = useState("");
   const [commentsVersion, setCommentsVersion] = useState(0);
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
+  // 화면에 그릴 글과 글자마다 쓴 사람 (Yjs 편집기 번호)
+  const [view, setView] = useState<{ value: string; clients: number[]; me: number }>({ value: "", clients: [], me: 0 });
+  const [who, setWho] = useState(false);
+  const [authors, setAuthors] = useState<{ clients: Record<string, number>; people: Record<string, string> }>({
+    clients: {},
+    people: {},
+  });
+  const lastFetch = useRef(0);
+  const loadAuthors = useCallback(async () => {
+    lastFetch.current = Date.now();
+    const res = await fetch(`/api/docs/${docId}/authors`);
+    if (res.ok) setAuthors(await res.json());
+  }, [docId]);
 
   useEffect(() => {
     const el = ta.current!;
@@ -64,10 +81,25 @@ export default function DocEditor({
     const text = doc.getText("body");
     Y.applyUpdate(doc, fromB64(initialState), "remote");
     el.value = text.toString();
+    const clientsOf = () => {
+      const out: number[] = [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let item: any = (text as any)._start;
+      while (item) {
+        if (!item.deleted && item.content instanceof Y.ContentString)
+          for (let k = 0; k < item.content.str.length; k++) out.push(item.id.client);
+        item = item.right;
+      }
+      return out;
+    };
     const recount = () => {
       setCount(countText(el.value));
       setFlags(checkRecord(el.value));
       setPlain(el.value);
+      setView({ value: el.value, clients: ownersOf(clientsOf(), text.toString(), el.value, doc.clientID), me: doc.clientID });
+      // 글 길이에 맞춰 늘어난다 (안에서 따로 스크롤하지 않게)
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
     };
     recount();
 
@@ -139,13 +171,14 @@ export default function DocEditor({
 
     // 조합 중인 글자(ㅎ→하→한)는 조합이 끝났을 때 한 번만 반영한다 (기여도 글자 수가 부풀지 않게)
     const onInput = () => {
-      recount();
       if (!composing) syncLocal();
+      recount();
     };
     const onStart = () => (composing = true);
     const onEnd = () => {
       composing = false;
       syncLocal();
+      recount();
       const queued = waiting;
       waiting = [];
       queued.forEach((u) => Y.applyUpdate(doc, u, "remote"));
@@ -197,6 +230,78 @@ export default function DocEditor({
     };
   }, [docId, teamId, initialState]);
 
+  // 처음 한 번, 그리고 모르는 사람의 글이 보이면 (15초에 한 번까지) 쓴 사람 목록을 다시 받는다
+  useEffect(() => {
+    if (who) loadAuthors(); // 켤 때마다 새로 받는다
+  }, [who, loadAuthors]);
+  useEffect(() => {
+    if (!who || Date.now() - lastFetch.current < 15000) return;
+    if (view.clients.some((c) => c !== view.me && !(String(c) in authors.clients))) loadAuthors();
+  }, [who, view, authors, loadAuthors]);
+
+  const ownerOf = (c: number): number | null => (c === view.me ? meId : (authors.clients[String(c)] ?? null));
+  const nameOf = (id: number) => (id === meId ? meName : authors.people[String(id)]) ?? "모둠원";
+  const secs = useMemo(() => sections(view.value), [view.value]);
+  const share = useMemo(() => {
+    if (!who) return [];
+    const n = new Map<number | null, number>();
+    view.clients.forEach((c, i) => {
+      if (/\s/.test(view.value[i] ?? "")) return;
+      const o = c === view.me ? meId : (authors.clients[String(c)] ?? null);
+      n.set(o, (n.get(o) ?? 0) + 1);
+    });
+    const total = [...n.values()].reduce((a, b) => a + b, 0) || 1;
+    return [...n].sort((a, b) => b[1] - a[1]).map(([id, k]) => ({ id, pct: Math.round((k / total) * 100) }));
+  }, [who, view, authors, meId]);
+
+  /** 소제목으로 가기: 그 아래 줄에 커서를 두고 화면을 옮긴다 */
+  function goTo(line: number) {
+    const el = ta.current;
+    const row = document.querySelector<HTMLElement>(`.backdrop [data-line="${line}"]`);
+    if (!el || !row) return;
+    const lines = el.value.split("\n");
+    const at = lines.slice(0, line + 1).reduce((n, l) => n + l.length + 1, 0);
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(Math.min(at, el.value.length), Math.min(at, el.value.length));
+    window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" });
+  }
+
+  // 배경 그림: 소제목 띠, 쓴 사람 색. 글자는 투명하고 위의 textarea 글자와 정확히 겹친다.
+  const backdrop = useMemo(() => {
+    let pos = 0;
+    let h = 0;
+    return view.value.split("\n").map((line, i) => {
+      const start = pos;
+      pos += line.length + 1;
+      const head = isHeading(line);
+      if (head) h++;
+      let body: React.ReactNode = line || "\u200b";
+      if (who && line) {
+        const parts: React.ReactNode[] = [];
+        let j = 0;
+        while (j < line.length) {
+          const o = ownerOf(view.clients[start + j] ?? view.me);
+          let k = j + 1;
+          while (k < line.length && ownerOf(view.clients[start + k] ?? view.me) === o) k++;
+          const c = o === null ? null : memberColor(nameOf(o));
+          parts.push(
+            <span key={j} className={c ? "by" : "by by-none"} style={c ? ({ "--c": c } as React.CSSProperties) : undefined}>
+              {line.slice(j, k)}
+            </span>,
+          );
+          j = k;
+        }
+        body = parts;
+      }
+      return (
+        <div key={i} data-line={i} className={head ? "bd-h" : undefined} data-n={head ? h : undefined}>
+          {body}
+        </div>
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, who, authors]);
+
   return (
     <div className="doc-layout">
       <div className="paper">
@@ -207,6 +312,9 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <span className="spacer" />
+          <button type="button" className="btn-sm who-btn" aria-pressed={who} onClick={() => setWho((v) => !v)}>
+            <Palette size={14} /> 쓴 사람 색
+          </button>
           <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
             <Sparkles size={14} /> 키워드 우주
           </button>
@@ -234,6 +342,26 @@ export default function DocEditor({
               </option>
             ))}
           </select>
+          {secs.length > 0 && (
+            <nav className="doc-outline" aria-label="목차">
+              <span className="doc-outline-sum">
+                {secs.filter((x) => x.chars > 0).length}/{secs.length} 칸 채움
+              </span>
+              {secs.map((x, n) => (
+                <button
+                  key={x.line}
+                  type="button"
+                  className={x.chars > 0 ? "doc-outline-item filled" : "doc-outline-item"}
+                  onClick={() => goTo(x.line)}
+                  title={`${x.title} (${x.chars}자)`}
+                >
+                  <i>{n + 1}</i>
+                  <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
+                  <small>{x.chars > 0 ? `${x.chars}자` : "비어 있음"}</small>
+                </button>
+              ))}
+            </nav>
+          )}
         </div>
         {showFlags && flags.length > 0 && (
           <ul className="flags">
@@ -265,6 +393,35 @@ export default function DocEditor({
             />
           </div>
         )}
+        {who && (
+          <div className="who-legend" role="status">
+            <div className="who-bar" aria-hidden>
+              {share.map((p) => (
+                <span
+                  key={String(p.id)}
+                  style={{ width: `${p.pct}%`, background: p.id === null ? undefined : memberColor(nameOf(p.id)) }}
+                  className={p.id === null ? "none" : undefined}
+                />
+              ))}
+            </div>
+            <ul>
+              {share.map((p) => (
+                <li key={String(p.id)}>
+                  <i
+                    className={p.id === null ? "none" : undefined}
+                    style={p.id === null ? undefined : { background: memberColor(nameOf(p.id)) }}
+                  />
+                  {p.id === null ? "양식·AI 제안·가져온 글" : nameOf(p.id)} <b>{p.pct}%</b>
+                </li>
+              ))}
+            </ul>
+            <small>지금 글에서 각자 쓴 부분이에요. 지운 글은 빠져요. 기여도 보고서는 지운 것까지 셉니다.</small>
+          </div>
+        )}
+        <div className="ink">
+        <div className="backdrop" aria-hidden>
+          {backdrop}
+        </div>
         <textarea
           ref={ta}
           aria-label="문서 내용"
@@ -282,6 +439,7 @@ export default function DocEditor({
             );
           }}
         />
+        </div>
       </div>
       <aside className="rail">
         {!readOnly && (

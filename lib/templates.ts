@@ -208,3 +208,10 @@ export const BYTE_PRESETS = [
   { label: "행동특성 300자", bytes: 900 },
   { label: "한도 없음", bytes: 0 },
 ];
+
+/** 양식에 들어 있는 소제목 줄 (편집기에서 소제목으로 보이고, 목차가 된다) */
+export const HEADING_LINES = new Set(
+  KINDS.flatMap((k) => k.body.split("\n"))
+    .map((l) => l.trim())
+    .filter(Boolean),
+);

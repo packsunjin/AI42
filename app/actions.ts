@@ -309,6 +309,7 @@ export async function toggleTask(teamId: number, taskId: number) {
   }
   publish(teamId, { type: "docs" });
   revalidatePath(`/teams/${teamId}`);
+  revalidatePath("/teams");
 }
 
 export async function removeTask(teamId: number, taskId: number) {
