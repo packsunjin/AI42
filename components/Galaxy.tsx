@@ -163,10 +163,13 @@ export default function Galaxy({
   onFlatChange,
   ai,
   graph: given,
+  cover = false,
   visible,
   fresh,
   query = "",
 }: {
+  /** 칸을 꽉 채우고 넘치는 곳은 자른다 (첫 화면 배경) */
+  cover?: boolean;
   /** 시간 여행: 이 낱말들만 보인다 (없으면 모두) */
   visible?: Set<string> | null;
   /** 시간 여행: 이번에 새로 태어난 별 */
@@ -309,6 +312,7 @@ export default function Galaxy({
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio={cover ? "xMidYMid slice" : undefined}
       className={interactive ? "galaxy galaxy-3d" : "galaxy"}
       role="img"
       aria-label={`키워드 우주: ${stars

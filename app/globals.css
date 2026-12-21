@@ -2596,3 +2596,189 @@ tr:last-child td {
   .doc-outline-item.filled i { background: var(--ink); }
   .doc-outline-item.filled small { color: var(--ink-2); }
 }
+
+/* ---------- 웅장하게: 첫 장면은 밤하늘, 제목은 크게 ---------- */
+@layer components {
+  .hero-sky {
+    position: relative;
+    min-height: calc(100svh - 64px);
+    min-height: max(640px, calc(100svh - 64px));
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    background: #04040d;
+    color: #fff;
+    isolation: isolate;
+  }
+  .hero-sky-map {
+    position: absolute;
+    inset: 0 0 0 26%;
+    z-index: 0;
+  }
+  .hero-sky-map svg.galaxy {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  /* 글자 쪽(왼쪽 아래)만 어둡게 눌러서 제목이 읽히게 */
+  .hero-sky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, #04040d 0%, #04040d 22%, rgb(4 4 13 / 0.55) 42%, transparent 62%),
+      linear-gradient(0deg, #04040d 0%, transparent 38%);
+  }
+  .hero-sky-copy {
+    position: relative;
+    z-index: 2;
+    padding-top: 120px;
+    padding-bottom: 88px;
+    pointer-events: none;
+  }
+  .hero-sky-copy a,
+  .hero-sky-copy button {
+    pointer-events: auto;
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 28px;
+    font-size: 15px;
+    font-weight: 600;
+    color: rgb(255 255 255 / 0.72);
+  }
+  .hero-sky h1 {
+    margin: 0;
+    font-size: clamp(60px, 10.4vw, 160px);
+    line-height: 0.94;
+    font-weight: 850;
+    letter-spacing: -0.065em;
+    color: #fff;
+    text-wrap: balance;
+  }
+  .hero-lede {
+    max-width: 30em;
+    margin: 32px 0 0;
+    font-size: clamp(17px, 1.5vw, 21px);
+    line-height: 1.65;
+    color: rgb(255 255 255 / 0.7);
+  }
+  .hero-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 22px;
+    margin-top: 40px;
+  }
+  .hero-cta [data-slot="button"] {
+    height: 58px;
+    padding: 0 30px;
+    font-size: 17px;
+    font-weight: 750;
+    border-radius: 14px;
+  }
+  .hero-login {
+    color: #fff;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    text-decoration-color: rgb(255 255 255 / 0.35);
+  }
+  .hero-login:hover { text-decoration-color: #fff; }
+  .big-h2 {
+    margin: 0;
+    max-width: 14em;
+    font-size: clamp(38px, 5.2vw, 72px);
+    line-height: 1.04;
+    font-weight: 820;
+    letter-spacing: -0.055em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .big-lede {
+    max-width: 34em;
+    margin: 22px 0 48px;
+    font-size: clamp(17px, 1.4vw, 20px);
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+  .bg-board .big-h2 { color: #fff; }
+
+  /* 앱 안 화면도 제목을 크게 */
+  .page-head { margin-bottom: 36px; }
+  .page-head h1 {
+    font-size: clamp(36px, 4.4vw, 60px);
+    line-height: 1.05;
+    font-weight: 820;
+    letter-spacing: -0.05em;
+  }
+  .page-head p { font-size: 17px; margin-top: 10px; }
+
+  @media (max-width: 760px) {
+    .hero-sky { min-height: max(620px, calc(100svh - 56px)); }
+    .hero-sky-map { inset: 0 -30% 34% -30%; }
+    .hero-sky::after {
+      background: linear-gradient(0deg, #04040d 0%, #04040d 42%, transparent 72%);
+    }
+    .hero-sky-copy { padding-top: 260px; padding-bottom: 56px; }
+    .hero-cta [data-slot="button"] { height: 54px; width: 100%; }
+    .hero-cta { gap: 14px; }
+  }
+}
+@layer components {
+  /* 첫 화면에서는 위 막대도 밤하늘 */
+  body:has(.hero-sky) .topbar { background: #04040d; border-bottom-color: rgb(255 255 255 / 0.06); color: #fff; }
+  body:has(.hero-sky) .topbar a:not(.btn):not([data-slot]) { color: rgb(255 255 255 / 0.8); }
+  body:has(.hero-sky) .topbar .logo-word, body:has(.hero-sky) .topbar .brand { color: #fff; }
+  @media (max-width: 760px) {
+    .hero-sky-map { inset: 0 -40% 40% -40%; }
+    .hero-sky::after { background: linear-gradient(0deg, #04040d 0%, #04040d 50%, transparent 76%); }
+    .hero-sky-copy { padding-top: 200px; padding-bottom: 40px; }
+    .hero-kicker { margin-bottom: 18px; font-size: 14px; }
+    .hero-lede { font-size: 16px; margin-top: 20px; }
+    .hero-cta { margin-top: 28px; }
+  }
+}
+@layer components {
+  body:has(.hero-sky) .topbar .btn-primary { background: #fff; border-color: #fff; color: #04040d; }
+  body:has(.hero-sky) .topbar a.logo { color: #fff; }
+}
+@layer components {
+  .hero-sky::after {
+    background:
+      linear-gradient(90deg, #04040d 0%, #04040d 30%, rgb(4 4 13 / 0.6) 50%, transparent 68%),
+      linear-gradient(0deg, #04040d 0%, transparent 38%);
+  }
+  @media (max-width: 760px) {
+    .hero-sky::after { background: linear-gradient(0deg, #04040d 0%, #04040d 56%, transparent 82%); }
+  }
+}
+@layer components {
+  .final-sky {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(96px, 14vw, 180px) 0;
+    background:
+      radial-gradient(1.2px 1.2px at 12% 30%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 70% 22%, #fff6 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 86% 64%, #fff9 50%, transparent 51%),
+      radial-gradient(1px 1px at 38% 78%, #fff5 50%, transparent 51%),
+      radial-gradient(1px 1px at 55% 45%, #fff4 50%, transparent 51%),
+      radial-gradient(60% 90% at 80% 100%, #1f1a5c 0%, transparent 70%),
+      #04040d;
+    color: #fff;
+  }
+  .final-sky h2 {
+    margin: 0 0 44px;
+    font-size: clamp(44px, 7.6vw, 112px);
+    line-height: 1;
+    font-weight: 850;
+    letter-spacing: -0.065em;
+  }
+  .final-sky [data-slot="button"] { height: 58px; padding: 0 30px; font-size: 17px; font-weight: 750; border-radius: 14px; }
+  .final-sky + div footer, .final-sky + div { margin-top: 0; }
+}

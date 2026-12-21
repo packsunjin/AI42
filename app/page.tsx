@@ -64,39 +64,31 @@ export default async function Home() {
 
   return (
     <main className="m-0 max-w-none p-0">
-      <section className="relative overflow-hidden">
-        <div className={`${wrap} relative grid items-center gap-14 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pt-20 lg:pb-28`}>
-          <div>
-            <p className="m-0 mb-6 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-ink-2 shadow-[0_0_0_1px_var(--color-border)]">
-              <Logo size={16} word={false} /> 생기부 모둠 과제를 같이 쓰는 곳
-            </p>
-            <h1 className="m-0 text-[46px] font-extrabold leading-[1.08] tracking-[-0.055em] text-ink sm:text-[64px] lg:text-[76px]">
-              무임승차 없는
-              <br />
-              모둠 과제
-            </h1>
-            <p className="mt-7 mb-0 max-w-[30em] text-lg leading-relaxed text-ink-2">
-              같이 쓰는 문서에서 누가 몇 글자를 썼는지, 누구의 AI가 무엇을 고쳤는지 그대로 남아요. 생기부 바이트는 쓰는 동안
-              세어 줘요.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link href="/signup">무료로 모둠 만들기</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="/login">로그인</Link>
-              </Button>
-            </div>
-            <p className="mt-4 mb-0 text-sm text-muted-foreground">카드 등록 없이 바로 써요.</p>
-          </div>
-          <div className="hero-desks">
-            <span aria-hidden className="desk d1" />
-            <span aria-hidden className="desk d2" />
-            <span aria-hidden className="desk d3" />
-            <span aria-hidden className="desk d4" />
-            <div className="hero-sheet">
-              <Wongoji />
-            </div>
+      {/* 첫 장면: 쓴 글이 만든 우주 위에 큰 제목 */}
+      <section className="hero-sky">
+        <div className="hero-sky-map">
+          <Galaxy text={SAMPLE} width={1500} height={900} max={26} goal="해양 생태" cover />
+        </div>
+        <div className={`${wrap} hero-sky-copy`}>
+          <p className="hero-kicker">
+            <Logo size={16} word={false} /> 생기부 모둠 과제를 같이 쓰는 곳
+          </p>
+          <h1>
+            무임승차 없는
+            <br />
+            모둠 과제
+          </h1>
+          <p className="hero-lede">
+            같이 쓰는 문서에서 누가 몇 글자를 썼는지, 누구의 AI가 무엇을 고쳤는지 그대로 남아요. 쓴 글은 별자리가 되고, 생기부
+            바이트는 쓰는 동안 세어 줘요.
+          </p>
+          <div className="hero-cta">
+            <Button asChild variant="highlight" size="lg">
+              <Link href="/signup">무료로 모둠 만들기</Link>
+            </Button>
+            <Link href="/login" className="hero-login">
+              로그인
+            </Link>
           </div>
         </div>
       </section>
@@ -112,31 +104,41 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="bg-[#0b0a22] py-20 text-white">
-        <div className={wrap}>
-          <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">쓴 글이 별자리가 돼요</h2>
-          <p className="mt-3 mb-8 max-w-2xl text-lg text-white/65">
-            많이 쓴 말은 큰 별, 같은 문장에 나온 말은 별자리 선. 진로를 넣으면 가운데에 진로 별이 뜨고, 아직 안 이어진 생각은
-            점선으로 짚어 줘요. AI로 분석하면 생각 묶음에 이름을 붙이고 다음 탐구 질문까지 추천해요.
+      <section className={`${wrap} grid items-center gap-14 py-28 sm:py-36 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
+        <div>
+          <h2 className="big-h2">한 문서에
+            <br />
+            네 명의 글자
+          </h2>
+          <p className="big-lede">
+            모둠원마다 색이 있어요. 원고지 칸마다 누가 쓴 글자인지 칠해지고, AI가 제안한 글자는 따로 세요. 과제가 끝나면 그대로
+            기여도 보고서가 돼요.
           </p>
-          <Galaxy text={SAMPLE} width={1200} height={600} max={26} goal="해양 생태" />
-          <p className="mt-3 mb-0 text-sm text-white/45">끌어서 돌려 보세요. 모둠 전체 우주에서는 누가 어떤 생각을 맡았는지 색으로 보여요.</p>
+        </div>
+        <div className="hero-desks">
+          <span aria-hidden className="desk d1" />
+          <span aria-hidden className="desk d2" />
+          <span aria-hidden className="desk d3" />
+          <span aria-hidden className="desk d4" />
+          <div className="hero-sheet">
+            <Wongoji />
+          </div>
         </div>
       </section>
 
-      <section className={`${wrap} py-20`}>
-        <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">세특 재료, 여기에 직접 써 보세요</h2>
-        <p className="mt-3 mb-8 max-w-2xl text-lg text-muted-foreground">
+      <section className={`${wrap} py-28 sm:py-36`}>
+        <h2 className="big-h2">세특 재료, 여기에 직접 써 보세요</h2>
+        <p className="big-lede">
           항목을 고르면 한도가 바뀌고, NEIS처럼 바이트를 세요. 교외 대회, 어학 점수, 대학 이름처럼 생기부에 못 쓰는 말은 빨간 줄로
           짚어 줘요.
         </p>
         <Playground />
       </section>
 
-      <section className="bg-secondary/70 py-20">
+      <section className="bg-secondary/70 py-28 sm:py-36">
         <div className={wrap}>
-          <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">&quot;나도 했어&quot; 대신 기록이 남아요</h2>
-          <p className="mt-3 mb-8 max-w-2xl text-lg text-muted-foreground">
+          <h2 className="big-h2">&quot;나도 했어&quot; 대신 기록이 남아요</h2>
+          <p className="big-lede">
             숫자는 앱이 자동으로 센 거라 누구도 손댈 수 없어요. 과제가 끝나면 그대로 뽑아 선생님께 내요.
           </p>
           <div className="grid gap-5 lg:grid-cols-2">
@@ -147,9 +149,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className={`${wrap} py-20`}>
-        <h2 className="m-0 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">구글 문서에서 쓰던 그대로 옮겨 오세요</h2>
-        <p className="mt-3 mb-8 max-w-2xl text-lg text-muted-foreground">
+      <section className={`${wrap} py-28 sm:py-36`}>
+        <h2 className="big-h2">구글 문서에서 쓰던 그대로 옮겨 오세요</h2>
+        <p className="big-lede">
           구글 문서에서 .docx로 받거나 한글에서 .hwpx로 저장해 새 문서를 만들 때 넣으면 끝이에요. 가져온 글은 누구의 기여로도 세지 않아요.
         </p>
         <div className="max-w-4xl overflow-x-auto rounded-2xl bg-white">
@@ -174,9 +176,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className={`${wrap} py-20`}>
-        <h2 className="m-0 text-3xl font-bold tracking-tight sm:text-4xl">요금</h2>
-        <p className="mt-3 mb-8 text-lg text-muted-foreground">모둠 하나 단위로 한 번만 결제해요. 자동 결제는 없어요.</p>
+      <section className={`${wrap} py-28 sm:py-36`}>
+        <h2 className="big-h2">요금</h2>
+        <p className="big-lede">모둠 하나 단위로 한 번만 결제해요. 자동 결제는 없어요.</p>
         <div className="grid max-w-4xl gap-5 md:grid-cols-2">
           <Card className="p-7">
             <div className="text-sm font-semibold text-muted-foreground">무료</div>
@@ -213,8 +215,8 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className={`${wrap} pb-20`}>
-        <h2 className="m-0 mb-6 text-3xl font-bold tracking-tight sm:text-4xl">자주 묻는 질문</h2>
+      <section className={`${wrap} pb-28 sm:pb-36`}>
+        <h2 className="big-h2 mb-10">자주 묻는 질문</h2>
         <div className="max-w-3xl divide-y divide-border border-y border-border">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group py-1">
@@ -225,6 +227,19 @@ export default async function Home() {
               <p className="mt-0 mb-4 text-muted-foreground">{a}</p>
             </details>
           ))}
+        </div>
+      </section>
+
+      <section className="final-sky">
+        <div className={wrap}>
+          <h2>
+            다음 모둠 과제는
+            <br />
+            처음부터 공평하게
+          </h2>
+          <Button asChild variant="highlight" size="lg">
+            <Link href="/signup">무료로 모둠 만들기</Link>
+          </Button>
         </div>
       </section>
 
