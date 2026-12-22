@@ -2118,7 +2118,7 @@ tr:last-child td {
       z-index: 20;
       margin: -6px -14px 14px;
       padding: 8px 14px;
-      background: rgb(246 247 246 / 0.92);
+      background: rgb(7 8 24 / 0.82);
       backdrop-filter: blur(8px);
       scrollbar-width: none;
     }
@@ -2980,4 +2980,227 @@ tr:last-child td {
   @media (max-width: 760px) {
     .head-sky { opacity: 0.3; right: 0; left: auto; width: 100vw; margin-right: calc(50% - 50vw); }
   }
+}
+
+/* =====================================================================
+   한 하늘: 앱 전체가 하나의 밤하늘. 색은 네 가지 모둠원 색 + 형광펜 노랑만.
+   ===================================================================== */
+:root {
+  --night: #070818;
+  --sheet: #070818;
+  --paper: rgb(20 23 52 / 0.78);
+  --paper-solid: #12152f;
+  --grid: rgb(255 255 255 / 0.1);
+  --grid-soft: rgb(255 255 255 / 0.055);
+  --board: #ffe45e;
+  --board-2: #fff08f;
+  --ink: #eef0ff;
+  --ink-2: #b9bddb;
+  --muted: #8a8fb5;
+  --hl-soft: rgb(255 228 94 / 0.13);
+  --red: #ff6b7a;
+  --red-soft: rgb(255 77 141 / 0.15);
+  --ai: #8eaaff;
+  --ai-soft: rgb(61 123 255 / 0.16);
+  --ok: #3ee0a8;
+  --ok-soft: rgb(20 195 142 / 0.15);
+  --focus: #8eaaff;
+  --rainbow: linear-gradient(90deg, #ff4d8d, #ffb020 33%, #14c38e 66%, #3d7bff);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(255 255 255 / 0.07);
+  color-scheme: dark;
+}
+@theme {
+  --color-background: #070818;
+  --color-foreground: #eef0ff;
+  --color-card: #12152f;
+  --color-card-foreground: #eef0ff;
+  --color-primary: #ffe45e;
+  --color-primary-foreground: #12122a;
+  --color-secondary: rgb(255 255 255 / 0.06);
+  --color-muted: rgb(255 255 255 / 0.06);
+  --color-muted-foreground: #8a8fb5;
+  --color-border: rgb(255 255 255 / 0.1);
+  --color-ring: #8eaaff;
+  --color-ink: #eef0ff;
+  --color-ink-2: #b9bddb;
+  --color-grid: rgb(255 255 255 / 0.1);
+  --color-hl-soft: rgb(255 228 94 / 0.13);
+  --color-red-soft: rgb(255 77 141 / 0.15);
+  --color-ai: #8eaaff;
+  --color-ai-soft: rgb(61 123 255 / 0.16);
+  --color-ok-soft: rgb(20 195 142 / 0.15);
+}
+
+@layer components {
+  /* 하늘: 화면 전체 뒤에 고정. 별 세 겹이 천천히 반짝이고, 성운은 파랑이 주인공 */
+  body { background: var(--night); }
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+  }
+  body::before {
+    background:
+      radial-gradient(55% 45% at 82% 4%, rgb(61 123 255 / 0.28), transparent 70%),
+      radial-gradient(40% 36% at 6% 30%, rgb(255 77 141 / 0.13), transparent 70%),
+      radial-gradient(46% 40% at 96% 78%, rgb(20 195 142 / 0.1), transparent 70%),
+      radial-gradient(60% 50% at 30% 110%, rgb(61 123 255 / 0.16), transparent 70%),
+      var(--night);
+  }
+  body::after {
+    z-index: -1;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 55%),
+      radial-gradient(1px 1px at 68% 9%, #fffc 50%, transparent 55%),
+      radial-gradient(1.4px 1.4px at 41% 63%, #fff 50%, transparent 55%),
+      radial-gradient(1px 1px at 87% 44%, #fffa 50%, transparent 55%),
+      radial-gradient(1.2px 1.2px at 23% 87%, #fffb 50%, transparent 55%),
+      radial-gradient(1px 1px at 56% 32%, #fff8 50%, transparent 55%),
+      radial-gradient(1.6px 1.6px at 93% 91%, #fff 50%, transparent 55%);
+    background-size: 380px 300px, 520px 410px, 690px 560px, 300px 260px, 460px 380px, 240px 200px, 820px 640px;
+    opacity: 0.55;
+    animation: twinkle 7s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { to { opacity: 0.85; } }
+
+  /* 위 메뉴: 유리 */
+  .topbar { background: rgb(7 8 24 / 0.62); backdrop-filter: saturate(160%) blur(16px); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+  .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--rainbow); opacity: 0.55; }
+  .topbar { position: sticky; }
+
+  /* 제목 띠: 따로 있는 상자가 아니라 하늘이 짙어지는 곳. 아래로 녹아든다 */
+  .page-head::before {
+    background:
+      radial-gradient(38% 80% at 86% 30%, rgb(61 123 255 / 0.38), transparent 72%),
+      radial-gradient(26% 60% at 62% 10%, rgb(255 77 141 / 0.18), transparent 72%),
+      radial-gradient(30% 70% at 100% 70%, rgb(20 195 142 / 0.14), transparent 72%);
+    -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
+    mask-image: linear-gradient(180deg, #000 60%, transparent);
+  }
+  .page-head { margin-bottom: 20px; }
+  .page-head h1 {
+    background: linear-gradient(180deg, #fff 30%, #c9d4ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 4px 30px rgb(61 123 255 / 0.35));
+    padding-bottom: 0.06em;
+  }
+
+  /* 카드: 짙은 유리 판 */
+  .card {
+    background: linear-gradient(180deg, rgb(28 32 70 / 0.72), rgb(16 18 44 / 0.78));
+    box-shadow: var(--glass-edge), 0 30px 60px -40px rgb(0 0 0 / 0.8);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .card:hover:not(.team-card) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 1px rgb(255 255 255 / 0.11), 0 30px 60px -40px rgb(0 0 0 / 0.8); }
+
+  /* 소제목: 모든 칸이 똑같이, 네 색 한 줄 */
+  h2:has(> .h-ic) { padding-bottom: 8px; }
+  .h-ic {
+    inset: auto auto 0 0 !important;
+    width: 34px !important;
+    height: 3px !important;
+    border-radius: 3px;
+    background: var(--rainbow) !important;
+    transform: none !important;
+    opacity: 1;
+    box-shadow: 0 0 12px rgb(61 123 255 / 0.5);
+  }
+  .ai-panel { background: linear-gradient(180deg, rgb(30 40 96 / 0.75), rgb(16 18 44 / 0.8)); }
+  .ai-panel h2 { color: var(--ink); }
+
+  /* 입력 칸 */
+  input, textarea, select { background: rgb(255 255 255 / 0.045); border-color: rgb(255 255 255 / 0.1); }
+  input:hover, textarea:hover, select:hover { border-color: rgb(255 255 255 / 0.2); }
+  input:focus, textarea:focus, select:focus { border-color: #8eaaff; box-shadow: 0 0 0 4px rgb(61 123 255 / 0.22); }
+  select option { background: var(--paper-solid); color: var(--ink); }
+  input::placeholder, textarea::placeholder { color: #6e7398; }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.6); }
+  .paper .ink textarea, .paper .ink textarea:focus { background: transparent; box-shadow: none; }
+
+  /* 버튼: 주 버튼은 형광펜 노랑 하나로 */
+  .btn-primary,
+  button:not([data-slot])[type="submit"],
+  button.btn-primary:not([data-slot]) {
+    background: var(--hl);
+    border-color: var(--hl);
+    color: #12122a;
+    box-shadow: 0 8px 24px -10px rgb(255 228 94 / 0.6);
+  }
+  .btn-primary:hover,
+  button:not([data-slot])[type="submit"]:hover,
+  button.btn-primary:not([data-slot]):hover { background: #fff08f; border-color: #fff08f; }
+  .btn:not(.btn-primary), button.btn-sm:not([type="submit"]) {
+    background: rgb(255 255 255 / 0.05);
+    border-color: rgb(255 255 255 / 0.12);
+    color: var(--ink);
+  }
+  .btn:not(.btn-primary):hover, button.btn-sm:not([type="submit"]):hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.22); }
+  .icon-btn { color: var(--ink-2); }
+  .icon-btn:hover { color: #fff; background: rgb(255 255 255 / 0.08); }
+  .badge-brand { background: var(--rainbow); color: #fff; }
+  .paper-bar button.who-btn[aria-pressed="true"],
+  .paper-bar button.who-btn[aria-pressed="true"]:hover { background: #fff; color: #12122a; border-color: #fff; }
+
+  /* 채팅: 내 말은 파란 성운 */
+  .msg.mine .bubble { background: linear-gradient(135deg, #3d7bff, #5f5bff); color: #fff; box-shadow: 0 10px 30px -14px rgb(61 123 255 / 0.9); }
+  .msg .bubble { background: rgb(255 255 255 / 0.07); }
+
+  /* 할 일 체크칸 */
+  .check-btn { border-color: rgb(255 255 255 / 0.22) !important; background: transparent; }
+  .check-btn[aria-pressed="true"], .check-btn.on { box-shadow: 0 0 14px rgb(20 195 142 / 0.6); }
+
+  /* 편집기: 밤하늘 위 원고 */
+  .paper { background: linear-gradient(180deg, rgb(22 26 60 / 0.8), rgb(14 16 40 / 0.86)); }
+  .bd-h { background: rgb(142 170 255 / 0.1); box-shadow: inset 3px 0 0 #8eaaff; }
+  .by { background: color-mix(in srgb, var(--c) 24%, transparent); }
+  .by-none { background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.12) 0 4px, transparent 4px 8px); }
+  .who-bar span.none, .who-legend i.none { background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.25) 0 3px, transparent 3px 6px); }
+  a.who-chip:hover { background: rgb(255 255 255 / 0.12); }
+  .wongoji span[data-by] { background: color-mix(in srgb, var(--c) 34%, transparent); color: #fff; }
+  .history-bar .seg a[aria-pressed="true"] { background: rgb(255 255 255 / 0.12); }
+  .pass-box th:last-child, .pass-box td:last-child { color: #fff; }
+  .muted, small { color: var(--muted); }
+
+  /* 내 모둠 카드: 이제 다른 칸과 같은 유리. 윗선만 모둠원 색 */
+  .team-card {
+    background:
+      radial-gradient(70% 90% at 100% 0%, rgb(61 123 255 / 0.22), transparent 70%),
+      linear-gradient(180deg, rgb(28 32 70 / 0.72), rgb(16 18 44 / 0.78));
+  }
+  .team-card:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 1px rgb(142 170 255 / 0.35), 0 30px 60px -24px rgb(61 123 255 / 0.55); }
+
+  /* 별똥별 하나 더, 화면 전체에서 가끔 */
+  main { position: relative; }
+
+  /* 처음 화면(소개)의 흰 띠도 같은 하늘로 */
+  section.bg-white, .bg-white { background: transparent !important; }
+  .border-border { border-color: rgb(255 255 255 / 0.08) !important; }
+
+  ::selection { background: rgb(255 228 94 / 0.35); color: #fff; }
+  * { scrollbar-color: rgb(255 255 255 / 0.18) transparent; }
+
+  @media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
+}
+@layer components {
+  .paper-bar { background: rgb(18 21 50 / 0.86); backdrop-filter: blur(12px); border-bottom-color: rgb(255 255 255 / 0.07); }
+  .badge-teacher { background: rgb(255 77 141 / 0.16); color: #ff9cc0; }
+  .icon-file { background: rgb(255 176 32 / 0.14); color: #ffc766; }
+  button.check-btn:not([data-slot]):hover { background: rgb(20 195 142 / 0.14); }
+  .dday.late { color: #ff9cb2; }
+  .dday.today { color: #12122a; }
+  .diff-sum del, .history-text del { background: rgb(255 77 141 / 0.18); color: #ff9cc0; }
+  .diff-sum ins, .history-text ins { background: rgb(20 195 142 / 0.18); color: #7ff0c9; }
+  .space-btn { background: linear-gradient(135deg, #2a2f7a, #3d2a7a) !important; border-color: rgb(142 170 255 / 0.35) !important; color: #fff !important; box-shadow: 0 0 22px -6px rgb(61 123 255 / 0.7); }
+}
+@media print {
+  :root { --sheet: #fff; --paper: #fff; --ink: #111; --ink-2: #333; --muted: #555; --grid: #ddd; color-scheme: light; }
+  body::before, body::after, .page-head::before, .page-head::after, .head-sky { display: none !important; }
+  .card, .paper { background: #fff !important; box-shadow: none !important; }
+  .page-head h1 { color: #111 !important; background: none; filter: none; }
 }

@@ -1,5 +1,5 @@
 /** 모둠원 색: 이름에서 뽑은 고정 색 (책상 네 개 로고와 같은 색 묶음) */
-export const MEMBER_COLORS = ["#ff4d8d", "#ffb020", "#14c38e", "#3d7bff", "#ff7a3d", "#12b5cb", "#c66bff", "#9ccc3d"];
+export const MEMBER_COLORS = ["#ff4d8d", "#ffb020", "#14c38e", "#3d7bff", "#ff8fb8", "#ffd166", "#6ee7c0", "#8eaaff"];
 
 export function memberColor(name: string) {
   let h = 0;
