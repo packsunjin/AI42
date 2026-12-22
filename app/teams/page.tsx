@@ -5,6 +5,7 @@ import { listMembers, listTeams } from "@/lib/teams";
 import { hasPass } from "@/lib/plan";
 import { dday, myTasks, taskStats } from "@/lib/tasks";
 import ActionForm from "@/components/ActionForm";
+import Logo from "@/components/Logo";
 import Avatar, { memberColor } from "@/components/Avatar";
 import Time from "@/components/Time";
 import { createTeam, joinTeam, toggleTask } from "../actions";
@@ -64,12 +65,7 @@ export default async function TeamsPage() {
 
           {teams.length === 0 ? (
             <section className="card empty-teams">
-              <div className="desks" aria-hidden>
-                <i />
-                <i />
-                <i />
-                <i />
-              </div>
+              <Logo size={72} word={false} />
               <h2>참여한 모둠이 없어요</h2>
               <p className="muted">
                 팀장이라면 오른쪽에서 모둠을 만들고 초대 코드를 단톡방에 보내세요. 코드를 받았다면 아래 칸에 넣으면 돼요.

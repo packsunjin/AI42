@@ -114,15 +114,7 @@ export default async function Home() {
             기여도 보고서가 돼요.
           </p>
         </div>
-        <div className="hero-desks">
-          <span aria-hidden className="desk d1" />
-          <span aria-hidden className="desk d2" />
-          <span aria-hidden className="desk d3" />
-          <span aria-hidden className="desk d4" />
-          <div className="hero-sheet">
-            <Wongoji />
-          </div>
-        </div>
+        <Wongoji />
       </section>
 
       <section className="sky-band">

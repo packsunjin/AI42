@@ -2244,47 +2244,11 @@ tr:last-child td {
   }
 }
 
-/* ---------- 첫 화면: 책상 네 개 ---------- */
+/* ---------- 소개 화면: 원고지 ---------- */
 @theme inline {
   --color-ink-2: #4a4a52;
 }
 @layer components {
-  .hero-desks {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 14px;
-    padding: 28px;
-    min-height: 420px;
-  }
-  .desk {
-    border-radius: 36px;
-  }
-  .desk.d1 { background: var(--cherry); border-radius: 36px 36px 36px 12px; }
-  .desk.d2 { background: var(--sun); border-radius: 999px 999px 999px 36px; }
-  .desk.d3 { background: var(--mint); border-radius: 999px 36px 999px 999px; }
-  .desk.d4 { background: var(--sky); border-radius: 12px 36px 36px 36px; }
-  .hero-sheet {
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: min(560px, 88%);
-    transform: translate(-50%, -50%) rotate(-2deg);
-    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .hero-desks:hover .hero-sheet { transform: translate(-50%, -50%) rotate(0deg); }
-  .hero-sheet .sheet {
-    border: 0;
-    border-radius: 22px;
-    padding: 20px;
-    box-shadow: 0 30px 60px -24px rgb(20 20 24 / 0.45), 0 0 0 1px rgb(20 20 24 / 0.04);
-  }
-  @media (max-width: 640px) {
-    .hero-desks { min-height: 300px; padding: 16px; gap: 10px; }
-    .hero-sheet { width: 94%; }
-    .hero-sheet .sheet { padding: 14px; }
-  }
-
   /* 원고지 → 글자 타일: 쓴 사람 색이 글자 칸에 깔린다 */
   .wongoji {
     gap: 3px;
@@ -2518,12 +2482,6 @@ tr:last-child td {
   a.who-chip:hover { color: var(--ink); background: #e6e5f0; }
   .empty-teams { text-align: center; padding: 40px 24px; }
   .empty-teams .muted { max-width: 420px; margin: 0 auto; }
-  .desks { display: grid; grid-template-columns: repeat(2, 34px); gap: 6px; justify-content: center; margin-bottom: 16px; }
-  .desks i { height: 34px; border-radius: 10px; }
-  .desks i:nth-child(1) { background: var(--cherry); }
-  .desks i:nth-child(2) { background: var(--sun); }
-  .desks i:nth-child(3) { background: var(--mint); }
-  .desks i:nth-child(4) { background: var(--sky); }
 }
 
 /* ---------- 버전 기록 ---------- */
@@ -3702,4 +3660,25 @@ html.still .galaxy .g-flow, html.still .galaxy .g-pulse, html.still .galaxy .g-f
     .try-back, .try-paper textarea { font-size: 17px; padding: 16px; }
     .try-count span { margin-left: 0; width: 100%; order: 3; }
   }
+}
+
+/* ---------- 소개 화면: 네 명이 쓰는 원고지와 별 ---------- */
+@layer components {
+  .wg { min-width: 0; }
+  .wg-sky { display: block; width: 100%; height: auto; overflow: visible; }
+  .wg-sky line { stroke: #dfe6ff; stroke-width: 2.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.9s ease; }
+  .wg-sky line.on { stroke-dashoffset: 0; }
+  .wg-sky .wg-star { opacity: 0.35; transition: opacity 0.5s ease; }
+  .wg-sky .wg-glow { opacity: 0; transition: opacity 0.7s ease; }
+  .wg-sky .on .wg-star, .wg-sky .on .wg-glow { opacity: 1; }
+  .wg-sky text { fill: #8f99c8; font-size: 16px; font-weight: 700; transition: fill 0.5s ease; }
+  .wg-sky .on text { fill: #fff; }
+  .wg .sheet { padding: 24px; border: 1px solid rgb(157 180 255 / 0.18); border-radius: 18px; background: #10132e; box-shadow: 0 40px 80px -40px #000; }
+  .wg .wongoji { padding: 0; border: 0; background: none; }
+  .wg .wongoji span { background: #1a1f45; color: #fff; }
+  .wg .wongoji span[data-by] { background: color-mix(in srgb, var(--c) 42%, #10132e); }
+  .wg .wongoji span.struck { background: #5c1f3a; }
+  .wg .wongoji span.ai { background: #7f7bd6; }
+  .wg .wongoji span.caret { box-shadow: inset 2px 0 0 #fff; }
+  @media (max-width: 640px) { .wg .sheet { padding: 14px; } .wg-sky text { font-size: 22px; } }
 }
