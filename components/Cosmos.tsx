@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { LINK_F, LINK_V, QUAD_F, QUAD_V, Sky, type SkyCloud, type SkyLink, type SkyStar } from "@/lib/starGl";
 
 /** 별자리(SVG)와 은하(WebGL)가 함께 쓰는 카메라. 별자리가 매번 적고, 은하가 읽어서 똑같이 움직인다 */
 export type View = {
@@ -17,8 +18,18 @@ export type View = {
   shock: { id: number; x: number; y: number };
   /** 바뀌면 입장 장면을 처음부터 다시 */
   intro: number;
+  /** 별자리가 매번 적는, 그릴 것들 */
+  stars: SkyStar[];
+  links: SkyLink[];
+  clouds: SkyCloud[];
+  /** 은하가 켜졌으면 true: 별자리는 별과 선을 스스로 그리지 않고 맡긴다 */
+  gl: boolean;
+  onGl?: (on: boolean) => void;
+  /** 별자리가 넣어 두는 확대, 처음 크기로 */
+  zoomBy?: (k: number) => void;
+  home?: () => void;
 };
-export const newView = (): View => ({ yaw: -0.35, pitch: 0.18, k: 1, zoom: 1, px: 0, py: 0, f: 1500, size: 1200, shock: { id: 0, x: 0, y: 0 }, intro: 0 });
+export const newView = (): View => ({ yaw: -0.35, pitch: 0.18, k: 1, zoom: 1, px: 0, py: 0, f: 1500, size: 1200, shock: { id: 0, x: 0, y: 0 }, intro: 0, stars: [], links: [], clouds: [], gl: false });
 
 /* 은하의 별 하나하나. 별자리와 같은 회전, 같은 원근을 쓴다 */
 const STAR_V = `precision highp float;
@@ -117,7 +128,15 @@ export default function Cosmos({ view, stage }: { view: RefObject<View>; stage: 
     if (!gl) return;
     const star = program(gl, STAR_V, STAR_F);
     const line = program(gl, LINE_V, LINE_F);
-    if (!star || !line) return;
+    const quad = program(gl, QUAD_V, QUAD_F);
+    const link = program(gl, LINK_V, LINK_F);
+    if (!star || !line || !quad || !link) return;
+    const sky = new Sky();
+    const qb = gl.createBuffer();
+    const kb = gl.createBuffer();
+    const v0 = view.current;
+    v0.gl = true;
+    v0.onGl?.(true);
     const robot = navigator.webdriver;
     const still = robot || matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = Math.min(innerWidth, innerHeight) < 600;
@@ -143,7 +162,7 @@ export default function Cosmos({ view, stage }: { view: RefObject<View>; stage: 
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.clearColor(0.014, 0.014, 0.045, 1);
 
-    let dpr = Math.min(devicePixelRatio || 1, 1.5);
+    let dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.5);
     let mx = 0;
     let my = 0;
     const fit = () => {
@@ -192,9 +211,12 @@ export default function Cosmos({ view, stage }: { view: RefObject<View>; stage: 
         if (slow > 30 && frames > 80 && (dpr > 0.7 || stars > 12000)) {
           frames = 21;
           slow = 16;
-          dpr = Math.max(0.7, dpr * 0.75);
-          stars = Math.max(12000, Math.round(stars * 0.65));
-          fit();
+          // 배경 별부터 줄이고, 그래도 느리면 화질을 낮춘다 (화질을 낮추면 별자리의 별까지 흐려진다)
+          if (stars > 12000 && dpr <= 1.5) stars = Math.max(12000, Math.round(stars * 0.55));
+          else {
+            dpr = dpr > 1.5 ? 1.5 : dpr > 1 ? 1 : Math.max(0.7, dpr * 0.8);
+            fit();
+          }
         }
       }
       if (v.intro !== intro) {
@@ -246,10 +268,30 @@ export default function Cosmos({ view, stage }: { view: RefObject<View>; stage: 
       gl.uniform1f(star.u.dpr, dpr);
       gl.uniform4f(star.u.shock, v.shock.x, v.shock.y, sh * v.size * 0.55, Math.max(0, 1 - sh / 1.8));
       gl.drawArrays(gl.POINTS, 0, clouds + stars);
+
+      // 별자리: 선, 성운과 별 (빛을 더하는 방식이라 순서는 상관없다)
+      sky.update(v.stars, v.links, v.clouds, still ? 9 : dt, still ? 9 : at - 1.3);
+      const layer = (pr: NonNullable<typeof quad>, buf: WebGLBuffer | null, data: Float32Array, count: number, mode: number) => {
+        gl.useProgram(pr.p);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * 12), gl.DYNAMIC_DRAW);
+        attr(pr.p, "a", 4, 48, 0);
+        attr(pr.p, "c", 4, 48, 16);
+        attr(pr.p, "d", 4, 48, 32);
+        gl.uniform2f(pr.u.res, cv.width, cv.height);
+        gl.uniform2f(pr.u.mid, mx, my);
+        gl.uniform1f(pr.u.dpr, dpr);
+        gl.uniform1f(pr.u.t, still ? 20 : (now / 1000) % 1000);
+        gl.drawArrays(mode, 0, count);
+      };
+      if (sky.linkCount) layer(link, kb, sky.links, sky.linkCount, gl.TRIANGLE_STRIP);
+      if (sky.quadCount) layer(quad, qb, sky.quads, sky.quadCount, gl.TRIANGLES);
     };
     raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
+      v0.gl = false;
+      v0.onGl?.(false);
       ro.disconnect();
       document.documentElement.classList.remove("in-space");
       gl.getExtension("WEBGL_lose_context")?.loseContext();

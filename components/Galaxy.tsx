@@ -5,6 +5,7 @@ import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, f
 import { aiGraph, keywordGraph, type Graph } from "@/lib/keywords";
 import type { AnalysisT } from "@/lib/galaxyAi";
 import type { View } from "./Cosmos";
+import { rgb } from "@/lib/starGl";
 
 /**
  * 키워드 우주 (반 3D)
@@ -325,6 +326,27 @@ export default function Galaxy({
   const zoomRef = useRef(zoomAt);
   zoomRef.current = zoomAt;
   const zoomable = !!view;
+  const goHome = () => {
+    goalCam.current = HOME;
+    free.current = true;
+    setNudge((n) => n + 1);
+  };
+  /* 은하(WebGL)가 켜져 있으면 별, 선, 성운은 은하가 그린다. 여기는 이름과 누르는 자리만 남아 훨씬 가볍다 */
+  const [gl, setGl] = useState(false);
+  useEffect(() => {
+    if (!view) return;
+    const v = view.current;
+    v.onGl = setGl;
+    setGl(v.gl);
+    v.home = goHome;
+    v.zoomBy = (k) => {
+      const box = svgRef.current!.getBoundingClientRect();
+      zoomRef.current(k, box.left + box.width / 2, box.top + box.height / 2);
+    };
+    return () => {
+      v.onGl = v.home = v.zoomBy = undefined;
+    };
+  }, [view]);
   useEffect(() => {
     const el = svgRef.current;
     if (!el || !zoomable) return;
@@ -389,6 +411,33 @@ export default function Galaxy({
   const order = stars.map((_, i) => i);
   if (settled) order.sort((a, b) => P[b].z - P[a].z); // 먼 별부터 그린다
 
+  /* 선 하나의 굵기와 밝기 */
+  const look = (e: Graph["edges"][number]) => {
+    const on = focus !== null && (e.a === focus || e.b === focus);
+    const depth = (near01(P[e.a].z) + near01(P[e.b].z)) / 2;
+    const goalEdge = stars[e.a].goal || stars[e.b].goal;
+    return {
+      on,
+      depth,
+      goalEdge,
+      w: (0.5 + (e.w / maxW) * 2) * (0.6 + depth * 0.6) * (goalEdge ? 1.4 : 1),
+      a: gone(e.a) || gone(e.b) ? 0 : focus === null ? (0.18 + (e.w / maxW) * 0.4) * (0.5 + depth * 0.6) * (q ? 0.4 : 1) : on ? 0.95 : 0.05,
+    };
+  };
+  const alpha = (i: number) => {
+    const depth = 0.45 + near01(P[i].z) * 0.55;
+    return gone(i) ? 0 : dim(i) ? 0.2 * depth : near.has(i) ? 1 : depth;
+  };
+  /* 성운 하나의 자리와 크기. 시간 여행 중이면 그때 떠 있던 별로만 만든다 */
+  const cloud = (all: number[]) => {
+    const ids = all.some((i) => !gone(i)) ? all.filter((i) => !gone(i)) : all;
+    const cx = ids.reduce((t, i) => t + P[i].x, 0) / ids.length;
+    const cy = ids.reduce((t, i) => t + P[i].y, 0) / ids.length;
+    const spread = Math.max(40, ...ids.map((i) => Math.hypot(P[i].x - cx, P[i].y - cy)));
+    return { ids, cx, cy, spread, a: all.every(gone) ? 0 : focus !== null && !ids.some((i) => near.has(i)) ? 0.25 : 1 };
+  };
+  const paints = useMemo(() => new Map([...new Set(stars.map((s) => s.c)), GOLD].map((c) => [c, rgb(c)])), [stars]);
+
   const nova = selected ?? aim;
   const novaAt = nova ? stars.findIndex((s) => s.word === nova) : -1;
   const lastNova = useRef<string | null>(null);
@@ -396,6 +445,27 @@ export default function Galaxy({
     if (!view) return;
     const v = view.current;
     Object.assign(v, { yaw: rot.yaw, pitch: rot.pitch, k: k3, zoom: cam.z, px: cam.x, py: cam.y, f, size: Math.max(W, H) });
+    if (v.gl) {
+      const mx = W / 2;
+      const my = H / 2;
+      v.stars = stars.map((s, i) => ({ id: s.word, x: P[i].x - mx, y: P[i].y - my, r: s.r * P[i].s, c: paints.get(s.c)!, a: alpha(i), big: s.goal || s.r > 6 }));
+      v.links = graph.edges.map((e) => {
+        const [a, b] = [P[e.a], P[e.b]];
+        const m = mid(a, b);
+        const l = look(e);
+        return {
+          id: `${stars[e.a].word}-${stars[e.b].word}`,
+          x1: a.x - mx, y1: a.y - my, x2: b.x - mx, y2: b.y - my,
+          cx: 2 * m.x - (a.x + b.x) / 2 - mx, cy: 2 * m.y - (a.y + b.y) / 2 - my,
+          c1: paints.get(stars[e.a].c)!, c2: paints.get(stars[e.b].c)!,
+          w: l.w, a: l.a, dots: l.goalEdge, on: l.on,
+        };
+      });
+      v.clouds = [...groups].map(([key, all]) => {
+        const g = cloud(all);
+        return { id: key, x: g.cx - mx, y: g.cy - my, rx: g.spread * 1.9, ry: g.spread * 1.6, c: paints.get(stars[g.ids[0]].c)!, a: 0.3 * g.a };
+      });
+    }
     if (novaAt >= 0) {
       v.shock.x = P[novaAt].x - W / 2;
       v.shock.y = P[novaAt].y - H / 2;
@@ -425,7 +495,7 @@ export default function Galaxy({
       onKeyDown={
         interactive
           ? (e) => {
-              const k = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
+              const k = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
               if (!k) return;
               e.preventDefault();
               setRot((r) => ({ yaw: r.yaw + k[0], pitch: Math.max(-1.1, Math.min(1.1, r.pitch + k[1])) }));
@@ -463,7 +533,9 @@ export default function Galaxy({
               d.y = e.clientY;
               d.moved += Math.abs(dx) + Math.abs(dy);
               if (d.moved > 6 && flat) onFlatChange?.(false); // 평면에서 끌면 다시 입체로
-              setRot((r) => ({ yaw: r.yaw + dx * 0.008, pitch: Math.max(-1.1, Math.min(1.1, r.pitch - dy * 0.008)) }));
+              // 앞쪽 별이 손가락을 따라온다. 가까이 갔을수록 조금씩 돈다
+              const g = 0.008 / Math.max(1, camRef.current.z);
+              setRot((r) => ({ yaw: r.yaw - dx * g, pitch: Math.max(-1.1, Math.min(1.1, r.pitch + dy * g)) }));
             }
           : undefined
       }
@@ -488,11 +560,7 @@ export default function Galaxy({
       }}
       onDoubleClick={
         zoomable
-          ? () => {
-              goalCam.current = HOME;
-              free.current = true;
-              setNudge((n) => n + 1);
-            }
+          ? goHome
           : undefined
       }
       onMouseLeave={() => setHover(null)}
@@ -516,7 +584,7 @@ export default function Galaxy({
           <stop offset="30%" stopColor="#fff" stopOpacity={0.45} />
           <stop offset="100%" stopColor="#fff" stopOpacity={0} />
         </radialGradient>
-        {graph.edges.map((e, i) => (
+        {!gl && graph.edges.map((e, i) => (
           <linearGradient key={i} id={`${uid}e${i}`} gradientUnits="userSpaceOnUse" x1={P[e.a].x} y1={P[e.a].y} x2={P[e.b].x} y2={P[e.b].y}>
             <stop offset="0%" stopColor={stars[e.a].c} />
             <stop offset="100%" stopColor={stars[e.b].c} />
@@ -542,31 +610,25 @@ export default function Galaxy({
       </g>
 
       <g aria-hidden>
-        {[...groups].map(([key, all]) => {
-          // 시간 여행 중이면 그때 떠 있던 별로만 성운을 만든다
-          const ids = all.some((i) => !gone(i)) ? all.filter((i) => !gone(i)) : all;
-          const cx = ids.reduce((t, i) => t + P[i].x, 0) / ids.length;
-          const cyy = ids.reduce((t, i) => t + P[i].y, 0) / ids.length;
-          const spread = Math.max(40, ...ids.map((i) => Math.hypot(P[i].x - cx, P[i].y - cyy)));
+        {!gl && [...groups].map(([key, all]) => {
+          const { ids, cx, cy, spread, a } = cloud(all);
           return (
-            <g key={key} className="g-fade" style={{ opacity: all.every(gone) ? 0 : focus !== null && !ids.some((i) => near.has(i)) ? 0.25 : 1 }}>
-              <ellipse cx={cx} cy={cyy} rx={spread * 1.9} ry={spread * 1.5} fill={halo(stars[ids[0]].c)} opacity={0.34} />
+            <g key={key} className="g-fade" style={{ opacity: a }}>
+              <ellipse cx={cx} cy={cy} rx={spread * 1.9} ry={spread * 1.5} fill={halo(stars[ids[0]].c)} opacity={0.34} />
               {ids.filter((i) => !gone(i)).map((i) => (
                 <circle key={i} cx={P[i].x} cy={P[i].y} r={stars[i].r * 14 * P[i].s} fill={halo(stars[i].c)} opacity={0.2} />
               ))}
             </g>
           );
         })}
-        {stars.some((s) => s.goal) && (
+        {!gl && stars.some((s) => s.goal) && (
           <circle cx={P[stars.length - 1].x} cy={P[stars.length - 1].y} r={150} fill={halo(GOLD)} opacity={0.4} />
         )}
       </g>
 
       <g aria-hidden>
-        {graph.edges.map((e, i) => {
-          const on = focus !== null && (e.a === focus || e.b === focus);
-          const depth = (near01(P[e.a].z) + near01(P[e.b].z)) / 2;
-          const goalEdge = stars[e.a].goal || stars[e.b].goal;
+        {!gl && graph.edges.map((e, i) => {
+          const { on, depth, goalEdge, w, a } = look(e);
           return (
             <g key={i}>
             <path
@@ -575,18 +637,11 @@ export default function Galaxy({
               className={goalEdge ? "g-fade" : "g-fade g-draw"}
               pathLength={goalEdge ? undefined : 1}
               stroke={`url(#${uid}e${i})`}
-              strokeWidth={(0.5 + (e.w / maxW) * 2) * (0.6 + depth * 0.6) * (goalEdge ? 1.4 : 1)}
+              strokeWidth={w}
               strokeLinecap="round"
               strokeDasharray={goalEdge ? "1 5" : undefined}
               style={{
-                opacity:
-                  gone(e.a) || gone(e.b)
-                    ? 0
-                    : focus === null
-                      ? (0.18 + (e.w / maxW) * 0.4) * (0.5 + depth * 0.6) * (q ? 0.4 : 1)
-                      : on
-                        ? 0.95
-                        : 0.05,
+                opacity: a,
                 animationDelay: goalEdge ? undefined : `calc(var(--g-in, 0s) + ${(0.7 + (i % 24) * 0.05).toFixed(2)}s)`,
               }}
             />
@@ -659,7 +714,6 @@ export default function Galaxy({
         {order.map((i) => {
           const s = stars[i];
           const p = P[i];
-          const depth = near01(p.z);
           const r = s.r * p.s;
           const big = s.goal || s.r > 6;
           return (
@@ -670,7 +724,7 @@ export default function Galaxy({
               className="g-fade"
               style={{
                 cursor: onSelect ? "pointer" : undefined,
-                opacity: gone(i) ? 0 : dim(i) ? 0.2 * (0.45 + depth * 0.55) : near.has(i) ? 1 : 0.45 + depth * 0.55,
+                opacity: alpha(i),
                 pointerEvents: gone(i) ? "none" : undefined,
               }}
               onMouseEnter={() => setHover(i)}
@@ -678,9 +732,9 @@ export default function Galaxy({
               onClick={interactive ? undefined : () => pick(s.word)}
             >
               <g className="g-pop" style={{ animationDelay: `calc(var(--g-in, 0s) + ${(0.15 + (i % 30) * 0.045).toFixed(2)}s)` }}>
-              <circle r={r * 7} fill={halo(s.c)} opacity={0.75} />
-              {big && <circle r={r * 1.6} fill="none" stroke={s.c} strokeWidth={1.2} className="g-pulse" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />}
-              {big && (
+              {!gl && <circle r={r * 7} fill={halo(s.c)} opacity={0.75} />}
+              {!gl && big && <circle r={r * 1.6} fill="none" stroke={s.c} strokeWidth={1.2} className="g-pulse" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />}
+              {!gl && big && (
                 <g className="g-flare" fill={`url(#${uid}ray)`} style={{ animationDelay: `${(i % 5) * 0.7}s` }}>
                   <ellipse rx={r * 9} ry={r * 0.22} />
                   <ellipse rx={r * 0.22} ry={r * 7} />
@@ -688,8 +742,8 @@ export default function Galaxy({
                   {s.goal && <ellipse rx={r * 5} ry={r * 0.18} transform="rotate(-45)" />}
                 </g>
               )}
-              <circle r={r} fill={s.c} data-core="" />
-              <circle r={r * 1.5} fill={`url(#${uid}ray)`} />
+              <circle r={gl ? Math.max(12, r * 1.6) : r} fill={s.c} fillOpacity={gl ? 0 : 1} data-core="" />
+              {!gl && <circle r={r * 1.5} fill={`url(#${uid}ray)`} />}
               {hover === i && !compact && <circle r={r + 4} fill="none" stroke="#fff" strokeWidth={1.4} className="g-ripple" />}
               </g>
               {fresh?.has(s.word) && !gone(i) && <circle r={r + 4} fill="none" stroke={s.c} strokeWidth={2} className="g-born" />}
