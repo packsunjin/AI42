@@ -149,7 +149,10 @@ export async function startCloud(dataDir: string) {
         continue;
       }
     }
-    if (!cur) break; // 처음 쓰는 것: 첫 저장 때 만든다
+    if (!cur) {
+      s.changes = -1; // 처음 쓰는 것: 바뀐 게 없어도 한 번 올려서 저장이 되는지 확인한다
+      break;
+    }
     try {
       // 내가 가져간다. 옛 서버가 그 사이에 저장했으면 다시 읽는다
       s.rev = await point(s, { ...cur.fields, owner: str(randomUUID()) }, cur.updateTime);
@@ -187,6 +190,7 @@ async function upload(s: State, db: DatabaseSync, changes: number) {
   );
   s.slot = slot;
   s.changes = changes;
+  if (!s.savedAt) console.log(`[저장] 파이어베이스에 저장했어요 (${Math.ceil(zip.length / 1024)}KB)`);
   s.savedAt = Date.now();
 }
 
