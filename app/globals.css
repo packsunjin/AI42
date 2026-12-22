@@ -3742,3 +3742,19 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   .auth-card .muted a, .pass-box .muted a { color: #dfe6ff; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 }
 @layer components { .space-side { background: rgb(8 9 26 / 0.95); } }
+
+/* 적는 동안 숫자가 바뀌어도 칸과 단추가 밀리지 않게 자리를 미리 잡아 둔다 */
+@layer components {
+  .status-pill { min-width: 88px; }
+  .doc-outline-item small { min-width: 50px; text-align: right; font-variant-numeric: tabular-nums; }
+  .doc-outline-item i { flex: none; }
+  .doc-outline-sum { font-variant-numeric: tabular-nums; }
+  .counter { min-width: 196px; text-align: right; white-space: nowrap; line-height: 1.35; }
+  .counter small { display: block; font-size: 11.5px; color: var(--muted); }
+  @media (max-width: 1240px) { .counter { text-align: left; } }
+  @media (max-width: 640px) {
+    .paper-bar .presence .muted, .paper-bar .presence > small, .paper-bar .presence > span:last-child:not(:first-child) { display: none; }
+    .counter { flex: 1; min-width: 170px; }
+    .paper-bar select { max-width: 130px; }
+  }
+}

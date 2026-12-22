@@ -312,8 +312,8 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <span className="spacer" />
-          <button type="button" className="btn-sm who-btn" aria-pressed={who} onClick={() => setWho((v) => !v)}>
-            <Palette size={14} /> 쓴 사람 색
+          <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
+            <Palette size={14} /> <span className="hide-sm">쓴 사람 색</span>
           </button>
           <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
             <Sparkles size={14} /> 키워드 우주
@@ -329,11 +329,12 @@ export default function DocEditor({
             </button>
           )}
           <span className="counter" title="NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
-            {count.chars.toLocaleString()}자 <span className="hide-sm">(공백 빼고 {count.noSpace.toLocaleString()}자)</span>,{" "}
+            {count.chars.toLocaleString()}자,{" "}
             <b className={limit && count.bytes > limit ? "over" : ""}>
               {count.bytes.toLocaleString()}
               {limit ? ` / ${limit.toLocaleString()}` : ""} 바이트
             </b>
+            <small>공백 빼고 {count.noSpace.toLocaleString()}자</small>
           </span>
           <select aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
             {BYTE_PRESETS.map((p, i) => (
@@ -357,7 +358,7 @@ export default function DocEditor({
                 >
                   <i>{n + 1}</i>
                   <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
-                  <small>{x.chars > 0 ? `${x.chars}자` : "비어 있음"}</small>
+                  <small>{x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}</small>
                 </button>
               ))}
             </nav>

@@ -23,6 +23,25 @@ const STOP = new Set(
     "the and for with that this from are was were have has"
   ).split(" "),
 );
+/** 인사말, "저는" 같은 말, 뜻 없이 붙는 말 */
+const CHAT = new Set(
+  (
+    "저는 저도 저의 저를 저만 제가 저와 나는 나도 나의 나를 내가 나와 너는 네가 이는 그는 " +
+    "안녕 안녕하세 안녕하십 여러분 감사 고맙 반갑 죄송 이름 저희들 우리들 " +
+    "먼저 우선 그럼 이제 지금 오늘 어제 내일 바로 다시 계속 항상 거의 약간 일단 만약 혹시 비록 및 " +
+    "것이 것은 것을 것도 것과 거의 수가 수도 점이 점을 점은 때는 때에 뿐만 만큼 모두 전부 다른 여러 새로운 이런 그런 저런 이러한 그러한 " +
+    "학년 때문에 통하 대하 위하 관하 의하 인하 좋아 가능 " +
+    "ㅋㅋ ㅎㅎ"
+  ).split(" "),
+);
+/** 존댓말 끝: "탐구했습니다" → 탐구, "학생입니다" → 학생, "안녕하세요" → 안녕 */
+const POLITE =
+  /(하였습니다|되었습니다|시켰습니다|했습니다|됐습니다|이었습니다|였습니다|습니다|합니다|됩니다|입니다|습니까|입니까|합니까|하십시오|하세요|이에요|예요|했어요|됐어요|해요|돼요|네요|세요|어요|아요|에요|여요|지요|죠)$/;
+/** 앞이 명사인 것 (나머지는 "먹었습니다"처럼 동사라서 버린다) */
+const NOUN_POLITE = /^(하|되|시켰|했|됐|합|됩|입|이었|이에|예|해|돼)/;
+/** "저는 박선진입니다" 처럼 자기를 소개한 이름 */
+const INTRO = /(?:저는|나는|이름은)\s+(?:\d+\S*\s+){0,3}([김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노][가-힣]{2})(?=\s*(?:입니다|이고|이라|라고|합니다|이에요|예요|이다|[.,\n]|$))/g;
+
 const HEADINGS = new Set(
   KINDS.flatMap((k) => k.body.split("\n"))
     .map((l) => l.trim())
@@ -60,18 +79,32 @@ function stem(w: string) {
   return w;
 }
 
+/** 글에 나온 말 하나 → 키워드. 키워드가 아니면 null */
+function toWord(raw: string): string | null {
+  const end = raw.match(POLITE)?.[0];
+  if (end) {
+    const head = raw.slice(0, -end.length);
+    if (head.length < 2 || !NOUN_POLITE.test(end)) return null;
+    raw = head;
+  } else if (VERBY.test(raw) || isVerbForm(raw)) return null;
+  if (CHAT.has(raw) || (raw.length === 2 && raw[1] === "를")) return null; // 표를, 나를
+  const w = stem(raw);
+  if (w.length < 2 || STOP.has(w) || STOP.has(raw) || CHAT.has(w)) return null;
+  if (/^[a-z0-9]+$/.test(w) && (w.length < 3 || /^(.)\1+$/.test(w))) return null; // mm, cm 같은 단위와 dddd
+  if (w.length === 2 && /[고게며에]$/.test(raw) && raw === w) return null; // 먹고, 넣고, 개에
+  return w;
+}
+
 export type Keyword = { word: string; n: number };
 
 export function keywords(text: string, max = 36): Keyword[] {
   const counts = new Map<string, number>();
+  const names = new Set([...text.matchAll(INTRO)].map((m) => m[1]));
   for (const line of text.split("\n")) {
     if (HEADINGS.has(line.trim())) continue; // 양식 제목은 세지 않는다
     for (const raw of line.match(/[가-힣]+|[A-Za-z][A-Za-z0-9]+/g) ?? []) {
-      if (VERBY.test(raw) || isVerbForm(raw)) continue;
-      const w = stem(raw);
-      if (w.length < 2 || STOP.has(w) || STOP.has(raw)) continue;
-      if (/^[a-z0-9]+$/.test(w) && w.length < 3) continue; // mm, cm 같은 단위
-      if (w.length === 2 && /[고게며에]$/.test(raw) && raw === w) continue; // 먹고, 넣고, 개에
+      const w = toWord(raw);
+      if (!w || names.has(w)) continue;
       counts.set(w, (counts.get(w) ?? 0) + 1);
     }
   }
@@ -117,7 +150,7 @@ export function keywordGraph(text: string, max = 28, goal = ""): Graph {
     if (HEADINGS.has(sentence.trim())) continue;
     const seen = new Set<number>();
     for (const raw of sentence.match(TOKEN) ?? []) {
-      const i = index.get(stem(raw));
+      const i = index.get(toWord(raw) ?? "");
       if (i !== undefined) seen.add(i);
     }
     if (terms.length && terms.some((t) => sentence.includes(t))) {
@@ -145,7 +178,8 @@ export function ownersOf(runs: { text: string; userId: number | null }[]) {
   for (const r of runs) {
     if (r.userId === null) continue;
     for (const raw of r.text.match(TOKEN) ?? []) {
-      const w = stem(raw);
+      const w = toWord(raw);
+      if (!w) continue;
       const m = by.get(w) ?? new Map<number, number>();
       m.set(r.userId, (m.get(r.userId) ?? 0) + 1);
       by.set(w, m);
