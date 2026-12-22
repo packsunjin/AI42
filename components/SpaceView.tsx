@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Box, Copy, Download, Link2, Pause, Play, Search, Sparkles, Square, X } from "lucide-react";
+import { Box, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Link2, Pause, Play, Search, Sparkles, Square, X } from "lucide-react";
 import Galaxy, { analyze } from "./Galaxy";
+import Cosmos, { newView } from "./Cosmos";
 import { aiGraph, keywordGraph, sentencesWith } from "@/lib/keywords";
 import { analyze as runAi, cachedAnalysis, savePng } from "@/lib/galaxyClient";
 import { shareGalaxy } from "@/app/actions";
@@ -62,6 +63,11 @@ export default function SpaceView({
       setSharing(false);
     }
   }
+  const root = useRef<HTMLDivElement>(null);
+  const view = useRef(newView());
+  /** 감상 모드: null = 끔, 0 = 제목, 1.. = 별 하나씩, 마지막 = 전체 */
+  const [scene, setScene] = useState<number | null>(null);
+  const [hold, setHold] = useState(false);
   const [aiMsg, setAiMsg] = useState("");
   const [query, setQuery] = useState("");
 
@@ -150,8 +156,47 @@ export default function SpaceView({
     }
   }
 
+  /* 감상 모드: 많이 쓴 별부터 하나씩 날아가며 그 말이 나온 문장을 자막으로 */
+  const cast = top.slice(0, 7);
+  const end = cast.length + 1;
+  const showing = scene !== null;
+  const star = scene !== null && scene > 0 && scene < end ? cast[scene - 1] : null;
+  const startShow = () => {
+    setPick(null);
+    setQuery("");
+    setPlaying(false);
+    setStep(-1);
+    setFlat(false);
+    setHold(false);
+    setScene(0);
+    view.current.intro++;
+    root.current?.requestFullscreen?.().catch(() => {});
+  };
+  const stopShow = () => {
+    setScene(null);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  };
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    if (scene === null || hold || scene >= end) return;
+    const id = setTimeout(() => setScene(scene + 1), scene === 0 ? 5200 : 6500);
+    return () => clearTimeout(id);
+  }, [scene, hold, end]);
+  useEffect(() => {
+    const out = () => !document.fullscreenElement && setScene(null);
+    document.addEventListener("fullscreenchange", out);
+    return () => document.removeEventListener("fullscreenchange", out);
+  }, []);
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => {
+      if (showing) {
+        if (e.key === "Escape") stopShow();
+        else if (e.key === "ArrowRight") setScene((n) => Math.min(end, (n ?? 0) + 1));
+        else if (e.key === "ArrowLeft") setScene((n) => Math.max(0, (n ?? 0) - 1));
+        else return;
+        e.preventDefault();
+      } else if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", esc);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -159,7 +204,7 @@ export default function SpaceView({
       window.removeEventListener("keydown", esc);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, [onClose, showing, end]);
 
   const choose = (w: string | null) => {
     setPick(w);
@@ -173,9 +218,9 @@ export default function SpaceView({
   function termsOf(w: string) {
     return [w, ...(on?.concepts.find((c) => c.name === w)?.aliases ?? [])].filter(Boolean);
   }
-  const find = (t: string, max: number) => {
+  const find = (t: string, max: number, word = pick!) => {
     const seen = new Set<string>();
-    return termsOf(pick!)
+    return termsOf(word)
       .flatMap((w) => sentencesWith(t, w, max))
       .filter((l) => !seen.has(l) && seen.add(l))
       .slice(0, max);
@@ -186,10 +231,18 @@ export default function SpaceView({
       : find(text, 8).map((l) => ({ from: "", l }))
     : [];
 
+  const line = star ? (find(text, 1, star.word)[0] ?? "") : "";
+  const cut = star ? (termsOf(star.word).find((w) => line.includes(w)) ?? "") : "";
+  const mates = star ? graph.edges.filter((e) => graph.nodes[e.a].word === star.word || graph.nodes[e.b].word === star.word).length : 0;
+
   return createPortal(
-    <div className="space" role="dialog" aria-modal="true" aria-label={`${title} 키워드 우주`}>
+    <div ref={root} className={showing ? (star ? "space space-show" : "space space-show show-wide") : "space"} role="dialog" aria-modal="true" aria-label={`${title} 키워드 우주`}>
+      <Cosmos view={view} stage={stage} />
       <div className="space-map">
         <div className="space-tools">
+          <button type="button" className="space-play" onClick={startShow}>
+            <Clapperboard size={15} /> 감상하기
+          </button>
           <div className="space-seg" role="group" aria-label="보기 방식">
             <button type="button" aria-pressed={!flat} onClick={() => setFlat(false)}>
               <Box size={14} /> 입체
@@ -226,7 +279,7 @@ export default function SpaceView({
             className="space-ghost"
             onClick={() => {
               const svg = document.querySelector<SVGSVGElement>(".space svg.galaxy");
-              if (svg) savePng(svg, title);
+              if (svg) savePng(svg, title, root.current?.querySelector<HTMLCanvasElement>("canvas.cosmos"));
             }}
           >
             <Download size={14} /> 이미지로 저장
@@ -254,7 +307,7 @@ export default function SpaceView({
               }}
             />
           </label>
-          <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요" : "끌어서 돌려 보세요. 별을 누르면 평면으로 펼쳐져요"}</span>
+          <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요. 두 번 누르면 처음 크기로" : "끌면 돌아가고, 휠을 굴리면 가까이 가요. 별을 누르면 펼쳐져요"}</span>
         </div>
         <div className="space-stage" ref={stage}>
         <p className="space-stats" aria-live="polite">
@@ -283,6 +336,11 @@ export default function SpaceView({
           visible={visible}
           fresh={fresh}
           query={query}
+          bare
+          view={view}
+          aim={star ? star.word : pick}
+          aimZoom={star ? 2.3 : 1.35}
+          aimY={star ? -0.1 : 0}
         />
         {colorBy === "person" && people && (
           <div className="space-legend">
@@ -321,6 +379,66 @@ export default function SpaceView({
         )}
         </div>
       </div>
+
+      {showing && (
+        <div className="show" aria-live="polite">
+          <i className="show-bar" />
+          <div className="show-text" key={scene}>
+            {star ? (
+              <>
+                <h2>{star.word}</h2>
+                {line && (
+                  <p>
+                    {cut ? (
+                      <>
+                        {line.slice(0, line.indexOf(cut))}
+                        <mark>{cut}</mark>
+                        {line.slice(line.indexOf(cut) + cut.length)}
+                      </>
+                    ) : (
+                      line
+                    )}
+                  </p>
+                )}
+                <small>
+                  {star.n}번 썼고, 다른 별 {mates}개와 이어져 있어요
+                </small>
+              </>
+            ) : scene === 0 ? (
+              <div className="show-title">
+                <h2>{title}</h2>
+                <small>
+                  별 {graph.nodes.length}개, 별자리 선 {graph.edges.length}개로 된 우주
+                </small>
+              </div>
+            ) : (
+              <div className="show-title">
+                <h2>여기까지, 우리가 쓴 우주</h2>
+                <small>{title}</small>
+              </div>
+            )}
+          </div>
+          <div className="show-ctl">
+            <ol aria-hidden>
+              {Array.from({ length: end + 1 }, (_, i) => (
+                <li key={i} className={i < scene! ? "past" : i === scene ? (hold ? "now hold" : "now") : ""} style={{ "--len": i === 0 ? "5.2s" : "6.5s" } as React.CSSProperties} />
+              ))}
+            </ol>
+            <button type="button" onClick={() => setScene(Math.max(0, scene! - 1))} aria-label="이전 별">
+              <ChevronLeft size={18} />
+            </button>
+            <button type="button" onClick={() => (scene! >= end ? startShow() : setHold(!hold))} aria-label={scene! >= end ? "처음부터 다시" : hold ? "이어서 보기" : "잠깐 멈추기"}>
+              {hold || scene! >= end ? <Play size={17} /> : <Pause size={17} />}
+            </button>
+            <button type="button" onClick={() => setScene(Math.min(end, scene! + 1))} aria-label="다음 별">
+              <ChevronRight size={18} />
+            </button>
+            <button type="button" className="show-end" onClick={stopShow}>
+              끝내기
+            </button>
+          </div>
+        </div>
+      )}
 
       <aside className="space-side">
         <div className="space-head">

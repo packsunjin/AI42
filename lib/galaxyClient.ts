@@ -78,9 +78,10 @@ export async function analyze(opts: {
 }
 
 /** 화면의 우주를 PNG로 내려받는다 (발표 자료, 보고서에 붙이기) */
-export async function savePng(svg: SVGSVGElement, name: string) {
+export async function savePng(svg: SVGSVGElement, name: string, backdrop?: HTMLCanvasElement | null) {
   const vb = svg.viewBox.baseVal;
   const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.querySelectorAll(".g-flow, .g-pulse, .g-nova, .g-flash, .g-ripple").forEach((el) => el.remove());
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", String(vb.width));
   clone.setAttribute("height", String(vb.height));
@@ -109,6 +110,14 @@ export async function savePng(svg: SVGSVGElement, name: string) {
     canvas.height = vb.height * scale;
     const ctx = canvas.getContext("2d")!;
     ctx.scale(scale, scale);
+    ctx.fillStyle = "#04040d";
+    ctx.fillRect(0, 0, vb.width, vb.height);
+    if (backdrop?.width) {
+      const b = backdrop.getBoundingClientRect();
+      const s = svg.getBoundingClientRect();
+      const k = backdrop.width / b.width;
+      ctx.drawImage(backdrop, (s.left - b.left) * k, (s.top - b.top) * k, s.width * k, s.height * k, 0, 0, vb.width, vb.height);
+    }
     ctx.drawImage(img, 0, 0);
     const png = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/png"));
     if (!png) throw new Error("이미지를 만들지 못했어요.");

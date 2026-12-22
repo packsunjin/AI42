@@ -3505,7 +3505,9 @@ html.still .card::before, html.still .paper::before { animation: none !important
   .galaxy .g-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: g-draw 1.4s cubic-bezier(0.4, 0.1, 0.2, 1) both; }
   @keyframes g-draw { to { stroke-dashoffset: 0; } }
   /* 선을 따라 빛이 흐른다 */
-  .galaxy .g-flow { stroke-dasharray: 0.09 0.41; animation: g-flow 3s linear infinite; mix-blend-mode: screen; }
+  .galaxy .g-flow { stroke-dasharray: 0.05 0.45; animation: g-flow 3s linear infinite, g-seen 0.8s ease-out backwards; }
+  .galaxy .g-label { animation: g-seen 0.7s ease-out backwards; }
+  @keyframes g-seen { from { opacity: 0; } }
   @keyframes g-flow { from { stroke-dashoffset: 0.5; } to { stroke-dashoffset: 0; } }
   /* 큰 별: 고리가 퍼지고, 빛살이 반짝 */
   .galaxy .g-pulse { transform-box: fill-box; transform-origin: center; animation: g-pulse 3.2s ease-out infinite; }
@@ -3527,3 +3529,94 @@ html.still .card::before, html.still .paper::before { animation: none !important
   }
 }
 html.still .galaxy .g-flow, html.still .galaxy .g-pulse, html.still .galaxy .g-flare { animation-iteration-count: 1 !important; }
+
+/* ---------- 키워드 우주: 진짜 은하 속으로 ---------- */
+@layer components {
+  .space { background: #04040d; isolation: isolate; }
+  .cosmos { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; pointer-events: none; }
+  .space { --g-in: 1.3s; }
+  html.still .space { --g-in: 0s; }
+  .space-map { background: none; box-shadow: none; }
+  .space .galaxy, .share-space .galaxy { background: none; overflow: visible; }
+  .space-stage { overflow: visible; }
+  .space .space-tools { position: relative; z-index: 2; background: linear-gradient(180deg, rgb(4 4 13 / 0.8), rgb(4 4 13 / 0.35) 70%, transparent); }
+  .space-stats { text-shadow: 0 1px 6px #04040d; }
+  .space-time { z-index: 2; }
+  .space-side { position: relative; z-index: 3; background: rgb(8 8 24 / 0.78); }
+  .share-space { position: relative; isolation: isolate; background: #04040d; overflow: hidden; border-radius: 14px; width: 100%; height: min(78vh, 760px); }
+  .share-space .galaxy { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .space-tools .space-play {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 16px; border: 0; border-radius: 10px;
+    background: #fff; color: #0b0d26; font-weight: 750; font-size: 14px;
+  }
+  .space-tools .space-play:hover { background: #dfe6ff; color: #0b0d26; }
+
+  .galaxy.settled .g-pop, .galaxy.settled .g-label { animation: none; }
+  .galaxy.settled .g-draw { animation: none; stroke-dashoffset: 0; }
+  .galaxy.settled .g-flow { animation: g-flow 3s linear infinite; }
+
+  /* 별을 고르면 초신성 */
+  .galaxy .g-nova { transform-box: fill-box; transform-origin: center; animation: g-nova 1.5s cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+  @keyframes g-nova { from { transform: scale(0.2); opacity: 1; } to { transform: scale(9); opacity: 0; } }
+  .galaxy .g-flash { transform-box: fill-box; transform-origin: center; animation: g-flash 0.9s ease-out both; }
+  @keyframes g-flash { 0% { transform: scale(0.1); opacity: 1; } 25% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+
+  /* 감상 모드 */
+  .space-show { grid-template-columns: minmax(0, 1fr); cursor: default; }
+  .space-show .space-tools, .space-show .space-side, .space-show .space-time, .space-show .space-stats, .space-show .space-legend { display: none; }
+  .space-show .space-map { height: 100vh; height: 100dvh; }
+  .show { position: absolute; inset: 0; z-index: 4; pointer-events: none; color: #fff; }
+  .show::before, .show-bar { content: ""; position: absolute; left: 0; right: 0; height: 8vh; background: #000; }
+  .show::before { top: 0; animation: bar-top 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .show-bar { bottom: 0; animation: bar-bottom 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes bar-top { from { transform: translateY(-100%); } }
+  @keyframes bar-bottom { from { transform: translateY(100%); } }
+  .show-text {
+    position: absolute; left: 0; right: 0; bottom: 8vh;
+    padding: 90px max(24px, 8vw) 36px;
+    background: linear-gradient(0deg, rgb(4 4 13 / 0.88), rgb(4 4 13 / 0.55) 55%, transparent);
+  }
+  .show-text h2 { margin: 0; font-size: clamp(40px, 6.4vw, 104px); font-weight: 850; line-height: 1.05; letter-spacing: -0.055em; word-break: keep-all; animation: show-in 1.1s 0.35s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+  .show-text p { margin: 16px 0 0; max-width: 40em; font-size: clamp(17px, 1.7vw, 26px); line-height: 1.6; color: rgb(255 255 255 / 0.92); word-break: keep-all; animation: show-in 1.1s 0.75s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+  .show-text mark { color: #14142a; background: #ffe45e; border-radius: 3px; padding: 0 4px; }
+  .show-text small { display: block; margin-top: 12px; font-size: 15px; color: rgb(255 255 255 / 0.66); animation: show-in 1.1s 1.05s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+  .show-text:has(.show-title) { inset: 0; display: grid; place-items: center; text-align: center; padding: 8vh 6vw; background: radial-gradient(60% 40% at 50% 50%, rgb(4 4 13 / 0.45), transparent); }
+  .show-title h2, .show-title small { text-shadow: 0 0 40px #04040d, 0 0 12px rgb(4 4 13 / 0.8); }
+  .show-title h2 { font-size: clamp(44px, 8.4vw, 140px); animation-delay: 1s; animation-duration: 1.8s; }
+  .show-title small { font-size: clamp(15px, 1.4vw, 20px); margin-top: 20px; animation-delay: 1.8s; }
+  @keyframes show-in { from { opacity: 0; transform: translateY(22px) scale(1.03); filter: blur(12px); } }
+  .show-ctl { position: absolute; left: max(24px, 8vw); right: max(24px, 8vw); bottom: 0; height: 8vh; min-height: 44px; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .show-ctl ol { flex: 1; display: flex; gap: 6px; margin: 0 16px 0 0; padding: 0; list-style: none; }
+  .show-ctl li { flex: 1; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.2); overflow: hidden; }
+  .show-ctl li::after { content: ""; display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+  .show-ctl li.past::after, .show-ctl li.now:last-child::after { transform: none; }
+  .show-ctl li.now:not(:last-child)::after { animation: show-len var(--len) linear both; }
+  .show-ctl li.hold::after { animation-play-state: paused !important; }
+  @keyframes show-len { to { transform: none; } }
+  .show-ctl button { min-width: 40px; height: 40px; padding: 0 10px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: #fff; font-size: 14px; font-weight: 650; }
+  .show-ctl button:hover { background: rgb(255 255 255 / 0.14); }
+  /* 큰 제목이 뜰 때는 별자리가 한 걸음 물러난다 */
+  .space-stage > svg.galaxy { transition: opacity 1.2s ease; }
+  .show-wide .space-stage > svg.galaxy { opacity: 0.3; }
+  /* 자막 뒤로는 별 이름이 비치지 않게 */
+  .space-show:not(.show-wide) .space-stage { mask-image: linear-gradient(#000 56%, transparent 68%); }
+  .space-show .g-nova { animation-duration: 2.2s; }
+
+  @media (max-width: 860px) {
+    .space-show .space-map { height: 100dvh; }
+    .space { overflow-y: auto; }
+    .space .cosmos { position: fixed; }
+    .show { position: fixed; }
+    .show-text { padding-left: 20px; padding-right: 20px; }
+    .show-ctl { left: 16px; right: 12px; }
+    .show-ctl ol { margin-right: 6px; gap: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .galaxy .g-nova, .galaxy .g-flash { display: none; }
+    .galaxy .g-label { animation: none; }
+    .show::before, .show-bar, .show-text * { animation: none !important; }
+    .space { --g-in: 0s; }
+  }
+}

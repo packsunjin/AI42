@@ -83,7 +83,7 @@ export default function Nebula() {
     addEventListener("pointermove", onMove, { passive: true });
     const draw = (now: number) => {
       raf = still ? 0 : requestAnimationFrame(draw);
-      if (now - last < 33) return; // 30장/초면 충분
+      if (now - last < 33 || document.documentElement.classList.contains("in-space")) return; // 30장/초면 충분, 키워드 우주에 가려지면 쉰다
       last = now;
       mx += (tx - mx) * 0.05;
       my += (ty - my) * 0.05;
