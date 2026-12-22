@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
-import { isHeading, ownersOf, sections } from "@/lib/docView";
+import { headingLines, ownersOf, sections } from "@/lib/docView";
 import { applyEdits, editsFor, findGaps, ruleOf, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
 import TableDialog from "./TableDialog";
@@ -511,11 +511,12 @@ export default function DocEditor({
   const backdrop = useMemo(() => {
     let pos = 0;
     let h = 0;
+    const heads = headingLines(view.value);
     const at = new Map(blocks.flatMap((b) => Array.from({ length: b.to - b.from + 1 }, (_, i) => [b.from + i, b] as const)));
     return view.value.split("\n").map((line, i) => {
       const start = pos;
       pos += line.length + 1;
-      const head = isHeading(line);
+      const head = heads.has(i);
       if (head) h++;
       let body: React.ReactNode = line || "\u200b";
       if (who && line) {

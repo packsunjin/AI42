@@ -230,6 +230,8 @@ function migrate(db: DatabaseSync): DatabaseSync {
   // 공유 링크 (키워드 우주, 별자리만), 추천 코드
   addColumn(db, "docs", "share_token", "TEXT");
   addColumn(db, "teams", "share_token", "TEXT");
+  // 완성본의 제목, 이름, 글꼴 (lib/paper.ts 의 Cover 를 JSON 으로)
+  addColumn(db, "docs", "cover", "TEXT NOT NULL DEFAULT ''");
   addColumn(db, "teams", "ref_code", "TEXT");
   addColumn(db, "teams", "referred_by", "INTEGER");
   addColumn(db, "orders", "ref_team_id", "INTEGER");

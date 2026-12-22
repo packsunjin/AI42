@@ -35,6 +35,9 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         </div>
         <HeadSky text={docText(doc.id)} />
         <div className="row">
+          <Link href={`/docs/${doc.id}/paper`} className="btn btn-primary">
+            완성본
+          </Link>
           <Link href={`/docs/${doc.id}/history`} className="btn">
             버전 기록
           </Link>

@@ -79,29 +79,36 @@ export function aiLog(docId: number) {
   return { uses, chars, answers: answersOf(docId) };
 }
 
-/** 보고서 끝에 붙일 글 */
-export function aiLogText(title: string, log: ReturnType<typeof aiLog>) {
+/** 보고서에 적을 줄들. uses: AI를 쓴 기록 (없으면 빈 배열), own: 직접 채운 곳 */
+export function aiLines(log: ReturnType<typeof aiLog>): { uses: string[]; own: string[] } {
   const { uses, chars, answers } = log;
   const who = new Map<string, number>();
   for (const a of answers) who.set(a.name, (who.get(a.name) ?? 0) + 1);
   const own = answers.length
     ? [`직접 채운 곳: 글자리의 빈 곳 찾기가 물은 질문에 모둠원이 답해서 ${answers.length}곳을 채웠습니다 (${[...who].map(([n, k]) => `${n} ${k}곳`).join(", ")}).`]
     : [];
-  // 다른 곳에서 AI로 쓴 글을 붙였는지는 알 수 없으니, 안 썼다고 단정하지 않는다
-  if (!uses.length)
-    return ["AI 활용 내역", `글자리 안에서 이 문서("${title}")에 AI를 쓴 기록은 없습니다.`, "다른 AI로 쓴 초안: (있으면 어떤 AI에게 무엇을 부탁했는지, 없으면 '없음')", ...own].join("\n");
+  if (!uses.length) return { uses: [], own };
   const kinds = [...new Set(uses.map((u) => u.via))].join(", ");
   const pct = chars.own + chars.ai ? Math.round((chars.ai / (chars.own + chars.ai)) * 100) : 0;
   const lines = uses.map((u) => {
     const what = u.request ? `"${u.request}"라고 부탁함` : "수정 제안을 받음";
     return `- ${u.day.replaceAll("-", ".")} ${u.name}: ${what}. 제안 ${u.total}개 중 ${u.accepted}개 수락, ${u.rejected}개 거절.`;
   });
-  return [
-    "AI 활용 내역",
-    `사용한 AI: ${kinds}`,
-    "사용 방법: AI는 문서를 직접 고치지 않고 수정 제안만 했으며, 모둠원이 읽고 수락한 것만 반영했습니다.",
-    ...lines,
-    ...own,
-    `반영된 글자: 직접 쓴 글자 ${chars.own.toLocaleString()}자, AI 제안으로 들어간 글자 ${chars.ai.toLocaleString()}자 (${pct}%).`,
-  ].join("\n");
+  return {
+    uses: [
+      `사용한 AI: ${kinds}`,
+      "사용 방법: AI는 문서를 직접 고치지 않고 수정 제안만 했으며, 모둠원이 읽고 수락한 것만 반영했습니다.",
+      ...lines,
+      `반영된 글자: 직접 쓴 글자 ${chars.own.toLocaleString()}자, AI 제안으로 들어간 글자 ${chars.ai.toLocaleString()}자 (${pct}%).`,
+    ],
+    own,
+  };
+}
+
+/** 보고서 끝에 붙일 글 */
+export function aiLogText(title: string, log: ReturnType<typeof aiLog>) {
+  const { uses, own } = aiLines(log);
+  // 다른 곳에서 AI로 쓴 글을 붙였는지는 알 수 없으니, 안 썼다고 단정하지 않는다
+  const none = [`글자리 안에서 이 문서("${title}")에 AI를 쓴 기록은 없습니다.`, "다른 AI로 쓴 초안: (있으면 어떤 AI에게 무엇을 부탁했는지, 없으면 '없음')"];
+  return ["AI 활용 내역", ...(uses.length ? uses : none), ...own].join("\n");
 }

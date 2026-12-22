@@ -29,6 +29,36 @@ export function isHeading(line: string): boolean {
 export const HEADING_STYLE = (t: string) =>
   HEADING_LINES.has(t.trim()) ? "양식" : (t.trim().match(/^(#+|\(?\d{1,2}[.)]|[①-⑳]|[■□●◆▶※]|[가-하][.)]|\[)/)?.[0] ?? "").replace(/\d+/, "1").replace(/[①-⑳]/, "①").replace(/[가-하]/, "가");
 
+const SENTENCE_END = /(다|요|까)[.!]?\s*$|[함음임됨]\.\s*$/;
+/** 줄 앞 번호: "3) 콩" → { 모양, 3 }. 가나다와 ①②③도 센다 */
+function numberOf(l: string | undefined) {
+  const m = l?.match(/^\s*(?:\(?(\d{1,2})[.)]|([①-⑳])|([가나다라마바사아자차카타파하])[.)])\s*\S/);
+  if (!m || HEADING_LINES.has(l!.trim()) || limitOf(l!) !== null) return null;
+  return { style: HEADING_STYLE(l!), n: m[1] ? Number(m[1]) : m[2] ? m[2].charCodeAt(0) - 9311 : "가나다라마바사아자차카타파하".indexOf(m[3]) + 1 };
+}
+
+/**
+ * 소제목 줄 번호들. 줄 하나만 보면 "1. 콩을 물에 담그기"가 소제목인지 순서인지 모르니 앞뒤까지 본다.
+ * 번호 줄이 바로 이어지고, 그중에 문장이 있거나 이미 다른 모양의 소제목 아래면 순서를 적은 것이다.
+ */
+export function headingLines(text: string): Set<number> {
+  const lines = text.split("\n");
+  const out = new Set<number>();
+  let first = "";
+  for (let i = 0; i < lines.length; i++) {
+    const a = numberOf(lines[i]);
+    let j = a ? i + 1 : i;
+    for (let b = numberOf(lines[j]); a && b && b.style === a.style && b.n === a.n + (j - i); b = numberOf(lines[j])) j++;
+    const steps = j - i > 1 && (lines.slice(i, j).some((l) => SENTENCE_END.test(l) || /(?<![동계시용일경단분무도연공])기\s*$/.test(l)) || (first !== "" && HEADING_STYLE(first) !== HEADING_STYLE(lines[i])));
+    for (let k = i; k < Math.max(j, i + 1); k++) if (!steps && isTitle(lines[k])) out.add(k);
+    if (j > i) i = j - 1;
+    if (!first && out.size) first = lines[[...out][0]];
+  }
+  return out;
+}
+/** 문장으로 끝나는 줄은 "1. 전극을 꽂는다"처럼 생겨도 소제목이 아니다 */
+const isTitle = (l: string) => isHeading(l) && (limitOf(l) !== null || !SENTENCE_END.test(l.trim()));
+
 /** chars: 공백 뺀 글자 수, all: 공백까지 센 글자 수 (학교 양식은 보통 공백 포함, 표와 사진은 안 센다) */
 export type Section = { line: number; title: string; chars: number; all: number; limit: { min: number; max: number } | null };
 
@@ -36,8 +66,9 @@ export type Section = { line: number; title: string; chars: number; all: number;
 export function sections(text: string): Section[] {
   const out: Section[] = [];
   const skip = blockLines(text);
+  const heads = headingLines(text);
   text.split("\n").forEach((l, i) => {
-    if (isHeading(l)) out.push({ line: i, title: l.trim().replace(/^#{1,3}\s/, ""), chars: 0, all: 0, limit: limitOf(l) });
+    if (heads.has(i)) out.push({ line: i, title: l.trim().replace(/^#{1,3}\s/, ""), chars: 0, all: 0, limit: limitOf(l) });
     else if (out.length) {
       out[out.length - 1].chars += l.replace(/\s/g, "").length;
       if (!skip.has(i)) out[out.length - 1].all += l.trim().length;

@@ -1,5 +1,5 @@
 import { blockLines, isMarker } from "./blocks";
-import { BLANK_WORD, HEADING_STYLE, isHeading, limitOf } from "./docView";
+import { BLANK_WORD, HEADING_STYLE, headingLines, limitOf } from "./docView";
 import { fillFrame, fitJosa, jong } from "./josa";
 import { standardOf } from "./standards";
 import { amountOf, clean, parse, toNoun, toReason, toSentence, toneOf, WHEN, type Tone } from "./tone";
@@ -314,9 +314,6 @@ const emptyAsk = (title: string) => EMPTY.find(([re]) => re.test(title)) ?? [/./
 type Line = { text: string; start: number; title: boolean; block: boolean }; // block: 표, 그래프, 사진 줄
 type Sec = { title: string; from: number; lines: Line[] };
 
-/** 문장으로 끝나는 줄은 "1. 전극을 꽂는다"처럼 생겨도 소제목이 아니다 */
-const isTitle = (l: string) => isHeading(l) && (limitOf(l) !== null || !/(다|요|까)[.!]?\s*$|[함음임됨]\.\s*$/.test(l.trim()));
-
 function sentencesOf(line: string, start: number) {
   const lead = line.match(/^\s*(?:[-•*·–]\s+|\(?\d{1,2}[.)]\s+|[①-⑳]\s*)?/)![0].length;
   return [...line.slice(lead).matchAll(/\S(?:[^.!?]|[.!?](?!\s|$|["'”’)]\s))*(?:[.!?]+["'”’)]*)?/g)].map((m) => ({
@@ -335,9 +332,10 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
   const std = standardOf(kind);
   const secs: Sec[] = [{ title: "", from: 0, lines: [] }];
   const blocks = blockLines(text);
+  const heads = headingLines(text);
   let pos = 0;
   for (const [i, l] of text.split("\n").entries()) {
-    const line = { text: l, start: pos, title: isTitle(l), block: blocks.has(i) || isMarker(l) };
+    const line = { text: l, start: pos, title: heads.has(i), block: blocks.has(i) || isMarker(l) };
     pos += l.length + 1;
     if (line.title) secs.push({ title: l.trim().replace(/^#{1,3}\s/, ""), from: Math.min(pos, text.length), lines: [] });
     else secs[secs.length - 1].lines.push(line);
