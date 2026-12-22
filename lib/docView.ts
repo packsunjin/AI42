@@ -1,4 +1,5 @@
 // 편집기 화면용 순수 함수 (브라우저). 소제목 찾기, 목차, 글자마다 쓴 사람.
+import { blockLines, isMarker } from "./blocks";
 import { HEADING_LINES } from "./templates";
 import { diff } from "./textDiff";
 
@@ -15,7 +16,8 @@ export function limitOf(title: string): { min: number; max: number } | null {
 /** 양식 소제목이거나, "1. 서론", "■ 결과", "# 제목" 같은 줄 */
 export function isHeading(line: string): boolean {
   const t = line.trim();
-  if (!t) return false;
+  if (!t || isMarker(t)) return false;
+  if (t.includes("\t") && !/^(\(?\d{1,2}[.)]|[①-⑳]|[■□●◆▶※]|[가-하][.)])\t[^\t]*$/.test(t)) return false; // 표의 한 줄
   if (t.length <= 150 && /^(\(?\d{1,2}[.)]|[①-⑳]|[■□●◆▶※])/.test(t) && /\d{2,4}\s*자[^가-힣]{0,2}(이내|이하|내외|정도|이상|까지)?\s*[)\]]?\.?$/.test(t)) return true;
   if (t.length > 45) return false;
   if (HEADING_LINES.has(t)) return true;
@@ -27,17 +29,18 @@ export function isHeading(line: string): boolean {
 export const HEADING_STYLE = (t: string) =>
   HEADING_LINES.has(t.trim()) ? "양식" : (t.trim().match(/^(#+|\(?\d{1,2}[.)]|[①-⑳]|[■□●◆▶※]|[가-하][.)]|\[)/)?.[0] ?? "").replace(/\d+/, "1").replace(/[①-⑳]/, "①").replace(/[가-하]/, "가");
 
-/** chars: 공백 뺀 글자 수, all: 공백까지 센 글자 수 (학교 양식은 보통 공백 포함) */
+/** chars: 공백 뺀 글자 수, all: 공백까지 센 글자 수 (학교 양식은 보통 공백 포함, 표와 사진은 안 센다) */
 export type Section = { line: number; title: string; chars: number; all: number; limit: { min: number; max: number } | null };
 
 /** 소제목마다 그 아래에 쓴 글자 수 */
 export function sections(text: string): Section[] {
   const out: Section[] = [];
+  const skip = blockLines(text);
   text.split("\n").forEach((l, i) => {
     if (isHeading(l)) out.push({ line: i, title: l.trim().replace(/^#{1,3}\s/, ""), chars: 0, all: 0, limit: limitOf(l) });
     else if (out.length) {
       out[out.length - 1].chars += l.replace(/\s/g, "").length;
-      out[out.length - 1].all += l.trim().length;
+      if (!skip.has(i)) out[out.length - 1].all += l.trim().length;
     }
   });
   return out;

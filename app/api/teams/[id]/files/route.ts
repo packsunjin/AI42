@@ -32,7 +32,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (file.size > LIMITS.free.fileMB * 1024 * 1024) usePass(ctx.team.id);
 
   // Never trust the client's filename for the path on disk.
-  const name = path.basename(file.name).slice(0, 200) || "file";
+  const name = path.basename(file.name).normalize("NFC").slice(0, 200) || "file"; // 맥은 한글을 풀어서(ㅎㅏㄴ) 보낸다
   const storedName = randomUUID();
   const dir = path.join(UPLOAD_DIR, String(ctx.team.id));
   await fs.mkdir(dir, { recursive: true });

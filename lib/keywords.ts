@@ -1,3 +1,4 @@
+import { withoutMarkers } from "./blocks";
 import { KINDS } from "./templates";
 
 /**
@@ -19,7 +20,7 @@ const STOP = new Set(
     "그리고 그래서 하지만 그러나 또한 또는 그런데 따라서 통해 대해 대한 위해 위한 관련 관한 경우 정도 때문 이번 다음 이후 이전 " +
     "우리 저희 자신 이것 그것 저것 여기 거기 무엇 어떤 어떻게 누가 누구 모든 각각 서로 가장 매우 많이 조금 더욱 아주 정말 " +
     "있다 없다 있는 없는 있음 없음 같은 같이 같다 하다 되다 이다 아니 이상 이하 사용 활용 진행 내용 부분 생각 결과 방법 " +
-    "보다 따라 보고 미치 위쪽 아래쪽 싶다 하여 중요 필요 다양 " +
+    "보다 따라 따른 의한 보고 미치 위쪽 아래쪽 싶다 하여 중요 필요 다양 " +
     "the and for with that this from are was were have has"
   ).split(" "),
 );
@@ -87,6 +88,7 @@ function toWord(raw: string): string | null {
     if (head.length < 2 || !NOUN_POLITE.test(end)) return null;
     raw = head;
   } else if (VERBY.test(raw) || isVerbForm(raw)) return null;
+  if (JOSA.includes(raw)) return null; // "3%에서"의 에서
   if (CHAT.has(raw) || (raw.length === 2 && raw[1] === "를")) return null; // 표를, 나를
   const w = stem(raw);
   if (w.length < 2 || STOP.has(w) || STOP.has(raw) || CHAT.has(w)) return null;
@@ -98,6 +100,7 @@ function toWord(raw: string): string | null {
 export type Keyword = { word: string; n: number };
 
 export function keywords(text: string, max = 36): Keyword[] {
+  text = withoutMarkers(text);
   const counts = new Map<string, number>();
   const names = new Set([...text.matchAll(INTRO)].map((m) => m[1]));
   for (const line of text.split("\n")) {
@@ -134,6 +137,7 @@ const TOKEN = /[가-힣]+|[A-Za-z][A-Za-z0-9]+/g;
 const SENTENCE = /(?<=[.!?。])\s+|\n+/;
 
 export function keywordGraph(text: string, max = 28, goal = ""): Graph {
+  text = withoutMarkers(text);
   const terms = goal
     .split(/[\s,]+/)
     .map((t) => t.trim())

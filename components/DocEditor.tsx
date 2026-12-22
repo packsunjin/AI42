@@ -2,10 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
-import { Palette, Sparkles, SquareDashed } from "lucide-react";
+import { ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
 import { isHeading, ownersOf, sections } from "@/lib/docView";
 import { applyEdits, editsFor, findGaps, ruleOf, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
+import TableDialog from "./TableDialog";
+import PhotoDialog, { photoUrl } from "./PhotoDialog";
+import { blocksOf, type Block } from "@/lib/blocks";
+import { pastedRows } from "@/lib/pasteTable";
+import { toneOf } from "@/lib/tone";
 import { memberColor } from "./Avatar";
 import * as Y from "yjs";
 import { fromB64, toB64 } from "@/lib/b64";
@@ -85,9 +90,13 @@ export default function DocEditor({
   const [gapsOpen, setGapsOpen] = useState(false);
   const [gapOn, setGapOn] = useState("");
   const [pasted, setPasted] = useState(false);
+  // 표와 사진 (lib/blocks.ts). at: 고치는 표의 원래 글. 비어 있으면 새로 넣는다
+  const [dialog, setDialog] = useState<{ mode: "table" | "photo"; block: Block | null; at: string } | null>(null);
+  const caret = useRef<number | null>(null);
   const gapEdit = useRef<{
     edit: (edits: Edit[], keep: string[]) => () => boolean; // 되돌리는 함수를 돌려준다
     replace: (find: string, next: string) => boolean;
+    put: (edits: Edit[]) => void;
     keep: (ids: string[]) => void;
     unkeep: () => void;
   }>(null);
@@ -266,10 +275,22 @@ export default function DocEditor({
         setCalm(text.toString());
         return true;
       },
+      put(edits) {
+        change(edits, "fix");
+        setCalm(text.toString());
+      },
       keep: (ids) => change([], "fix", ids),
       unkeep: () => doc.transact(() => keptMap.clear(), "fix"),
     };
     const onPaste = (e: ClipboardEvent) => {
+      // 한글·워드 표는 글자로만 붙으면 칸이 흩어진다. 표 모양으로 바꿔서 넣는다
+      const plain = e.clipboardData?.getData("text/plain") ?? "";
+      const rows = plain.includes("\t") || plain.length > 3000 ? null : pastedRows(e.clipboardData);
+      if (rows) {
+        e.preventDefault();
+        document.execCommand("insertText", false, rows.map((r) => r.join("\t")).join("\n") + "\n");
+        return;
+      }
       if ((e.clipboardData?.getData("text") ?? "").length < 200) return;
       setTimeout(() => {
         setCalm(el.value);
@@ -446,10 +467,51 @@ export default function DocEditor({
     setTimeout(() => document.querySelector(wide ? ".doc-layout" : "#gaps")?.scrollIntoView({ behavior: "smooth" }), 60);
   }
 
+  const blocks = useMemo(() => blocksOf(view.value), [view.value]);
+  function openBlock(mode: "table" | "photo", b?: Block) {
+    const lines = (ta.current?.value ?? "").split("\n");
+    // 커서가 표나 사진 줄에 있으면 그것을 고친다
+    const line = caret.current === null ? -1 : (ta.current?.value ?? "").slice(0, caret.current).split("\n").length - 1;
+    const block = b ?? blocks.find((x) => x.t === mode && x.from <= line && line <= x.to) ?? null;
+    setDialog({ mode, block, at: block ? lines.slice(block.from, block.to + 1).join("\n") : "" });
+  }
+  /** 표나 사진을 글에 넣거나 바꾼다. next 가 ""이면 뺀다 */
+  function putBlock(next: string) {
+    const now = ta.current?.value ?? "";
+    const old = dialog?.at ?? "";
+    const at = old ? now.indexOf(old) : -1;
+    setDialog(null);
+    let edit: Edit;
+    if (at >= 0) {
+      const end = at + old.length;
+      edit = [at, next || now[end] !== "\n" ? end : end + 1, next];
+    } else {
+      if (!next) return;
+      const lines = now.split("\n");
+      let line = lines.length - 1;
+      if (caret.current !== null) line = now.slice(0, caret.current).split("\n").length - 1;
+      else {
+        // 아직 글을 누른 적이 없으면 결과 칸 끝에
+        const i = secs.findIndex((s) => /결과|알아낸|자료/.test(s.title) && !/참고|결과와|해석/.test(s.title));
+        if (i >= 0) line = (secs[i + 1]?.line ?? lines.length) - 1;
+        while (line > (secs[i]?.line ?? 0) && !lines[line].trim()) line--;
+      }
+      line = blocks.find((b) => b.from <= line && line <= b.to)?.to ?? line; // 다른 표 한가운데면 그 표 아래에
+      const from = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+      const blank = !lines[line].trim();
+      edit = [from + (blank ? 0 : lines[line].length), from + lines[line].length, (blank ? "" : "\n") + next + (lines[line + 1]?.trim() ? "\n" : "")];
+    }
+    gapEdit.current?.put([edit]);
+    caret.current = edit[0] + edit[2].length;
+    ta.current?.setSelectionRange(caret.current, caret.current);
+    setTimeout(() => showLine((ta.current?.value ?? "").slice(0, edit[0] + (edit[2].startsWith("\n") ? 1 : 0)).split("\n").length - 1, false), 60);
+  }
+
   // 배경 그림: 소제목 띠, 쓴 사람 색, 빈 곳 밑줄. 글자는 투명하고 위의 textarea 글자와 정확히 겹친다.
   const backdrop = useMemo(() => {
     let pos = 0;
     let h = 0;
+    const at = new Map(blocks.flatMap((b) => Array.from({ length: b.to - b.from + 1 }, (_, i) => [b.from + i, b] as const)));
     return view.value.split("\n").map((line, i) => {
       const start = pos;
       pos += line.length + 1;
@@ -487,13 +549,25 @@ export default function DocEditor({
         }
       }
       return (
-        <div key={i} data-line={i} className={head ? "bd-h" : undefined} data-n={head ? h : undefined}>
+        <div key={i} data-line={i} className={head ? "bd-h" : at.has(i) ? (line.includes("\t") ? "bd-t bd-row" : "bd-t") : undefined} data-n={head ? h : undefined}>
           {body}
+          {at.get(i)?.from === i && blockButton(at.get(i)!)}
         </div>
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, who, authors, gaps, gapsOpen, gapOn, calm]);
+  }, [view, who, authors, gaps, gapsOpen, gapOn, calm, blocks]);
+
+  /** 글 옆에 뜨는 작은 단추: 표 고치기, 사진 미리 보기 */
+  function blockButton(b: Block) {
+    const label = b.t === "table" ? "표 고치기" : `사진: ${b.name}`;
+    return (
+      <button type="button" className="bd-chip" tabIndex={-1} disabled={readOnly} title={label} onClick={() => openBlock(b.t, b)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {b.t === "table" ? !readOnly && <Pencil size={14} /> : <img key={b.name} src={photoUrl(docId, b.name)} alt="" loading="lazy" onError={(e) => (e.currentTarget.hidden = true)} />}
+      </button>
+    );
+  }
 
   return (
     <div className="doc-layout">
@@ -518,6 +592,16 @@ export default function DocEditor({
               <button type="button" className="btn-sm gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
                 <SquareDashed size={14} /> 빈 곳 {gaps.length}
               </button>
+            )}
+            {!readOnly && (
+              <>
+                <button type="button" className="btn-sm" onClick={() => openBlock("table")}>
+                  <Table2 size={14} /> 표
+                </button>
+                <button type="button" className="btn-sm" onClick={() => openBlock("photo")}>
+                  <ImageIcon size={14} /> 사진
+                </button>
+              </>
             )}
             <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
               <Sparkles size={14} /> 키워드 우주
@@ -654,6 +738,7 @@ export default function DocEditor({
           }
           onSelect={(e) => {
             const t = e.currentTarget;
+            if (document.activeElement === t) caret.current = t.selectionStart;
             setQuote(
               t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300),
             );
@@ -665,6 +750,12 @@ export default function DocEditor({
         />
         </div>
       </div>
+      {dialog?.mode === "table" && (
+        <TableDialog start={dialog.block?.t === "table" ? dialog.block : null} tone={toneOf(plain, "da")} onSave={putBlock} onRemove={() => putBlock("")} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.mode === "photo" && (
+        <PhotoDialog docId={docId} teamId={teamId} start={dialog.block?.t === "photo" ? dialog.block : null} onSave={putBlock} onRemove={() => putBlock("")} onClose={() => setDialog(null)} />
+      )}
       <aside className="rail">
         {!readOnly && (
           <GapPanel

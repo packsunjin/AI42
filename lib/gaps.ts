@@ -1,3 +1,4 @@
+import { blockLines, isMarker } from "./blocks";
 import { BLANK_WORD, HEADING_STYLE, isHeading, limitOf } from "./docView";
 import { fillFrame, fitJosa, jong } from "./josa";
 import { standardOf } from "./standards";
@@ -310,7 +311,7 @@ const emptyAsk = (title: string) => EMPTY.find(([re]) => re.test(title)) ?? [/./
 
 /* ---------- 찾기 ---------- */
 
-type Line = { text: string; start: number; title: boolean };
+type Line = { text: string; start: number; title: boolean; block: boolean }; // block: 표, 그래프, 사진 줄
 type Sec = { title: string; from: number; lines: Line[] };
 
 /** 문장으로 끝나는 줄은 "1. 전극을 꽂는다"처럼 생겨도 소제목이 아니다 */
@@ -333,9 +334,10 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
   const out: Gap[] = [];
   const std = standardOf(kind);
   const secs: Sec[] = [{ title: "", from: 0, lines: [] }];
+  const blocks = blockLines(text);
   let pos = 0;
-  for (const l of text.split("\n")) {
-    const line = { text: l, start: pos, title: isTitle(l) };
+  for (const [i, l] of text.split("\n").entries()) {
+    const line = { text: l, start: pos, title: isTitle(l), block: blocks.has(i) || isMarker(l) };
     pos += l.length + 1;
     if (line.title) secs.push({ title: l.trim().replace(/^#{1,3}\s/, ""), from: Math.min(pos, text.length), lines: [] });
     else secs[secs.length - 1].lines.push(line);
@@ -355,6 +357,7 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
   const cuts: [number, number][] = [];
   const chat: string[] = [];
   for (const l of secs.flatMap((s) => s.lines)) {
+    if (l.block) continue;
     const xs = sentencesOf(l.text, l.start);
     const mine = xs.filter((x) => CHATTY.test(x.text));
     if (!mine.length) continue;
@@ -389,7 +392,7 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
     }
     // 칸마다 정해진 글자 수
     const lim = limitOf(s.title);
-    const n = s.lines.reduce((k, l) => k + l.text.trim().length, 0);
+    const n = s.lines.reduce((k, l) => k + (l.block ? 0 : l.text.trim().length), 0);
     if (lim && (n > lim.max || n < lim.min)) {
       add({
         id: `length:${s.title}`, group: 3, why: n > lim.max ? `${n - lim.max}자 넘었어요.` : `${lim.min - n}자 모자라요. 이 칸의 질문에 답하면 늘어나요.`,
@@ -401,6 +404,7 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
     if (/참고|출처|AI 활용/.test(s.title)) continue;
 
     for (const l of s.lines) {
+      if (l.block) continue;
       const xs = sentencesOf(l.text, l.start);
       for (const [j, x] of xs.entries()) {
         // 빈칸
@@ -455,7 +459,7 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
       const last = s.lines.filter((l) => l.text.trim()).pop()!;
       add({
         id: `need:${need.id}`, group: need.group ?? 1, why: need.why, ask: need.ask, hint: need.hint, quote: "", start: last.start + last.text.trimEnd().length, place: s.title,
-        make: (a) => (/[.!?]$/.test(last.text.trimEnd()) ? " " : "\n") + (need.frame ? toSentence(a, tone, need.frame) : a.trim()),
+        make: (a) => (/[.!?]$/.test(last.text.trimEnd()) && !last.block ? " " : "\n") + (need.frame ? toSentence(a, tone, need.frame) : a.trim()),
       });
     }
 
