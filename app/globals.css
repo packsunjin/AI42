@@ -3753,7 +3753,7 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   .counter small { display: block; font-size: 11.5px; color: var(--muted); }
   @media (max-width: 1240px) { .counter { text-align: left; } }
   @media (max-width: 640px) {
-    .paper-bar .presence .muted, .paper-bar .presence > small, .paper-bar .presence > span:last-child:not(:first-child) { display: none; }
+    .paper-bar .presence > small { display: none; }
     .counter { flex: 1; min-width: 170px; }
     .paper-bar select { max-width: 130px; }
   }
