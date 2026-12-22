@@ -389,6 +389,21 @@ export default function Galaxy({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <radialGradient id="g-halo">
+          <stop offset="0%" stopColor="currentColor" stopOpacity={0.55} />
+          <stop offset="35%" stopColor="currentColor" stopOpacity={0.16} />
+          <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id="g-spike">
+          <stop offset="0%" stopColor="#fff" stopOpacity={0} />
+          <stop offset="50%" stopColor="#fff" stopOpacity={0.95} />
+          <stop offset="100%" stopColor="#fff" stopOpacity={0} />
+        </linearGradient>
+        <linearGradient id="g-spike-v" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fff" stopOpacity={0} />
+          <stop offset="50%" stopColor="#fff" stopOpacity={0.95} />
+          <stop offset="100%" stopColor="#fff" stopOpacity={0} />
+        </linearGradient>
         {graph.edges.map((e, i) => (
           <linearGradient key={i} id={`g-e${i}`} gradientUnits="userSpaceOnUse" x1={P[e.a].x} y1={P[e.a].y} x2={P[e.b].x} y2={P[e.b].y}>
             <stop offset="0%" stopColor={stars[e.a].c} />
@@ -441,11 +456,12 @@ export default function Galaxy({
           const depth = (near01(P[e.a].z) + near01(P[e.b].z)) / 2;
           const goalEdge = stars[e.a].goal || stars[e.b].goal;
           return (
+            <g key={i}>
             <path
-              key={i}
               d={arc(P[e.a], P[e.b])}
               fill="none"
-              className="g-fade"
+              className={goalEdge ? "g-fade" : "g-fade g-draw"}
+              pathLength={goalEdge ? undefined : 1}
               stroke={`url(#g-e${i})`}
               strokeWidth={(0.5 + (e.w / maxW) * 2) * (0.6 + depth * 0.6) * (goalEdge ? 1.4 : 1)}
               strokeLinecap="round"
@@ -459,8 +475,23 @@ export default function Galaxy({
                       : on
                         ? 0.95
                         : 0.05,
+                animationDelay: goalEdge ? undefined : `${0.5 + (i % 24) * 0.05}s`,
               }}
             />
+            {!goalEdge && !(gone(e.a) || gone(e.b)) && (focus === null || on) && (
+              <path
+                d={arc(P[e.a], P[e.b])}
+                fill="none"
+                pathLength={1}
+                className="g-flow"
+                stroke="#fff"
+                strokeWidth={(0.8 + (e.w / maxW) * 1.6) * (0.6 + depth * 0.6) * (on ? 1.4 : 1)}
+                strokeLinecap="round"
+                filter="url(#g-glow)"
+                style={{ opacity: (on ? 0.95 : 0.35 + (e.w / maxW) * 0.45) * (q ? 0.4 : 1), animationDelay: `${-(i * 0.37) % 4}s`, animationDuration: `${2.6 + (i % 5) * 0.5}s` }}
+              />
+            )}
+            </g>
           );
         })}
       </g>
@@ -535,17 +566,21 @@ export default function Galaxy({
               onMouseLeave={() => setHover(null)}
               onClick={interactive ? undefined : () => pick(s.word)}
             >
-              <circle r={r * 2.6} fill={s.c} opacity={0.28} filter="url(#g-glow)" />
-              <circle r={r} fill={s.c} filter="url(#g-glow)" />
+              <g className="g-pop" style={{ animationDelay: `${0.15 + (order.indexOf(i) % 30) * 0.045}s` }}>
+              <circle r={r * 7} fill={`url(#g-halo)`} style={{ color: s.c }} opacity={0.55} />
+              {big && <circle r={r * 1.6} fill="none" stroke={s.c} strokeWidth={1.2} className="g-pulse" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />}
+              <circle r={r * 2.6} fill={s.c} opacity={0.32} filter="url(#g-glow)" />
+              <circle r={r} fill={s.c} filter="url(#g-glow)" data-core="" />
               <circle r={r * 0.55} fill="#fff" />
               {big && (
-                <path
-                  d={`M${-r * 2.6} 0H${r * 2.6}M0 ${-r * 2.6}V${r * 2.6}${s.goal ? `M${-r * 1.6} ${-r * 1.6}L${r * 1.6} ${r * 1.6}M${r * 1.6} ${-r * 1.6}L${-r * 1.6} ${r * 1.6}` : ""}`}
-                  stroke={s.goal ? GOLD : "#fff"}
-                  strokeWidth={0.7}
-                  opacity={0.6}
-                />
+                <g className="g-flare" style={{ animationDelay: `${(i % 5) * 0.7}s` }}>
+                  <path d={`M${-r * 9} 0H${r * 9}`} stroke="url(#g-spike)" strokeWidth={1.1} />
+                  <path d={`M0 ${-r * 9}V${r * 9}`} stroke="url(#g-spike-v)" strokeWidth={1.1} />
+                  {s.goal && <path d={`M${-r * 2} ${-r * 2}L${r * 2} ${r * 2}M${r * 2} ${-r * 2}L${-r * 2} ${r * 2}`} stroke={GOLD} strokeWidth={0.7} opacity={0.7} />}
+                </g>
               )}
+              {hover === i && !compact && <circle r={r + 4} fill="none" stroke="#fff" strokeWidth={1.4} className="g-ripple" />}
+              </g>
               {fresh?.has(s.word) && !gone(i) && <circle r={r + 4} fill="none" stroke={s.c} strokeWidth={2} className="g-born" />}
               {hits.includes(i) && <circle r={r + 6} fill="none" stroke="#fff" strokeWidth={1.5} />}
               {s.lonely && <circle r={r + 5} fill="none" stroke="#fff" strokeOpacity={0.55} strokeDasharray="2 3" />}
