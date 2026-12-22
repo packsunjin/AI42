@@ -15,6 +15,8 @@ import Suggestions from "./Suggestions";
 import AiPanel from "./AiPanel";
 import Presence from "./Presence";
 import { listen, streamUrl } from "@/lib/stream";
+import { copyKey, readCopy, writeCopy } from "@/lib/docCopy";
+import { missing, ownPart } from "@/lib/docSync";
 import { checkRecord, countText, type Flag } from "@/lib/neis";
 import { BYTE_PRESETS, kindOf } from "@/lib/templates";
 
@@ -23,11 +25,13 @@ import { BYTE_PRESETS, kindOf } from "@/lib/templates";
  * - 내가 쓴 것: textarea → Y.Text → 서버로 POST
  * - 남이 쓴 것: 서버(SSE) → Y.Text → textarea (내 커서 위치 유지)
  * - 한글 조합 중에는 내 글도 남의 편집도 반영하지 않고, 조합이 끝나면 한꺼번에 반영한다.
+ * - 쓴 글은 이 기기에도 남겨 두고(lib/docCopy.ts), 연결될 때마다 서버에 없는 글이 있으면 다시 보낸다.
  */
 export default function DocEditor({
   docId,
   teamId,
   title,
+  created,
   initialState,
   meId,
   kind,
@@ -40,6 +44,7 @@ export default function DocEditor({
   docId: number;
   teamId: number;
   title: string;
+  created: string; // 문서를 만든 때 (이 기기에 남긴 사본이 같은 문서 것인지 본다)
   initialState: string;
   meId: number;
   kind: string;
@@ -51,6 +56,7 @@ export default function DocEditor({
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
+  const [stop, setStop] = useState<"" | "login" | "gone">(""); // 더 저장할 수 없는 까닭
   const [count, setCount] = useState({ chars: 0, noSpace: 0, bytes: 0 });
   const [preset, setPreset] = useState(() => {
     const k = kindOf(kind).id;
@@ -102,6 +108,14 @@ export default function DocEditor({
     const doc = new Y.Doc();
     const text = doc.getText("body");
     Y.applyUpdate(doc, fromB64(initialState), "remote");
+    // 이 기기에 남긴 사본을 합친다. 서버에 이미 있는 글은 두 번 들어가지 않는다
+    const key = copyKey(meId, docId, created);
+    const copy = readOnly ? null : readCopy(key);
+    const mine = new Set([doc.clientID, ...(copy?.mine ?? [])]);
+    let edited = !!copy;
+    try {
+      if (copy) Y.applyUpdate(doc, fromB64(copy.state), "remote");
+    } catch {} // 깨진 사본
     el.value = text.toString();
     const clientsOf = () => {
       const out: number[] = [];
@@ -131,6 +145,17 @@ export default function DocEditor({
     let timer: ReturnType<typeof setTimeout> | undefined;
     let sending = false;
 
+    /** back: 서버가 잃은 글을 되살려 보내는 것. 내 글이 어느 것인지도 알려 준다 */
+    async function post(update: Uint8Array, back = false) {
+      const res = await fetch(`/api/docs/${docId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: update.length < 45_000, // 화면을 닫아도 끝까지 보낸다 (64KB까지만 된다)
+        body: JSON.stringify({ update: toB64(update), ...(back && { mine: [...mine] }) }),
+      });
+      setStop(res.status === 401 ? "login" : res.status === 403 || res.status === 404 ? "gone" : "");
+      if (!res.ok) throw new Error();
+    }
     async function flush() {
       if (sending || pending.length === 0) return;
       sending = true;
@@ -138,16 +163,11 @@ export default function DocEditor({
       pending = [];
       setStatus("저장 중…");
       try {
-        const res = await fetch(`/api/docs/${docId}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ update: toB64(update) }),
-        });
-        if (!res.ok) throw new Error();
+        await post(update);
         setStatus(pending.length ? "저장 중…" : "저장됨");
       } catch {
         pending.unshift(update);
-        setStatus("저장 실패, 다시 시도 중…");
+        setStatus(navigator.onLine ? "저장 실패, 다시 시도 중…" : "인터넷 끊김, 이 기기에 저장함");
         timer = setTimeout(flush, 2000);
       } finally {
         sending = false;
@@ -158,12 +178,42 @@ export default function DocEditor({
       clearTimeout(timer);
       timer = setTimeout(flush, 200);
     }
+
+    // --- 이 기기에 사본 남기기 (내가 고친 문서만) ---
+    let copyTimer: ReturnType<typeof setTimeout> | undefined;
+    const keepCopy = () => {
+      clearTimeout(copyTimer);
+      if (edited && !readOnly) writeCopy(key, { t: Date.now(), state: toB64(Y.encodeStateAsUpdate(doc)), mine: [...mine] });
+    };
     doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin !== "remote") {
+        edited = true;
         pending.push(update);
         schedule();
       }
+      if (edited) {
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(keepCopy, 1000);
+      }
     });
+
+    // --- 서버와 맞추기: 빠진 편집을 받고, 서버에 없는 글은 보낸다 ---
+    let resend: ReturnType<typeof setTimeout> | undefined;
+    async function sync(others = false) {
+      try {
+        await flush();
+        const res = await fetch(`/api/docs/${docId}`);
+        if (!res.ok) return;
+        const server = fromB64((await res.json()).state);
+        applyRemote(server);
+        if (readOnly) return;
+        // 내가 쓴 것부터. 남의 글은 그 사람 기기가 보낼 시간을 준 뒤에도 없으면 대신 보낸다
+        const lost = missing(server, others ? Y.encodeStateAsUpdate(doc) : ownPart(doc, server, mine));
+        if (lost) await post(lost, true);
+        clearTimeout(resend);
+        if (!others && missing(server, Y.encodeStateAsUpdate(doc))) resend = setTimeout(() => sync(true), 8000);
+      } catch {} // 다음에 연결될 때 다시 한다
+    }
 
     // --- textarea 를 Y.Text 에 반영 ---
     function syncLocal() {
@@ -257,17 +307,15 @@ export default function DocEditor({
     let first = true;
     const stopListening = listen(
       streamUrl(teamId, docId),
-      async (ev) => {
+      (ev) => {
         if (ev.type === "ready") {
           if (!first) {
-            // 다시 연결됨: 끊긴 동안의 편집을 받아 합치고, 못 보낸 편집은 다시 보낸다
-            const res = await fetch(`/api/docs/${docId}`);
-            if (res.ok) applyRemote(fromB64((await res.json()).state));
             setCommentsVersion((v) => v + 1);
             setSuggestionsVersion((v) => v + 1);
-            flush();
           }
           first = false;
+          setStatus((s) => (s.startsWith("연결") ? "저장됨" : s));
+          sync();
         } else if (ev.docId === docId && ev.type === "doc")
           applyRemote(fromB64(ev.update));
         else if (ev.docId === docId && ev.type === "comments")
@@ -283,11 +331,22 @@ export default function DocEditor({
       if (pending.length || sending) e.preventDefault();
     };
     window.addEventListener("beforeunload", onLeave);
+    // 휴대폰은 다른 앱으로 넘어가면 화면이 그대로 꺼지기도 한다
+    const onHide = () => {
+      if (document.visibilityState !== "hidden") return;
+      keepCopy();
+      clearTimeout(timer);
+      flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
 
     return () => {
       stopListening();
       clearTimeout(timer);
+      clearTimeout(resend);
+      keepCopy();
       flush();
+      document.removeEventListener("visibilitychange", onHide);
       el.removeEventListener("input", onInput);
       el.removeEventListener("compositionstart", onStart);
       el.removeEventListener("compositionend", onEnd);
@@ -296,7 +355,7 @@ export default function DocEditor({
       history.destroy();
       doc.destroy();
     };
-  }, [docId, teamId, initialState]);
+  }, [docId, teamId, initialState, meId, created, readOnly]);
 
   // 처음 한 번, 그리고 모르는 사람의 글이 보이면 (15초에 한 번까지) 쓴 사람 목록을 다시 받는다
   useEffect(() => {
@@ -507,6 +566,17 @@ export default function DocEditor({
             </nav>
           )}
         </div>
+        {stop && !readOnly && (
+          <p className="banner" role="alert">
+            {stop === "login" ? (
+              <span>
+                로그인이 풀려서 저장이 멈췄어요. 쓴 글은 이 기기에 남아 있어요. <a href={`/login?next=/docs/${docId}`}>다시 로그인하기</a>
+              </span>
+            ) : (
+              <span>이제 이 문서에 저장할 수 없어요. 문서가 지워졌거나 모둠에서 나왔을 수 있어요. 쓴 글을 복사해 두세요.</span>
+            )}
+          </p>
+        )}
         {pasted && !gapsOpen && gaps.length > 0 && (
           <p className="banner gap-found">
             <span>이 글에서 우리만 답할 수 있는 빈 곳 {gaps.length}곳을 찾았어요.</span>

@@ -13,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ docId: 
   return NextResponse.json({ state: toB64(docState(ctx.doc.id)) });
 }
 
-/** 편집 보내기: { update: base64 Yjs 업데이트 } */
+/** 편집 보내기: { update: base64 Yjs 업데이트, mine?: 서버가 잃은 글을 되살릴 때 그중 내가 쓴 편집기 번호들 } */
 export async function POST(req: Request, { params }: { params: Promise<{ docId: string }> }) {
   const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
@@ -21,8 +21,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ docId: 
   const body = await req.json().catch(() => null);
   const update = typeof body?.update === "string" ? body.update : "";
   if (!update || update.length > MAX_UPDATE) return jsonError(400, "잘못된 편집이에요.");
+  const mine = Array.isArray(body.mine) ? (body.mine as unknown[]).filter((n): n is number => Number.isSafeInteger(n)).slice(-200) : undefined;
   try {
-    applyEdit(ctx.doc.id, ctx.user.id, fromB64(update));
+    applyEdit(ctx.doc.id, ctx.user.id, fromB64(update), mine);
   } catch {
     return jsonError(400, "잘못된 편집이에요.");
   }

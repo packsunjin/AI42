@@ -9,7 +9,7 @@ import { headers } from "next/headers";
 import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
 import { db, logActivity } from "@/lib/db";
-import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
+import { createSession, destroySession, hashPassword, requireUser, safeNext, verifyPassword } from "@/lib/auth";
 import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
 import { saveNow } from "@/lib/cloud";
@@ -59,7 +59,7 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   redirect("/teams");
 }
 
-export async function login(_: FormState, form: FormData): Promise<FormState> {
+export async function login(next: string, _: FormState, form: FormData): Promise<FormState> {
   const email = str(form, "email").toLowerCase();
   const password = String(form.get("password") ?? "");
   if (tooMany(`login:${await clientIp()}:${email}`, 10, 10)) return fail(form, SLOW_DOWN, ["email"]);
@@ -67,7 +67,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   if (!user) return fail(form, "이 이메일로 가입한 계정이 없어요. 오타가 없는지 보고, 처음이면 아래 '회원가입'을 눌러 주세요.", ["email"]);
   if (!verifyPassword(password, user.password_hash)) return fail(form, "비밀번호가 틀렸어요. 한글로 입력되거나 Caps Lock이 켜져 있지 않은지 확인해 주세요.", ["email"]);
   await createSession(user.id);
-  redirect("/teams");
+  redirect(safeNext(next));
 }
 
 export async function changePassword(_: FormState, form: FormData): Promise<FormState> {
@@ -86,7 +86,7 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
 
 export async function logout() {
   await destroySession();
-  redirect("/login");
+  redirect("/login?out=1");
 }
 
 export async function createTeam(_: FormState, form: FormData): Promise<FormState> {

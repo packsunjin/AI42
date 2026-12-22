@@ -15,8 +15,9 @@ import { deleteDoc, renameDoc } from "@/app/actions";
 export const dynamic = "force-dynamic";
 
 export default async function DocPage({ params }: { params: Promise<{ docId: string }> }) {
-  const user = await requireUser();
-  const doc = getDoc(Number((await params).docId));
+  const { docId } = await params;
+  const user = await requireUser(`/docs/${docId}`);
+  const doc = getDoc(Number(docId));
   const role = doc ? roleIn(doc.team_id, user.id) : null;
   if (!doc || !role) notFound();
   const teacher = role === "teacher";
@@ -58,6 +59,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         docId={doc.id}
         teamId={doc.team_id}
         title={doc.title}
+        created={doc.created_at}
         initialState={toB64(docState(doc.id))}
         meId={user.id}
         kind={doc.kind}

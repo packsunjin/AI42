@@ -76,18 +76,14 @@ export function initDoc(docId: number, text: string) {
 export const docState = (docId: number) => Y.encodeStateAsUpdate(load(docId));
 export const docText = (docId: number) => load(docId).getText("body").toString();
 
-/** 문서를 DB에 저장하고, 넣은/지운 글자 수를 그 사람(또는 그 사람의 AI) 몫으로 기록한다. */
-function save(docId: number, doc: Y.Doc, userId: number, inserted: number, deleted: number, viaAi: boolean) {
-  db.prepare("UPDATE docs SET state = ?, updated_at = datetime('now') WHERE id = ?").run(
-    Y.encodeStateAsUpdate(doc),
-    docId,
-  );
-  if (inserted || deleted) {
-    db.prepare(
-      "INSERT INTO doc_edits (doc_id, user_id, inserted, deleted, via_ai) VALUES (?, ?, ?, ?, ?)",
-    ).run(docId, userId, inserted, deleted, viaAi ? 1 : 0);
-    autoVersion(docId, doc, userId);
-  }
+const store = (docId: number, doc: Y.Doc) =>
+  db.prepare("UPDATE docs SET state = ?, updated_at = datetime('now') WHERE id = ?").run(Y.encodeStateAsUpdate(doc), docId);
+
+/** 넣은/지운 글자 수를 그 사람(또는 그 사람의 AI) 몫으로 기록한다. */
+function record(docId: number, doc: Y.Doc, userId: number, inserted: number, deleted: number, viaAi: boolean) {
+  if (!inserted && !deleted) return;
+  db.prepare("INSERT INTO doc_edits (doc_id, user_id, inserted, deleted, via_ai) VALUES (?, ?, ?, ?, ?)").run(docId, userId, inserted, deleted, viaAi ? 1 : 0);
+  autoVersion(docId, doc, userId);
 }
 
 /* ---------- 버전 기록 ---------- */
@@ -134,7 +130,7 @@ export function restoreVersion(docId: number, userId: number, id: number): Uint8
     if (del) text.delete(off, del);
     if (ins) text.insert(off, ins);
   });
-  db.prepare("UPDATE docs SET state = ?, updated_at = datetime('now') WHERE id = ?").run(Y.encodeStateAsUpdate(doc), docId);
+  store(docId, doc);
   return Y.encodeStateAsUpdate(doc, before);
 }
 
@@ -146,28 +142,45 @@ export function removeDoc(docId: number) {
 /**
  * 한 사람이 보낸 편집(Yjs 업데이트)을 문서에 적용하고, 넣은/지운 글자 수를 그 사람 몫으로 기록한다.
  * 이미 적용된 업데이트를 다시 보내면 변화가 없으므로 두 번 세지 않는다.
+ *
+ * mine: 서버가 잃은 글을 어느 모둠원의 기기에서 되살릴 때만 온다. 보낸 글 가운데 그 사람이 쓴 편집기 번호들이고,
+ * 나머지는 다른 사람 글이라서 보낸 사람 몫으로 세지 않는다.
  */
-export function applyEdit(docId: number, userId: number, update: Uint8Array) {
+export function applyEdit(docId: number, userId: number, update: Uint8Array, mine?: number[]) {
   const doc = load(docId);
   const text = doc.getText("body");
-  let inserted = 0;
+  const added = new Map<number, number>(); // 편집기 번호 → 넣은 글자
   let deleted = 0;
-  const count = (e: Y.YTextEvent) => {
-    for (const d of e.delta) {
-      if (typeof d.insert === "string") inserted += d.insert.length;
-      if (d.delete) deleted += d.delete;
+  const count = (e: Y.YTextEvent, tx: Y.Transaction) => {
+    if (!mine) for (const d of e.delta) deleted += d.delete ?? 0;
+    for (const [client, end] of tx.afterState) {
+      const from = tx.beforeState.get(client) ?? 0;
+      if (end <= from) continue;
+      const items = doc.store.clients.get(client)!;
+      for (let i = items.length - 1; i >= 0 && items[i].id.clock + items[i].length > from; i--) {
+        const x = items[i];
+        if (x instanceof Y.Item && !x.deleted && x.parent === text && x.content instanceof Y.ContentString)
+          added.set(client, (added.get(client) ?? 0) + Math.min(x.length, x.id.clock + x.length - from));
+      }
     }
   };
   text.observe(count);
   try {
-    const clients = new Set(Y.decodeUpdate(update).structs.map((s) => s.id.client));
+    const clients = new Set(mine ?? Y.decodeUpdate(update).structs.map((s) => s.id.client));
     const mark = db.prepare("INSERT OR IGNORE INTO doc_clients (doc_id, client, user_id) VALUES (?, ?, ?)");
     for (const c of clients) mark.run(docId, c, userId);
     Y.applyUpdate(doc, update);
   } finally {
     text.unobserve(count);
   }
-  save(docId, doc, userId, inserted, deleted, false);
+  store(docId, doc);
+  const inserted = new Map<number, number>();
+  for (const [client, n] of added) {
+    const who = get<{ user_id: number }>("SELECT user_id FROM doc_clients WHERE doc_id = ? AND client = ?", docId, client)?.user_id;
+    if (who) inserted.set(who, (inserted.get(who) ?? 0) + n);
+  }
+  if (deleted && !inserted.has(userId)) inserted.set(userId, 0);
+  for (const [who, n] of inserted) record(docId, doc, who, n, who === userId ? deleted : 0, false);
 }
 
 /** find 가 문서 어디에 있는지. 없거나 여러 군데면 에러 문장을 돌려준다. find 가 비어 있으면 문서 끝. */
@@ -201,7 +214,8 @@ export function applyReplace(
     if (del) text.delete(at + off, del);
     if (ins) text.insert(at + off, ins);
   });
-  save(docId, doc, userId, ins.length, del, viaAi);
+  store(docId, doc);
+  record(docId, doc, userId, ins.length, del, viaAi);
   return Y.encodeStateAsUpdate(doc, before);
 }
 

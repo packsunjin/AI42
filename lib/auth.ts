@@ -65,9 +65,12 @@ export async function currentUser(): Promise<User | null> {
   return { id: row.id, email: row.email, name: row.name, career: row.career };
 }
 
+/** 로그인한 뒤 돌아갈 주소. 우리 사이트 안의 주소만 받는다 */
+export const safeNext = (next: unknown) => (typeof next === "string" && /^\/(?![/\\])[\w\-/?=&.%]{0,200}$/.test(next) ? next : "/teams");
+
 /** For pages: redirect to /login when signed out. */
-export async function requireUser(): Promise<User> {
+export async function requireUser(next = ""): Promise<User> {
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
   return user;
 }
