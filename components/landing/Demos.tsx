@@ -2,8 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { Check, Eye, Lock, X } from "lucide-react";
-import { countText, checkRecord } from "@/lib/neis";
+import { Check, Eye, Lock, Undo2, X } from "lucide-react";
+import { checkRecord, countText, dropSentence, replaceFlag, safeWord, type Flag } from "@/lib/neis";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,38 +21,46 @@ const ITEMS = [
 const SAMPLE =
   "미세플라스틱이 바다 생물에 미치는 영향을 주제로 모둠 탐구를 이끎. 비커 세 개에 같은 조건을 두고 세 번 반복 실험해 농도와 섭취량의 관계를 확인함. 서울대학교 교수의 논문을 참고하고 TOEIC 공부로 익힌 영어 자료를 번역해 발표함.";
 
-function Segments({ text }: { text: string }) {
-  const flags = checkRecord(text);
+/** 입력칸 바로 뒤에 깔아서, 쓰는 자리에 그대로 밑줄을 긋는다 */
+function Underlines({ text, flags }: { text: string; flags: Flag[] }) {
   const out: React.ReactNode[] = [];
   let at = 0;
   flags.forEach((f, i) => {
-    if (f.start > at) out.push(text.slice(at, f.start));
-    out.push(
-      <mark key={i} className="rounded-sm bg-red-soft px-0.5 text-redpen underline decoration-wavy decoration-redpen/70 underline-offset-4" title={f.why}>
-        {text.slice(f.start, f.end)}
-      </mark>,
-    );
+    out.push(text.slice(at, f.start), <mark key={i}>{text.slice(f.start, f.end)}</mark>);
     at = f.end;
   });
-  out.push(text.slice(at));
-  return <>{out}</>;
+  return (
+    <div className="try-back" aria-hidden>
+      {out}
+      {text.slice(at) + "\n"}
+    </div>
+  );
 }
 
 export function Playground() {
   const [item, setItem] = useState(ITEMS[0]);
   const [text, setText] = useState(SAMPLE);
+  const [undo, setUndo] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const { chars, bytes } = countText(text);
   const flags = useMemo(() => checkRecord(text), [text]);
   const over = bytes > item.bytes;
-  const pct = Math.min(100, (bytes / item.bytes) * 100);
+  const fix = (next: string) => {
+    setUndo(text);
+    setText(next);
+  };
+  const show = (f: Flag) => {
+    box.current?.focus();
+    box.current?.setSelectionRange(f.start, f.end);
+  };
 
   return (
-    <Card className="gap-0 overflow-hidden p-0 lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="flex flex-col gap-4 p-5 sm:p-7">
+    <div className="try">
+      <div className="try-main">
         <Tabs value={item.id} onValueChange={(v) => setItem(ITEMS.find((x) => x.id === v)!)}>
-          <TabsList aria-label="생기부 항목">
+          <TabsList aria-label="생기부 항목" className="w-max max-w-none flex-nowrap">
             {ITEMS.map((x) => (
-              <TabsTrigger key={x.id} value={x.id}>
+              <TabsTrigger key={x.id} value={x.id} className="px-2.5 text-[#b4bde6] data-[state=active]:bg-[#dfe6ff] data-[state=active]:text-[#10132e] sm:px-4">
                 {x.label}
               </TabsTrigger>
             ))}
@@ -61,58 +69,81 @@ export function Playground() {
         <label className="sr-only" htmlFor="try">
           {item.label} 재료 써 보기
         </label>
-        <textarea
-          id="try"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={7}
-          className="w-full resize-y rounded-xl border border-border bg-secondary/50 px-4 py-3 text-[17px] leading-8 text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
-        />
-        <p className="m-0 text-[15px] leading-relaxed text-muted-foreground">
-          <Segments text={text} />
-        </p>
+        <div className="try-paper">
+          <Underlines text={text} flags={flags} />
+          <textarea
+            id="try"
+            ref={box}
+            value={text}
+            placeholder="탐구에서 내가 한 일을 써 보세요"
+            spellCheck={false}
+            onChange={(e) => {
+              setText(e.target.value);
+              setUndo(null);
+            }}
+          />
+        </div>
+        <div className={over ? "try-count over" : "try-count"}>
+          <div className="try-bar">
+            <motion.i animate={{ width: `${Math.min(100, (bytes / item.bytes) * 100)}%` }} transition={{ type: "spring", stiffness: 220, damping: 30 }} />
+          </div>
+          <p>
+            <b>{bytes.toLocaleString()}</b> / {item.bytes.toLocaleString()}바이트
+            <span>{over ? `${(bytes - item.bytes).toLocaleString()}바이트 넘었어요` : `한글 ${Math.floor((item.bytes - bytes) / 3).toLocaleString()}자 더 쓸 수 있어요`}</span>
+            <small>지금 {chars.toLocaleString()}자</small>
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-5 border-t border-border bg-secondary/60 p-5 sm:p-7 lg:border-t-0 lg:border-l">
-        <div>
-          <div className="text-sm font-semibold text-muted-foreground">{item.label} 한도 {item.bytes.toLocaleString()}바이트</div>
-          <div className={cn("mt-1 text-5xl font-bold tracking-tight tabular-nums transition-colors", over ? "text-redpen" : "text-ink")}>
-            {bytes.toLocaleString()}
-          </div>
-          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-border">
-            <motion.div
-              className={cn("h-full rounded-full", over ? "bg-redpen" : "bg-[linear-gradient(90deg,var(--color-mint),var(--color-sky))]")}
-              animate={{ width: `${pct}%` }}
-              transition={{ type: "spring", stiffness: 220, damping: 30 }}
-            />
-          </div>
-          <div className="mt-2 text-sm text-muted-foreground">
-            {chars.toLocaleString()}자.{" "}
-            {over ? (
-              <b className="text-redpen">{(bytes - item.bytes).toLocaleString()}바이트 넘었어요.</b>
-            ) : (
-              <>{(item.bytes - bytes).toLocaleString()}바이트 남았어요.</>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            기재 주의
-            <Badge variant={flags.length ? "red" : "ok"}>{flags.length ? `${flags.length}곳` : "없음"}</Badge>
-          </div>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {flags.map((f, i) => (
-              <li key={i} className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
-                <b className="text-redpen">{f.text}</b>
-                <span className="block text-muted-foreground">{f.why}</span>
+      <div className="try-side" aria-live="polite">
+        <h3>{flags.length ? `이 말은 생기부에 못 써요 (${flags.length})` : text.trim() ? "못 쓰는 말이 없어요" : "아직 쓴 글이 없어요"}</h3>
+        <ul>
+          {flags.map((f) => {
+            const word = safeWord(f.text);
+            return (
+              <li key={f.start}>
+                <button type="button" className="try-word" onClick={() => show(f)} title="글에서 찾기">
+                  {f.text}
+                </button>
+                <p>{f.why}</p>
+                {word ? (
+                  <button type="button" className="try-fix" onClick={() => fix(replaceFlag(text, f, word))}>
+                    &apos;{word}&apos; 넣기
+                  </button>
+                ) : (
+                  <button type="button" className="try-fix" onClick={() => fix(dropSentence(text, f))}>
+                    이 문장 빼기
+                  </button>
+                )}
               </li>
-            ))}
-            {!flags.length && <li className="text-sm text-muted-foreground">생기부에 못 쓰는 표현이 없어요.</li>}
-          </ul>
-        </div>
+            );
+          })}
+        </ul>
+        {!flags.length && text.trim() && (
+          <p className="try-ok">
+            <Check size={18} /> 마지막 판단은 선생님이 하세요. 내기 전에 한 번 더 보여 드리세요.
+          </p>
+        )}
+        {undo !== null ? (
+          <button
+            type="button"
+            className="try-undo"
+            onClick={() => {
+              setText(undo);
+              setUndo(null);
+            }}
+          >
+            <Undo2 size={15} /> 방금 고친 것 되돌리기
+          </button>
+        ) : (
+          text !== SAMPLE && (
+            <button type="button" className="try-undo" onClick={() => setText(SAMPLE)}>
+              <Undo2 size={15} /> 예시 글로 돌아가기
+            </button>
+          )
+        )}
       </div>
-    </Card>
+    </div>
   );
 }
 

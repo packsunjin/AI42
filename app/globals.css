@@ -3655,3 +3655,51 @@ html.still .galaxy .g-flow, html.still .galaxy .g-pulse, html.still .galaxy .g-f
     .sky-band-map { inset: 0 -40% 24% -40%; }
   }
 }
+
+/* ---------- 소개 화면: 직접 써 보기 ---------- */
+@layer components {
+  .try { display: grid; grid-template-columns: minmax(0, 1fr) 360px; border-radius: 20px; overflow: hidden; background: #10132e; border: 1px solid rgb(157 180 255 / 0.18); }
+  .try-main { display: flex; flex-direction: column; gap: 20px; padding: 28px; min-width: 0; }
+  .try-main [data-slot="tabs"] { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .try-paper { display: grid; flex: 1; min-height: 230px; border-radius: 12px; background: #090b20; box-shadow: inset 0 0 0 1px rgb(157 180 255 / 0.16); }
+  .try-paper:focus-within { box-shadow: inset 0 0 0 2px #9db4ff; }
+  /* 글자 자리가 똑같아야 밑줄이 맞는다 */
+  .try-back, .try-paper textarea {
+    grid-area: 1 / 1; margin: 0; padding: 20px 22px; border: 0; min-width: 0; width: 100%;
+    font: 500 18px/2 var(--font-sans, inherit); font-family: inherit; letter-spacing: 0;
+    white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  }
+  .try-back { color: transparent; pointer-events: none; user-select: none; }
+  .try-back mark { color: transparent; background: rgb(255 92 122 / 0.24); border-radius: 4px; box-shadow: 0 2px 0 #ff5c7a; }
+  .try-paper textarea { position: relative; resize: none; overflow: hidden; background: none; color: #f1f4ff; outline: none; box-shadow: none; }
+  .try-bar { height: 8px; border-radius: 8px; background: rgb(157 180 255 / 0.16); overflow: hidden; }
+  .try-bar i { display: block; height: 100%; border-radius: 8px; background: #9db4ff; }
+  .try-count p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 12px 0 0; color: #b4bde6; font-size: 15px; }
+  .try-count b { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; color: #fff; font-variant-numeric: tabular-nums; }
+  .try-count span { margin-left: auto; color: #dfe6ff; font-weight: 650; }
+  .try-count small { font-size: 14px; color: #929cc9; }
+  .try-count.over .try-bar i { background: #ff5c7a; }
+  .try-count.over b, .try-count.over span { color: #ff93a7; }
+
+  .try-side { padding: 32px 28px 28px; background: #171b3d; display: flex; flex-direction: column; }
+  .try-side h3 { margin: 0 0 8px; font-size: 18px; font-weight: 750; letter-spacing: -0.02em; color: #fff; }
+  .try-side ul { list-style: none; margin: 0; padding: 0; }
+  .try-side li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 16px 0; border-bottom: 1px solid rgb(157 180 255 / 0.14); }
+  .try-side li:last-child { border-bottom: 0; }
+  .try .try-side button.try-word:not(#x) { justify-self: start; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; font-size: 17px; font-weight: 750; color: #ff93a7; text-decoration: underline; text-decoration-color: rgb(255 147 167 / 0.4); text-underline-offset: 5px; }
+  .try .try-side button.try-word:not(#x):hover { background: none; color: #ffb9c6; }
+  .try-side li p { grid-column: 1 / -1; grid-row: 2; margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: #b4bde6; }
+  .try .try-side button.try-fix:not(#x) { grid-column: 2; grid-row: 1; padding: 8px 13px; border: 0; border-radius: 9px; background: #dfe6ff; color: #10132e; font-size: 14px; font-weight: 700; }
+  .try .try-side button.try-fix:not(#x):hover { background: #fff; color: #10132e; }
+  .try-ok { display: flex; gap: 10px; margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: #b4bde6; }
+  .try-ok svg { flex: none; margin-top: 3px; color: #4fe0b0; }
+  .try .try-side button.try-undo:not(#x) { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: auto; padding: 10px 0 0; border: 0; background: none; color: #b4bde6; font-size: 14px; font-weight: 600; }
+  .try .try-side button.try-undo:not(#x):hover { background: none; color: #fff; }
+  @media (max-width: 900px) {
+      .try { grid-template-columns: minmax(0, 1fr); }
+    .try-main { padding: 18px; }
+    .try-side { padding: 22px 18px; }
+    .try-back, .try-paper textarea { font-size: 17px; padding: 16px; }
+    .try-count span { margin-left: 0; width: 100%; order: 3; }
+  }
+}

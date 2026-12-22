@@ -34,6 +34,8 @@ export default function Stardust() {
       const d = px < 0 ? 0 : Math.hypot(e.clientX - px, e.clientY - py);
       px = e.clientX;
       py = e.clientY;
+      // 글을 읽고 쓰는 자리에서는 글자를 가리지 않는다
+      if ((e.target as Element | null)?.closest?.("textarea, input, table, .card, .paper, .try, [data-slot=card]")) return;
       spawn(px, py, Math.min(6, 1 + (d / 8) | 0), 0.8);
     };
     const onDown = (e: PointerEvent) => spawn(e.clientX, e.clientY, 30, 3.2);

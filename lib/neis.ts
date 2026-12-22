@@ -43,3 +43,39 @@ export function checkRecord(text: string): Flag[] {
   }
   return out.sort((a, b) => a.start - b.start);
 }
+
+/** 못 쓰는 말 대신 쓸 말. 수상, 부모 직업, 사교육처럼 바꿔 말해도 안 되는 것은 null (문장째 빼야 함) */
+export function safeWord(bad: string): string | null {
+  if (/^(논문|학술지)$/.test(bad)) return "연구 자료";
+  if (/대학교$|^(서울대|연세대|고려대|카이스트|KAIST|포스텍|POSTECH|하버드|MIT|스탠퍼드)$/.test(bad)) return "대학";
+  if (/^(토익|토플|텝스|TOEIC|TOEFL|TEPS|TOSEL|토셀)$/i.test(bad)) return "영어";
+  if (/^HSK$/i.test(bad)) return "중국어";
+  if (/^JLPT$/i.test(bad)) return "일본어";
+  if (/^DELF$/i.test(bad)) return "프랑스어";
+  return null;
+}
+
+/* 앞말 받침에 따라 달라지는 조사 [받침 있음, 받침 없음] */
+const JOSA = [["을", "를"], ["은", "는"], ["과", "와"], ["으로", "로"], ["이", "가"]];
+
+/** 못 쓰는 말을 바꾸고, 뒤에 붙은 조사도 맞춘다 (논문을 → 연구 자료를) */
+export function replaceFlag(text: string, f: Flag, word: string) {
+  let rest = text.slice(f.end);
+  const code = (word.charCodeAt(word.length - 1) - 0xac00) % 28; // 0 = 받침 없음, 8 = ㄹ
+  for (const [a, b] of JOSA) {
+    const now = [a, b].find((j) => rest.startsWith(j) && !/^[가-힣]/.test(rest.slice(j.length)));
+    if (!now) continue;
+    rest = (code === 0 || (a === "으로" && code === 8) ? b : a) + rest.slice(now.length);
+    break;
+  }
+  return text.slice(0, f.start) + word + rest;
+}
+
+/** 못 쓰는 말이 든 문장을 통째로 뺀다 */
+export function dropSentence(text: string, f: Flag) {
+  const before = text.slice(0, f.start);
+  const start = Math.max(before.lastIndexOf(". ") + 1, before.lastIndexOf("\n") + 1, 0);
+  const stop = text.slice(f.end).search(/[.!?](\s|$)|\n/);
+  const end = stop < 0 ? text.length : f.end + stop + (text[f.end + stop] === "\n" ? 0 : 1);
+  return (text.slice(0, start) + text.slice(end)).trim();
+}
