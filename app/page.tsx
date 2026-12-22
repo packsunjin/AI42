@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
 import { Contrib, Playground, Suggest, Teacher } from "@/components/landing/Demos";
 import { Button } from "@/components/ui/button";
-import Galaxy from "@/components/Galaxy";
+import SkyDemo from "@/components/landing/SkyDemo";
 import Film from "@/components/landing/Film";
 import { Card } from "@/components/ui/card";
 
@@ -119,11 +119,11 @@ export default async function Home() {
 
       <section className="sky-band">
         <div className="sky-band-map">
-          <Galaxy text={SAMPLE} width={1500} height={900} max={26} goal="해양 생태" cover />
+          <SkyDemo text={SAMPLE} goal="해양 생태" />
         </div>
         <div className={`${wrap} sky-band-copy`}>
           <h2 className="big-h2">많이 쓴 말이 큰 별이 돼요</h2>
-          <p className="big-lede">같은 문장에 나온 말끼리는 선으로 이어져요. 끌어서 돌려 보세요.</p>
+          <p className="big-lede">같은 문장에 나온 말끼리는 선으로 이어져요. 끌어서 돌리고, + 버튼으로 가까이 가 보세요.</p>
         </div>
       </section>
 

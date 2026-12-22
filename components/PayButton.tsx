@@ -28,6 +28,7 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
   const [error, setError] = useState("");
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
 
   async function pay() {
     setError("");
@@ -70,7 +71,11 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
           </label>
         </p>
       )}
-      <button type="button" className="btn btn-primary btn-lg" onClick={pay} disabled={busy}>
+      <label className="pay-agree">
+        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+        <span>환불 규정과 이용약관을 읽었어요. 만 19세 미만이면 보호자에게 허락을 받았어요.</span>
+      </label>
+      <button type="button" className="btn btn-primary btn-lg" onClick={pay} disabled={busy || !agree}>
         {busy ? "결제창 여는 중…" : label}
       </button>
       {error && <p role="alert">{error}</p>}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import type { FormState } from "@/app/actions";
 
 type Field = {
@@ -11,6 +12,8 @@ type Field = {
   textarea?: boolean;
   options?: [string, string][]; // 고르기: [값, 보이는 글]
   accept?: string; // type="file" 일 때 받을 파일
+  auto?: string; // 브라우저 자동 완성 종류 (email, current-password 등)
+  hint?: string;
 };
 
 /** 서버 액션에 연결된 폼. 실패하면 { error } 를 보여주고 입력값은 유지한다. */
@@ -42,8 +45,11 @@ export default function ActionForm({
               </select>
             ) : f.textarea ? (
               <textarea name={f.name} required={f.required} defaultValue={state?.values?.[f.name]} />
+            ) : f.type === "password" ? (
+              <Password name={f.name} auto={f.auto} />
             ) : (
               <input
+                autoComplete={f.auto}
                 name={f.name}
                 type={f.type ?? "text"}
                 accept={f.accept}
@@ -52,6 +58,7 @@ export default function ActionForm({
               />
             )}
           </label>
+          {f.hint && <small className="field-hint">{f.hint}</small>}
         </p>
       ))}
       {state?.error && <p role="alert">⚠ {state.error}</p>}
@@ -60,5 +67,20 @@ export default function ActionForm({
         {pending ? "처리 중…" : submit}
       </button>
     </form>
+  );
+}
+
+/** 비밀번호 칸: 눈 단추로 보면서 칠 수 있다 */
+function Password({ name, auto }: { name: string; auto?: string }) {
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
+  return (
+    <span className="pw">
+      <input name={name} type={show ? "text" : "password"} autoComplete={auto} autoCapitalize="none" spellCheck={false} required onKeyUp={(e) => setCaps(e.getModifierState?.("CapsLock") ?? false)} />
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? "비밀번호 숨기기" : "비밀번호 보기"} aria-pressed={show}>
+        {show ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+      {caps && <small className="field-hint">Caps Lock이 켜져 있어요</small>}
+    </span>
   );
 }

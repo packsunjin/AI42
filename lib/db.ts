@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS orders (
   team_id     INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
   user_id     INTEGER NOT NULL REFERENCES users(id),
   amount      INTEGER NOT NULL,
-  status      TEXT NOT NULL DEFAULT 'pending', -- pending | paid | failed
+  status      TEXT NOT NULL DEFAULT 'pending', -- pending | paid | failed | refunded
   payment_key TEXT,
   method      TEXT,
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
@@ -223,6 +223,11 @@ function migrate(db: DatabaseSync): DatabaseSync {
   addColumn(db, "teams", "ref_code", "TEXT");
   addColumn(db, "teams", "referred_by", "INTEGER");
   addColumn(db, "orders", "ref_team_id", "INTEGER");
+  // 환불: 모둠 패스 기능을 처음 쓴 때(전액 환불인지 가른다), 돌려준 금액과 때, 영수증
+  addColumn(db, "orders", "used_at", "TEXT");
+  addColumn(db, "orders", "refunded", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(db, "orders", "refunded_at", "TEXT");
+  addColumn(db, "orders", "receipt", "TEXT NOT NULL DEFAULT ''");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_ref_code ON teams(ref_code)");
   // 버전 기록: 10분에 한 번(또는 직접 저장할 때) 문서 글을 통째로 남긴다
   db.exec(`CREATE TABLE IF NOT EXISTS doc_versions (

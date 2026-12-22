@@ -13,3 +13,5 @@ export const BUSINESS = {
   email: v("BIZ_EMAIL"),
   phone: v("BIZ_PHONE"),
 };
+
+export const BUSINESS_READY = ["BIZ_NAME", "BIZ_OWNER", "BIZ_REG_NO", "BIZ_MAIL_ORDER_NO", "BIZ_ADDRESS", "BIZ_EMAIL", "BIZ_PHONE"].every((k) => process.env[k]);

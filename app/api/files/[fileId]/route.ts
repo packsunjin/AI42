@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { isMember, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { jsonError } from "@/lib/api";
 import { getFile, storedPath } from "@/lib/files";
+import { dropFile, getFileBytes } from "@/lib/cloud";
 import { publish } from "@/lib/events";
 
 /** Plain-ASCII name for old clients; modern browsers use the UTF-8 filename* instead. */
@@ -22,7 +23,7 @@ async function resolve(fileIdParam: string) {
 export async function GET(_req: Request, { params }: { params: Promise<{ fileId: string }> }) {
   const ctx = await resolve((await params).fileId);
   if ("error" in ctx) return ctx.error;
-  const data = await fs.readFile(storedPath(ctx.file)).catch(() => null);
+  const data = await fs.readFile(storedPath(ctx.file)).catch(() => getFileBytes(ctx.file.stored_name, ctx.file.size).catch(() => null));
   if (!data) return jsonError(404, "파일을 찾을 수 없어요.");
   return new Response(new Uint8Array(data), {
     headers: {
@@ -45,6 +46,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ file
 
   db.prepare("DELETE FROM files WHERE id = ?").run(ctx.file.id);
   await fs.rm(storedPath(ctx.file), { force: true });
+  void dropFile(ctx.file.stored_name, ctx.file.size).catch(() => {});
   logActivity(ctx.file.team_id, ctx.user.id, "file.delete", ctx.file.name);
   publish(ctx.file.team_id, { type: "files" });
   return NextResponse.json({ ok: true });

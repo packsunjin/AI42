@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor, refCode, roleIn } from "@/lib/teams";
-import { REF_DAYS } from "@/lib/orders";
+import { REF_DAYS, refundQuote, syncPending, teamOrders } from "@/lib/orders";
+import RefundButton from "@/components/RefundButton";
+import AutoReload from "@/components/AutoReload";
 import CopyButton from "@/components/CopyButton";
 import { get } from "@/lib/db";
 import { LIMITS, PASS, passOf, serverAiEnabled } from "@/lib/plan";
-import { isTestMode, TOSS_CLIENT_KEY } from "@/lib/toss";
+import { isTestMode, payProblem, TOSS_CLIENT_KEY } from "@/lib/toss";
 import PayButton from "@/components/PayButton";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +19,11 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
   const user = await requireUser();
   const team = getTeamFor(Number((await params).id), user.id);
   if (!team) notFound();
+  await syncPending(team.id);
   const pass = passOf(team.id);
+  const orders = teamOrders(team.id);
+  const waiting = orders.some((o) => o.status === "pending");
+  const problem = payProblem();
   const teacher = roleIn(team.id, user.id) === "teacher";
   const code = teacher ? "" : refCode(team.id);
   const referred = !!get("SELECT 1 FROM teams WHERE id = ? AND referred_by IS NOT NULL", team.id);
@@ -84,6 +90,12 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
         <div style={{ marginTop: 18 }}>
           {teacher ? (
             <p className="muted">선생님은 결제할 수 없어요.</p>
+          ) : waiting ? (
+            <p role="status">
+              앞에 한 결제를 확인하고 있어요. 다시 결제하지 마세요. <AutoReload />
+            </p>
+          ) : problem ? (
+            <p role="alert">{problem}</p>
           ) : (
             <PayButton
               teamId={team.id}
@@ -112,6 +124,39 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
           결제 전에 <Link href="/refund">환불 규정</Link>과 <Link href="/terms">이용약관</Link>을 확인해 주세요.
         </p>
       </section>
+
+      {orders.length > 0 && (
+        <section className="card" style={{ marginTop: 20 }}>
+          <h2>결제 내역</h2>
+          <ul className="list">
+            {orders.map((o) => {
+              const quote = o.user_id === user.id ? refundQuote(o) : null;
+              return (
+                <li key={o.id}>
+                  <div className="grow">
+                    <span className="title">
+                      {o.amount.toLocaleString()}원 {o.status === "refunded" ? `(${o.refunded.toLocaleString()}원 환불됨)` : o.status === "pending" ? "(확인 중)" : ""}
+                    </span>
+                    <small>
+                      {kst(o.created_at.replace(" ", "T") + "Z")}, {o.buyer}
+                      {o.method && `, ${o.method}`}
+                      {o.receipt && o.user_id === user.id && (
+                        <>
+                          {", "}
+                          <a href={o.receipt} target="_blank" rel="noreferrer">
+                            영수증
+                          </a>
+                        </>
+                      )}
+                    </small>
+                  </div>
+                  {quote && <RefundButton orderId={o.id} amount={quote.amount} full={quote.full} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

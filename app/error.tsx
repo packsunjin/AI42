@@ -5,6 +5,15 @@ import { useEffect } from "react";
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
+    // 사이트가 업데이트되기 전에 열어 둔 화면에서 누르면 옛 단추라 실패한다. 한 번은 알아서 새로 연다
+    if (/Server Action|ChunkLoad|Loading chunk/i.test(`${error.name} ${error.message}`)) {
+      const last = Number(sessionStorage.getItem("fresh") ?? 0);
+      if (Date.now() - last > 30_000) {
+        sessionStorage.setItem("fresh", String(Date.now()));
+        location.reload();
+        return;
+      }
+    }
     console.error(error);
   }, [error]);
   return (

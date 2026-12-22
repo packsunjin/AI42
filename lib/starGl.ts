@@ -29,32 +29,34 @@ void main(){
   float l=length(q);if(l>1.)discard;
   if(k.x>.5){ // 성운
     float f=(1.-l)*(1.-l)*(.35+1.3*fb(q*2.4+k.y*9.+t*.015));
-    gl_FragColor=vec4(col.rgb*col.a*f,1.);return;
+    gl_FragColor=vec4(col.rgb*col.a*f,0.);return;
   }
   float d=l*10.;vec2 n=q/(l+1e-4);
   // 별 표면: 가운데가 밝고 가장자리로 갈수록 제 색, 쌀알 무늬가 천천히 끓는다
   float aa=1.2/max(k.z,1.);
   float in1=1.-smoothstep(1.-aa,1.+aa,d);
   float z=sqrt(max(0.,1.-d*d));
-  float gr=fb(q*30.+k.y*20.+vec2(t*.12,-t*.09));
-  vec3 body=mix(col.rgb,vec3(1.),.3+.65*z)*(.74+.5*gr);
+  float gr=fb(q*26.+k.y*20.+vec2(t*.12,-t*.09));
+  vec3 hot=mix(col.rgb,vec3(1.),.62),deep=col.rgb*col.rgb*.75;
+  vec3 body=mix(deep,hot,smoothstep(.22,.78,gr*.75+z*.42))*(.55+.5*z)+col.rgb*pow(1.-z,3.)*.5;
   // 불꽃: 가장자리에서 바깥으로 일렁인다
   float fl=ns(n*3.2+vec2(k.y*17.,d*.5-t*.55))*.65+ns(n*7.+vec2(d*.9-t*.8,k.y*5.))*.35;
   float o=max(d-1.,0.);
   float cor=exp(-o*(2.3-1.5*fl*k.w))*(.45+.9*fl)*(1.-in1);
   float edge=(1.-l);
   float halo=.2*exp(-o*.55)*edge+.05*edge*edge;
-  vec3 s=body*in1+mix(col.rgb,vec3(1.),.45*exp(-o*2.))*cor+col.rgb*halo;
+  vec3 s=body*in1+mix(col.rgb,vec3(1.),.25*exp(-o*3.))*cor*.8+col.rgb*halo;
   if(k.w>.5){ // 큰 별: 망원경 사진처럼 빛줄기와 퍼지는 고리
     vec2 p=abs(q)*10.*k.z;float bw=.7+k.z*.035,tw=.8+.2*sin(t*1.3+k.y*30.);
     float sp=exp(-p.y/bw)*pow(1.-min(1.,abs(q.x)),3.)+exp(-p.x/bw)*pow(1.-min(1.,abs(q.y)*1.25),3.);
     vec2 g=abs(vec2(q.x+q.y,q.x-q.y))*.7071;vec2 gp=g*10.*k.z;
     sp+=.35*(exp(-gp.y/bw)*pow(1.-min(1.,g.x*2.2),3.)+exp(-gp.x/bw)*pow(1.-min(1.,g.y*2.2),3.));
-    s+=mix(vec3(1.),col.rgb,.25+.6*l)*sp*tw*.8;
+    s+=mix(vec3(1.),col.rgb,.25+.6*l)*sp*tw*.7*(1.-in1*.75);
     float w=fract(t/4.+k.y*3.);float rr=(d-1.2-w*4.)*2.2;
     s+=col.rgb*exp(-rr*rr)*(1.-w)*(1.-w)*.28;
   }
-  gl_FragColor=vec4(s*col.a,1.);
+  // 별 몸은 뒤의 은하와 선을 가린다. 둘레의 빛은 더해진다
+  gl_FragColor=vec4(s*col.a,max(in1,exp(-o*2.2)*.55)*min(1.,col.a*1.4));
 }`;
 
 /* 선: a = (자리, 옆으로 -1~1, 앞에서부터 0~1), d = (굵기, 씨앗, 길이, 그려진 정도), 점선이면 굵기가 음수 */
@@ -71,11 +73,11 @@ void main(){
   if(k.x<0.){float g=fract(q.y*k.z/7.)-.5;line*=1.-smoothstep(.16,.26,abs(g));}
   float back=fract(t/(2.6+k.y*2.4)+k.y*5.)*1.3-q.y; // 빛 알갱이가 꼬리를 끌고 흐른다
   float run=k.x<0.?0.:step(0.,back)*exp(-back*9.)+exp(-back*back*900.)*.8;
-  vec3 s=col.rgb*(line+glow)*col.a+mix(col.rgb,vec3(1.),.7)*run*(line+glow*1.6)*min(1.,.25+col.a*1.2)*step(.001,col.a);
-  gl_FragColor=vec4(s*smoothstep(0.,.03,q.y)*smoothstep(0.,.03,1.-q.y),1.);
+  vec3 s=col.rgb*(line+glow)*col.a+mix(col.rgb,vec3(1.),.7)*run*(line+glow*1.6)*min(1.,col.a*1.8);
+  gl_FragColor=vec4(s*smoothstep(.02,.12,q.y)*smoothstep(.02,.12,1.-q.y),1.);
 }`;
 
-const SEG = 12;
+const SEG = 22;
 /** 이름마다 정해진 0~1 숫자 */
 const seed = (s: string) => {
   let h = 7;
@@ -115,7 +117,7 @@ export class Sky {
     const soft = Math.min(1, at / 2);
     for (const c of clouds) put(c.x, c.y, c.rx, c.ry, c.c, this.glow("c" + c.id, c.a, k) * soft, 1, seed(c.id), 1, 0);
     stars.forEach((s, i) => {
-      const p = Math.min(1, Math.max(0, (at - 0.15 - (i % 30) * 0.045) / 0.7));
+      const p = Math.min(1, Math.max(0, (at - 0.15 - seed(s.id) * 1.3) / 0.7));
       const pop = 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2; // 살짝 커졌다 제자리로
       put(s.x, s.y, s.r * 10 * pop, s.r * 10 * pop, s.c, this.glow("s" + s.id, s.a, k) * Math.min(1, p * 2), 0, seed(s.id), s.r * pop, s.big ? 1 : 0);
     });

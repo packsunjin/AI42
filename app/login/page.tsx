@@ -14,8 +14,8 @@ export default async function LoginPage() {
         action={login}
         submit="로그인"
         fields={[
-          { name: "email", label: "이메일", type: "email", required: true },
-          { name: "password", label: "비밀번호", type: "password", required: true },
+          { name: "email", label: "이메일", type: "email", required: true, auto: "username" },
+          { name: "password", label: "비밀번호", type: "password", required: true, auto: "current-password" },
         ]}
       />
       <p className="muted" style={{ marginTop: 16 }}>

@@ -35,6 +35,7 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "ai.comment": (d) => `(AI) 문서 "${d}"에 댓글을 달았어요`,
   "ai.suggest": (d) => `(AI) 문서 "${d}"에 수정을 제안했어요`,
   "pass.buy": () => "모둠 패스를 샀어요",
+  "pass.refund": () => "모둠 패스를 환불했어요",
   "pass.ref": (d) => `추천 코드로 ${d}일을 더 받았어요`,
   "class.link": (d) => `수업 "${d}"에 연결했어요`,
   "teacher.comment": (d) => `(선생님) 문서 "${d}"에 피드백을 남겼어요`,

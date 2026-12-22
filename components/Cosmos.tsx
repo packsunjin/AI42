@@ -55,7 +55,8 @@ void main(){
   gl_Position=vec4(px.x/res.x*2.-1.,1.-px.y/res.y*2.,0.,1.);
   gl_PointSize=min(c.w*s*(.55+.45*zoom)*dpr*(1.+hit*.9),420.);
   float tw=.78+.22*sin(t*(1.+a.w*3.)+a.w*50.);
-  col=vec4(c.rgb*(1.+hit*2.4),al*(c.w<60.?gain:1.)*tw*smoothstep(0.,.35,e)*smoothstep(.12,.3,w/f));
+  float mid0=mix(c.w<60.?.3:.55,1.,smoothstep(.03,.3,a.x)); // 한가운데가 하얗게 타면 별자리가 묻힌다
+  col=vec4(c.rgb*(1.+hit*2.4),mid0*al*(c.w<60.?gain:1.)*tw*smoothstep(0.,.35,e)*smoothstep(.12,.3,w/f));
 }`;
 const STAR_F = `precision mediump float;varying vec4 col;
 void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float k=1.-d;gl_FragColor=vec4(col.rgb*col.a*k*k,1.);}`;
@@ -269,7 +270,7 @@ export default function Cosmos({ view, stage }: { view: RefObject<View>; stage: 
       gl.uniform4f(star.u.shock, v.shock.x, v.shock.y, sh * v.size * 0.55, Math.max(0, 1 - sh / 1.8));
       gl.drawArrays(gl.POINTS, 0, clouds + stars);
 
-      // 별자리: 선, 성운과 별 (빛을 더하는 방식이라 순서는 상관없다)
+      // 별자리: 선 → 성운 → 별 (먼 별부터)
       sky.update(v.stars, v.links, v.clouds, still ? 9 : dt, still ? 9 : at - 1.3);
       const layer = (pr: NonNullable<typeof quad>, buf: WebGLBuffer | null, data: Float32Array, count: number, mode: number) => {
         gl.useProgram(pr.p);
@@ -285,7 +286,9 @@ export default function Cosmos({ view, stage }: { view: RefObject<View>; stage: 
         gl.drawArrays(mode, 0, count);
       };
       if (sky.linkCount) layer(link, kb, sky.links, sky.linkCount, gl.TRIANGLE_STRIP);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (sky.quadCount) layer(quad, qb, sky.quads, sky.quadCount, gl.TRIANGLES);
+      gl.blendFunc(gl.ONE, gl.ONE);
     };
     raf = requestAnimationFrame(draw);
     return () => {

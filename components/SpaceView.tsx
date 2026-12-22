@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Box, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Link2, Pause, Play, Search, Sparkles, Square, X } from "lucide-react";
 import Galaxy, { analyze } from "./Galaxy";
 import Cosmos, { newView } from "./Cosmos";
+import ZoomButtons from "./ZoomButtons";
 import { aiGraph, keywordGraph, sentencesWith } from "@/lib/keywords";
 import { analyze as runAi, cachedAnalysis, savePng } from "@/lib/galaxyClient";
 import { shareGalaxy } from "@/app/actions";
@@ -68,6 +69,7 @@ export default function SpaceView({
   /** 감상 모드: null = 끔, 0 = 제목, 1.. = 별 하나씩, 마지막 = 전체 */
   const [scene, setScene] = useState<number | null>(null);
   const [hold, setHold] = useState(false);
+  const [more, setMore] = useState(false);
   const [aiMsg, setAiMsg] = useState("");
   const [query, setQuery] = useState("");
 
@@ -307,7 +309,7 @@ export default function SpaceView({
               }}
             />
           </label>
-          <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요. 두 번 누르면 처음 크기로" : "끌면 돌아가고, 휠을 굴리면 가까이 가요. 별을 누르면 펼쳐져요"}</span>
+          <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요. 두 번 누르면 처음 크기로" : "끌면 별이 따라오고, 휠이나 + 버튼으로 가까이 가요. 별을 누르면 펼쳐져요"}</span>
         </div>
         <div className="space-stage" ref={stage}>
         <p className="space-stats" aria-live="polite">
@@ -342,6 +344,7 @@ export default function SpaceView({
           aimZoom={star ? 2.3 : 1.35}
           aimY={star ? -0.1 : 0}
         />
+        <ZoomButtons view={view} />
         {colorBy === "person" && people && (
           <div className="space-legend">
             {Object.entries(people).map(([id, p]) => (
@@ -443,13 +446,31 @@ export default function SpaceView({
       <aside className="space-side">
         <div className="space-head">
           <div>
-            <small>키워드 우주</small>
             <h2>{title}</h2>
+            <small>글에서 별 {graph.nodes.filter((k) => !k.goal).length}개를 찾았어요</small>
           </div>
           <button type="button" className="space-x" onClick={onClose} aria-label="닫기">
             <X />
           </button>
         </div>
+
+        {pick && (
+          <div className="space-lines">
+            <h3>&quot;{pick}&quot;가 나온 문장</h3>
+            {lines.length ? (
+              <ul>
+                {lines.map((x, i) => (
+                  <li key={i}>
+                    {x.from && <small>{x.from}</small>}
+                    {x.l}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="space-help">문장을 찾지 못했어요.</p>
+            )}
+          </div>
+        )}
 
         {aiMsg && <p className="space-note">{aiMsg}</p>}
         {on && (
@@ -511,10 +532,11 @@ export default function SpaceView({
               placeholder="예: 해양생물학, 환경공학"
               maxLength={40}
             />
-            <button type="submit" disabled={saving}>
-              {saving ? "저장 중" : "띄우기"}
+            <button type="submit" disabled={saving || draft.trim() === goal}>
+              {saving ? "저장 중" : goal ? (draft.trim() ? "바꾸기" : "지우기") : "띄우기"}
             </button>
           </div>
+          {!goal && <p className="space-help">적으면 우주 한가운데 금색 별로 뜨고, 내 글 어디가 진로와 이어지는지 선으로 보여 줘요.</p>}
         </form>
         {info.hasGoal &&
           (info.goalLinks.length ? (
@@ -529,15 +551,23 @@ export default function SpaceView({
 
         {info.lonely.length > 0 && (
           <div className="space-block">
-            <h3>외톨이 별</h3>
-            <p className="space-help">다른 생각과 아직 안 이어진 말이에요. 더 파고들 거리예요.</p>
-            <div className="space-chips">
-              {info.lonely.slice(0, 10).map((w) => (
-                <button key={w} type="button" aria-pressed={pick === w} onClick={() => choose(pick === w ? null : w)}>
-                  {w}
-                </button>
+            <h3>아직 혼자인 말 {info.lonely.length}개</h3>
+            <p className="space-help">다른 말과 같은 문장에 나온 적이 없어요. 아래 문장에 이유나 결과를 한 줄 덧붙이면 별자리로 이어져요.</p>
+            <ul className="space-lonely">
+              {info.lonely.slice(0, more ? 20 : 3).map((w) => (
+                <li key={w}>
+                  <button type="button" aria-pressed={pick === w} onClick={() => choose(pick === w ? null : w)}>
+                    <b>{w}</b>
+                    <span>{find(text, 1, w)[0] ?? "문장 보기"}</span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
+            {info.lonely.length > 3 && (
+              <button type="button" className="space-more" onClick={() => setMore(!more)}>
+                {more ? "접기" : `${info.lonely.length - 3}개 더 보기`}
+              </button>
+            )}
           </div>
         )}
 
@@ -548,6 +578,7 @@ export default function SpaceView({
               <li key={k.word}>
                 <button type="button" aria-pressed={pick === k.word} onClick={() => choose(pick === k.word ? null : k.word)}>
                   <span>{k.word}</span>
+                  <i style={{ width: `${(k.n / Math.max(1, top[0].n)) * 100}%` }} />
                   <b>{k.n}번</b>
                 </button>
               </li>
@@ -555,23 +586,6 @@ export default function SpaceView({
           </ol>
         </div>
 
-        {pick && (
-          <div className="space-lines">
-            <h3>&quot;{pick}&quot;가 나온 문장</h3>
-            {lines.length ? (
-              <ul>
-                {lines.map((x, i) => (
-                  <li key={i}>
-                    {x.from && <small>{x.from}</small>}
-                    {x.l}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="space-help">문장을 찾지 못했어요.</p>
-            )}
-          </div>
-        )}
       </aside>
     </div>,
     document.body,

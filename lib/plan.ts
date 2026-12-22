@@ -19,6 +19,11 @@ export function passOf(teamId: number): { active: boolean; expires_at: string | 
   return { active: row.expires_at > new Date().toISOString(), expires_at: row.expires_at };
 }
 
+/** 모둠 패스에만 있는 기능을 썼다고 적는다. 쓰기 전이면 7일 안에 전액 환불된다 */
+export function usePass(teamId: number) {
+  db.prepare("UPDATE orders SET used_at = datetime('now') WHERE team_id = ? AND status = 'paid' AND used_at IS NULL").run(teamId);
+}
+
 export const hasPass = (teamId: number) => passOf(teamId).active;
 
 export function limitsFor(teamId: number) {
@@ -40,5 +45,6 @@ export function takeAiQuota(teamId: number): string | null {
   db.prepare(
     "INSERT INTO ai_usage (team_id, day, n) VALUES (?, ?, 1) ON CONFLICT(team_id, day) DO UPDATE SET n = n + 1",
   ).run(teamId, day);
+  usePass(teamId);
   return null;
 }

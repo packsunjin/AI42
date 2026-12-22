@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Galaxy from "./Galaxy";
+import ZoomButtons from "./ZoomButtons";
 import Cosmos, { newView } from "./Cosmos";
 import type { Graph } from "@/lib/keywords";
 
@@ -24,6 +25,7 @@ export default function ShareGalaxy({ graph }: { graph: Graph }) {
     <div ref={stage} className="space-map share-space">
       <Cosmos view={view} stage={stage} />
       <Galaxy bare view={view} aim={pick} text="" graph={graph} width={size.w} height={size.h} selected={pick} onSelect={setPick} flat={flat} onFlatChange={setFlat} />
+      <ZoomButtons view={view} />
     </div>
   );
 }

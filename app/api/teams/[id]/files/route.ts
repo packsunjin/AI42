@@ -5,7 +5,8 @@ import path from "node:path";
 import { db, logActivity, UPLOAD_DIR } from "@/lib/db";
 import { jsonError, teamContext } from "@/lib/api";
 import { listFiles } from "@/lib/files";
-import { limitsFor } from "@/lib/plan";
+import { putFile } from "@/lib/cloud";
+import { LIMITS, limitsFor, usePass } from "@/lib/plan";
 import { publish } from "@/lib/events";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -28,13 +29,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const file = form?.get("file");
   if (!(file instanceof File) || file.size === 0) return jsonError(400, "파일을 선택해 주세요.");
   if (file.size > max) return jsonError(413, tooBig);
+  if (file.size > LIMITS.free.fileMB * 1024 * 1024) usePass(ctx.team.id);
 
   // Never trust the client's filename for the path on disk.
   const name = path.basename(file.name).slice(0, 200) || "file";
   const storedName = randomUUID();
   const dir = path.join(UPLOAD_DIR, String(ctx.team.id));
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, storedName), Buffer.from(await file.arrayBuffer()));
+  const data = Buffer.from(await file.arrayBuffer());
+  await fs.writeFile(path.join(dir, storedName), data);
+  try {
+    await putFile(storedName, data);
+  } catch (e) {
+    console.error("[저장] 파일을 올리지 못했어요:", (e as Error).message);
+    await fs.rm(path.join(dir, storedName), { force: true });
+    return jsonError(502, "파일을 저장하지 못했어요. 잠시 뒤 다시 올려 주세요.");
+  }
 
   db.prepare(
     "INSERT INTO files (team_id, uploader_id, name, mime, size, stored_name) VALUES (?, ?, ?, ?, ?, ?)",

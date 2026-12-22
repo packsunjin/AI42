@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { hasPass, limitsFor, LIMITS } from "@/lib/plan";
+import { hasPass, limitsFor, LIMITS, usePass } from "@/lib/plan";
 import { kindOf } from "@/lib/templates";
 import { getDoc, initDoc, removeDoc, restoreVersion, saveVersion } from "@/lib/docs";
 import { toB64 } from "@/lib/b64";
@@ -12,6 +12,9 @@ import { db, logActivity } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
 import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
+import { saveNow } from "@/lib/cloud";
+import { getOrder, refund } from "@/lib/orders";
+import { tooMany } from "@/lib/limit";
 import { randomBytes } from "node:crypto";
 import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
 import { importText } from "@/lib/importDoc";
@@ -27,6 +30,10 @@ const fail = (form: FormData, error: string, keys: string[]): FormState => ({
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
+type Account = { id: number; password_hash: string };
+const SLOW_DOWN = "너무 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요.";
+const clientIp = async () => (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
+
 export async function signup(_: FormState, form: FormData): Promise<FormState> {
   const name = str(form, "name");
   const email = str(form, "email").toLowerCase();
@@ -35,26 +42,46 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   if (!name || name.length > 30) return err("이름을 1~30자로 입력해 주세요.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("이메일 형식이 올바르지 않아요.");
   if (password.length < 8) return err("비밀번호는 8자 이상이어야 해요.");
-  if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email))
-    return err("이미 가입된 이메일이에요.");
-
-  const { lastInsertRowid } = db
-    .prepare("INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)")
-    .run(email, name, hashPassword(password));
-  await createSession(Number(lastInsertRowid));
+  if (tooMany(`signup:${await clientIp()}`, 30, 60)) return err("가입을 너무 많이 시도했어요. 한 시간 뒤에 다시 해 주세요.");
+  const old = db.prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as Account | undefined;
+  if (old) {
+    // 이미 가입한 걸 잊고 다시 가입하는 사람: 비밀번호가 맞으면 그냥 들여보낸다
+    if (tooMany(`login:${await clientIp()}:${email}`, 10, 10)) return err(SLOW_DOWN);
+    if (!verifyPassword(password, old.password_hash)) return err("이미 가입한 이메일이에요. 아래 '로그인'을 눌러 들어가 주세요.");
+    await createSession(old.id);
+  } else {
+    const { lastInsertRowid } = db
+      .prepare("INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)")
+      .run(email, name, hashPassword(password));
+    await createSession(Number(lastInsertRowid));
+    await saveNow();
+  }
   redirect("/teams");
 }
 
 export async function login(_: FormState, form: FormData): Promise<FormState> {
   const email = str(form, "email").toLowerCase();
   const password = String(form.get("password") ?? "");
-  const user = db.prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as
-    | { id: number; password_hash: string }
-    | undefined;
-  if (!user || !verifyPassword(password, user.password_hash))
-    return fail(form, "이메일 또는 비밀번호가 틀렸어요.", ["email"]);
+  if (tooMany(`login:${await clientIp()}:${email}`, 10, 10)) return fail(form, SLOW_DOWN, ["email"]);
+  const user = db.prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as Account | undefined;
+  if (!user) return fail(form, "이 이메일로 가입한 계정이 없어요. 오타가 없는지 보고, 처음이면 아래 '회원가입'을 눌러 주세요.", ["email"]);
+  if (!verifyPassword(password, user.password_hash)) return fail(form, "비밀번호가 틀렸어요. 한글로 입력되거나 Caps Lock이 켜져 있지 않은지 확인해 주세요.", ["email"]);
   await createSession(user.id);
   redirect("/teams");
+}
+
+export async function changePassword(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const next = String(form.get("next") ?? "");
+  if (tooMany(`login:${await clientIp()}:${user.email}`, 10, 10)) return { error: SLOW_DOWN };
+  const row = db.prepare("SELECT id, password_hash FROM users WHERE id = ?").get(user.id) as Account;
+  if (!verifyPassword(String(form.get("password") ?? ""), row.password_hash)) return { error: "지금 비밀번호가 틀렸어요." };
+  if (next.length < 8) return { error: "새 비밀번호는 8자 이상이어야 해요." };
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(next), user.id);
+  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id); // 다른 기기는 모두 로그아웃
+  await createSession(user.id);
+  await saveNow();
+  return { message: "비밀번호를 바꿨어요. 다른 기기에서는 로그아웃됐어요." };
 }
 
 export async function logout() {
@@ -79,6 +106,7 @@ export async function createTeam(_: FormState, form: FormData): Promise<FormStat
     user.id,
   );
   logActivity(teamId, user.id, "team.create", name);
+  await saveNow();
   redirect(`/teams/${teamId}`);
 }
 
@@ -99,6 +127,7 @@ export async function joinTeam(_: FormState, form: FormData): Promise<FormState>
     .run(team.id, user.id, role);
   if (res.changes > 0) {
     logActivity(team.id, user.id, "team.join");
+    if (role === "teacher") usePass(team.id);
     onJoin(team.id, user.id, role);
     publish(team.id, { type: "members" });
   }
@@ -121,6 +150,7 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
       `무료 모둠은 문서를 ${LIMITS.free.docs}개까지 만들 수 있어요. 모둠 패스를 사면 제한 없이 만들 수 있어요.`,
       ["title"],
     );
+  if (n >= LIMITS.free.docs) usePass(teamId);
 
   const kind = kindOf(str(form, "kind"));
   // 구글 문서 등에서 받은 파일을 가져오면 그 글로 시작한다 (아무의 기여로도 세지 않음)
@@ -326,4 +356,14 @@ export async function readAllNotices() {
   const user = await requireUser();
   markRead(user.id);
   revalidatePath("/notifications");
+}
+
+/** 산 사람이 직접 환불한다 */
+export async function refundOrder(orderId: string, _: FormState): Promise<FormState> {
+  const user = await requireUser();
+  const order = getOrder(orderId);
+  if (!order || order.user_id !== user.id) return { error: "산 사람만 환불할 수 있어요." };
+  const error = await refund(order);
+  revalidatePath(`/teams/${order.team_id}/pass`);
+  return error ? { error } : { message: "환불했어요. 카드사에 따라 3~7일 뒤에 반영돼요." };
 }

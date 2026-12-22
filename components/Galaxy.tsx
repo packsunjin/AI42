@@ -163,6 +163,8 @@ function turn(x: number, y: number, z0: number, yaw: number, pitch: number, k: n
   const s = f / (f + z2);
   return { x: x1 * s, y: y2 * s, s, z: z2 };
 }
+/** 0.5px 단위로. 글자 크기가 매 장면 조금씩 바뀌면 브라우저가 글자를 매번 새로 재서 느리다 */
+const half = (v: number) => Math.round(v * 2) / 2;
 const HOME = { z: 1, x: 0, y: 0 };
 
 export default function Galaxy({
@@ -273,6 +275,12 @@ export default function Galaxy({
   const goalCam = useRef(HOME);
   const free = useRef(false); // 직접 확대한 뒤에는 별을 따라가지 않는다
   const [nudge, setNudge] = useState(0);
+  const seen = useRef(true);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting), { rootMargin: "80px" });
+    io.observe(svgRef.current!);
+    return () => io.disconnect();
+  }, []);
   const aimStar = aim ? stars.find((s) => s.word === aim) : undefined;
   useEffect(() => {
     free.current = false;
@@ -282,10 +290,17 @@ export default function Galaxy({
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
+    let idle = 0;
     let last = 0;
     const from = tRef.current;
     const start = performance.now();
     const tick = (now: number) => {
+      // 안 보일 때(화면 밖이거나 우주 화면 뒤)는 돌리지 않는다
+      if (!seen.current || (!view && document.documentElement.classList.contains("in-space"))) {
+        last = 0;
+        idle = window.setTimeout(() => (raf = requestAnimationFrame(tick)), 300);
+        return;
+      }
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
       last = now;
       const p = still ? 1 : Math.min(1, Math.max(0, now - start) / 600);
@@ -310,7 +325,10 @@ export default function Galaxy({
       if (moving || flying || spin) raf = requestAnimationFrame(tick); // 다 닿으면 멈춘다
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(idle);
+    };
   }, [target, hover, aimStar, aimZoom, aimY, nudge, f, H]);
 
   const zoomAt = (k: number, cx: number, cy: number) => {
@@ -426,7 +444,8 @@ export default function Galaxy({
   };
   const alpha = (i: number) => {
     const depth = 0.45 + near01(P[i].z) * 0.55;
-    return gone(i) ? 0 : dim(i) ? 0.2 * depth : near.has(i) ? 1 : depth;
+    // 0.05 단위로: 매 장면 바뀌면 서서히 바뀌는 효과가 끝없이 다시 시작돼 느리다
+    return gone(i) ? 0 : Math.round((dim(i) ? 0.2 * depth : near.has(i) ? 1 : depth) * 20) / 20;
   };
   /* 성운 하나의 자리와 크기. 시간 여행 중이면 그때 떠 있던 별로만 만든다 */
   const cloud = (all: number[]) => {
@@ -436,6 +455,7 @@ export default function Galaxy({
     const spread = Math.max(40, ...ids.map((i) => Math.hypot(P[i].x - cx, P[i].y - cy)));
     return { ids, cx, cy, spread, a: all.every(gone) ? 0 : focus !== null && !ids.some((i) => near.has(i)) ? 0.25 : 1 };
   };
+  const plump = gl ? (W < 600 ? 1.15 : 1.55) : 1; // 은하가 그리는 별은 표면이 보이도록 조금 크게
   const paints = useMemo(() => new Map([...new Set(stars.map((s) => s.c)), GOLD].map((c) => [c, rgb(c)])), [stars]);
 
   const nova = selected ?? aim;
@@ -448,7 +468,8 @@ export default function Galaxy({
     if (v.gl) {
       const mx = W / 2;
       const my = H / 2;
-      v.stars = stars.map((s, i) => ({ id: s.word, x: P[i].x - mx, y: P[i].y - my, r: s.r * P[i].s, c: paints.get(s.c)!, a: alpha(i), big: s.goal || s.r > 6 }));
+      const far = stars.map((_, i) => i).sort((a, b) => P[b].z - P[a].z);
+      v.stars = far.map((i) => [stars[i], i] as const).map(([s, i]) => ({ id: s.word, x: P[i].x - mx, y: P[i].y - my, r: s.r * P[i].s * plump, c: paints.get(s.c)!, a: alpha(i) < 0.45 ? alpha(i) : 0.6 + 0.4 * alpha(i), big: s.goal || s.r > 6 }));
       v.links = graph.edges.map((e) => {
         const [a, b] = [P[e.a], P[e.b]];
         const m = mid(a, b);
@@ -534,7 +555,7 @@ export default function Galaxy({
               d.moved += Math.abs(dx) + Math.abs(dy);
               if (d.moved > 6 && flat) onFlatChange?.(false); // 평면에서 끌면 다시 입체로
               // 앞쪽 별이 손가락을 따라온다. 가까이 갔을수록 조금씩 돈다
-              const g = 0.008 / Math.max(1, camRef.current.z);
+              const g = 0.005 / Math.max(1, camRef.current.z);
               setRot((r) => ({ yaw: r.yaw - dx * g, pitch: Math.max(-1.1, Math.min(1.1, r.pitch + dy * g)) }));
             }
           : undefined
@@ -714,7 +735,7 @@ export default function Galaxy({
         {order.map((i) => {
           const s = stars[i];
           const p = P[i];
-          const r = s.r * p.s;
+          const r = s.r * p.s * plump;
           const big = s.goal || s.r > 6;
           return (
             <g
@@ -742,7 +763,7 @@ export default function Galaxy({
                   {s.goal && <ellipse rx={r * 5} ry={r * 0.18} transform="rotate(-45)" />}
                 </g>
               )}
-              <circle r={gl ? Math.max(12, r * 1.6) : r} fill={s.c} fillOpacity={gl ? 0 : 1} data-core="" />
+              <circle r={gl ? Math.round(Math.max(12, r * 1.2)) : r} fill={s.c} fillOpacity={gl ? 0 : 1} data-core="" />
               {!gl && <circle r={r * 1.5} fill={`url(#${uid}ray)`} />}
               {hover === i && !compact && <circle r={r + 4} fill="none" stroke="#fff" strokeWidth={1.4} className="g-ripple" />}
               </g>
@@ -753,10 +774,10 @@ export default function Galaxy({
                 <circle r={r + 7} fill="none" stroke="#fff" strokeWidth={1.3} strokeDasharray="3 3" className="g-spin" />
               )}
               {!(narrow && s.r < 4.6 && !s.goal && !near.has(i)) && <text
-                y={r + (compact ? 11 : 15) * p.s * ls}
+                y={half(r + (compact ? 11 : gl ? 22 : 15) * p.s * ls)}
                 className="g-label"
                 textAnchor="middle"
-                fontSize={((compact ? 9 : 11) + Math.sqrt(s.r) * (compact ? 2 : 2.8)) * p.s * ls}
+                fontSize={half(((compact ? 9 : 11) + Math.sqrt(s.r) * (compact ? 2 : 2.8)) * p.s * ls)}
                 fontWeight={s.r > 5 ? 700 : 500}
                 fill={s.goal ? GOLD : "#fff"}
                 fillOpacity={s.r > 5 ? 0.95 : 0.75}

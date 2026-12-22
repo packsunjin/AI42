@@ -35,7 +35,7 @@ export async function createSession(userId: number) {
     httpOnly: true,
     sameSite: "lax",
     // Secure only over HTTPS, so `npm start` on a plain-http school LAN still works.
-    secure: (await headers()).get("x-forwarded-proto") === "https",
+    secure: (await headers()).get("x-forwarded-proto")?.split(",")[0].trim() === "https",
     path: "/",
     expires,
   });
