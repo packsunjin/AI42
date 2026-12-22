@@ -5,7 +5,8 @@ import { all } from "@/lib/db";
 import { getTeamFor, listMembers, roleIn, teacherCode } from "@/lib/teams";
 import { listFiles } from "@/lib/files";
 import { recentMessages } from "@/lib/messages";
-import { listDocs } from "@/lib/docs";
+import { docText, listDocs } from "@/lib/docs";
+import HeadSky from "@/components/HeadSky";
 import { addTask, createDoc, linkClass, removeTask, toggleTask } from "@/app/actions";
 import { dday, listTasks } from "@/lib/tasks";
 import { classOfTeam, liveSession } from "@/lib/classes";
@@ -98,7 +99,17 @@ export default async function TeamPage({
         <div>
           <h1>{team.name}</h1>
           {team.description && <p>{team.description}</p>}
+          <div className="crew" aria-label="모둠원">
+            {members
+              .filter((m) => m.role !== "teacher")
+              .map((m) => (
+                <span key={m.id}>
+                  <Avatar name={m.name} /> {m.name}
+                </span>
+              ))}
+          </div>
         </div>
+        <HeadSky text={docs.map((d) => `${d.title}\n${docText(d.id)}`).join("\n")} />
         <div className="row">
           <Presence teamId={team.id} meId={user.id} />
           {pass.active ? (

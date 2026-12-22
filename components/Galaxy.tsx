@@ -164,12 +164,15 @@ export default function Galaxy({
   ai,
   graph: given,
   cover = false,
+  bare = false,
   visible,
   fresh,
   query = "",
 }: {
   /** 칸을 꽉 채우고 넘치는 곳은 자른다 (첫 화면 배경) */
   cover?: boolean;
+  /** 바탕 없이 별자리만 (제목 띠 뒤에 띄울 때) */
+  bare?: boolean;
   /** 시간 여행: 이 낱말들만 보인다 (없으면 모두) */
   visible?: Set<string> | null;
   /** 시간 여행: 이번에 새로 태어난 별 */
@@ -394,10 +397,10 @@ export default function Galaxy({
         ))}
       </defs>
 
-      <rect width={W} height={H} fill="url(#g-space)" />
+      {!bare && <rect width={W} height={H} fill="url(#g-space)" />}
 
       {/* 배경 별: 가까운 별일수록 더 많이 밀려서(시차) 깊이감 */}
-      <g aria-hidden>
+      <g aria-hidden display={bare ? "none" : undefined}>
         {bg.map((s, i) => (
           <circle
             key={i}

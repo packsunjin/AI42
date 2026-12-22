@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor, roleIn } from "@/lib/teams";
-import { docState, getDoc } from "@/lib/docs";
+import { docState, docText, getDoc } from "@/lib/docs";
+import HeadSky from "@/components/HeadSky";
 import { toB64 } from "@/lib/b64";
 import { hasPass, serverAiEnabled } from "@/lib/plan";
 import { kindOf } from "@/lib/templates";
@@ -31,6 +32,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <h1>{doc.title}</h1>
           <p>{kindOf(doc.kind).label}</p>
         </div>
+        <HeadSky text={docText(doc.id)} />
         <div className="row">
           <Link href={`/docs/${doc.id}/history`} className="btn">
             버전 기록
