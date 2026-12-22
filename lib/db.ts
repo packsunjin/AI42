@@ -202,6 +202,16 @@ function migrate(db: DatabaseSync): DatabaseSync {
     user_id INTEGER NOT NULL REFERENCES users(id),
     PRIMARY KEY (doc_id, client)
   )`);
+  // 빈 곳 찾기: 어떤 질문에 답해서 어떤 문장을 넣었는지. ai = 1 이면 답을 AI가 문장으로 이은 것
+  db.exec(`CREATE TABLE IF NOT EXISTS doc_answers (
+    id         INTEGER PRIMARY KEY,
+    doc_id     INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    question   TEXT NOT NULL,
+    text       TEXT NOT NULL,
+    ai         INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
   // 수업 모드: 선생님이 만든 수업(학급)에 모둠을 연결하고, 수업 시간을 기록한다
   db.exec(`CREATE TABLE IF NOT EXISTS classes (
     id         INTEGER PRIMARY KEY,

@@ -1958,7 +1958,7 @@ tr:last-child td {
     font-size: 15px;
     line-height: 1.8;
     background: var(--hl-soft);
-    border-color: #f2e29a;
+    border-color: rgb(157 180 255 / 0.3);
   }
   .ai-log-items {
     display: flex;
@@ -2947,7 +2947,7 @@ tr:last-child td {
   --ink: #eef0ff;
   --ink-2: #b9bddb;
   --muted: #8a8fb5;
-  --hl-soft: rgb(255 228 94 / 0.13);
+  --hl-soft: rgb(157 180 255 / 0.14);
   --red: #ff6b7a;
   --red-soft: rgb(255 77 141 / 0.15);
   --ai: #8eaaff;
@@ -2974,7 +2974,7 @@ tr:last-child td {
   --color-ink: #eef0ff;
   --color-ink-2: #b9bddb;
   --color-grid: rgb(255 255 255 / 0.1);
-  --color-hl-soft: rgb(255 228 94 / 0.13);
+  --color-hl-soft: rgb(157 180 255 / 0.14);
   --color-red-soft: rgb(255 77 141 / 0.15);
   --color-ai: #8eaaff;
   --color-ai-soft: rgb(61 123 255 / 0.16);
@@ -3756,5 +3756,53 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
     .paper-bar .presence > small { display: none; }
     .counter { flex: 1; min-width: 170px; }
     .paper-bar select { max-width: 130px; }
+  }
+}
+
+/* ---------- 빈 곳 찾기 ---------- */
+@layer components {
+  /* 위 줄은 상태와 글자 수, 아래 줄은 도구. 사람이 들어오거나 숫자가 바뀌어도 줄이 바뀌지 않는다 */
+  .paper-tools { flex: 0 0 calc(100% + 8px); display: flex; align-items: center; gap: 8px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+  .paper-tools > * { flex: none; }
+  .paper-tools select { margin-left: auto; }
+  .gap-btn { min-width: 92px; justify-content: center; font-variant-numeric: tabular-nums; }
+  .paper-bar button.gap-btn[aria-pressed="true"],
+  .paper-bar button.gap-btn[aria-pressed="true"]:hover { background: #fff; color: #12122a; border-color: #fff; }
+  .gap-mark { border-radius: 3px; box-shadow: inset 0 -2px 0 rgb(157 180 255 / 0.65); }
+  .gap-mark.on { background: rgb(157 180 255 / 0.26); }
+  .gap-found { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 16px 0; }
+  .gap-found span { flex: 1; min-width: 200px; }
+  .gaps { scroll-margin-top: 70px; }
+  .gaps > small { display: block; line-height: 1.6; }
+  .gap-list { margin: 8px -10px 0; }
+  .gap-list h3 { margin: 6px 0 4px; font-size: 14px; color: var(--star-2); }
+  .gap { display: grid; gap: 6px; padding: 12px 10px 14px; border-bottom: 1px solid var(--grid-soft); scroll-margin-top: 70px; }
+  .gap.on { background: rgb(157 180 255 / 0.07); }
+  .gap b { font-size: 16px; line-height: 1.5; word-break: keep-all; }
+  .gap .btn-sm { justify-self: start; }
+  .gap-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .gap-in .btn-sm { min-width: 62px; min-height: 46px; justify-content: center; }
+  .gap .gap-quote { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; white-space: normal; word-break: keep-all; font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--ink-2); }
+  .gap .gap-quote:hover { background: none; color: #fff; }
+  .gap-new { display: grid; gap: 6px; }
+  .gap-new textarea { min-height: 0; font-size: 15px; line-height: 1.6; field-sizing: content; }
+  .gap-more { gap: 6px; }
+  .gap-foot { gap: 6px; margin-top: 10px; font-size: 14px; }
+  .gap-foot:empty { display: none; }
+  .doc-outline-item small.over { color: #ff9cb2; }
+  @media (min-width: 981px) {
+    /* 글과 질문이 나란히 있고, 질문만 따로 스크롤된다. 답하는 동안 다른 칸은 접어 둔다 */
+    .gap-found { display: none; } /* 옆에 바로 보인다 */
+    .doc-layout { scroll-margin-top: 76px; }
+    .doc-layout .rail { top: 76px; }
+    .gaps.open { display: flex; flex-direction: column; max-height: calc(100vh - 92px); }
+    .gaps.open ~ * { display: none; }
+    .gaps.open .gap-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  }
+  @media (max-width: 480px) {
+    .paper-tools { gap: 6px; }
+    .paper-tools .btn-sm { padding-inline: 9px; }
+    .gap-btn { min-width: 84px; }
+    .paper-tools select { width: 94px; }
   }
 }

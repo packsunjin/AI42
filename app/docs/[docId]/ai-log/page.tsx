@@ -52,7 +52,7 @@ export default async function AiLogPage({ params }: { params: Promise<{ docId: s
           </small>
         </div>
         {log.uses.length === 0 ? (
-          <p className="empty">아직 AI를 쓰지 않았어요.</p>
+          <p className="empty">글자리 안에서는 아직 AI를 쓰지 않았어요.</p>
         ) : (
           <ol className="timeline">
             {log.uses.map((u, i) => (
@@ -73,6 +73,21 @@ export default async function AiLogPage({ params }: { params: Promise<{ docId: s
           </ol>
         )}
       </section>
+
+      {log.answers.length > 0 && (
+        <section className="card" style={{ marginTop: 16 }}>
+          <h2>질문에 답해서 직접 채운 곳 {log.answers.length}곳</h2>
+          <ol className="timeline">
+            {log.answers.map((a, i) => (
+              <li key={i}>
+                <b>{a.name}</b> <span className="muted">{a.day}{a.ai ? ", 답을 AI가 문장으로 이음" : ""}</span>
+                <blockquote>{a.question}</blockquote>
+                <div>{a.text}</div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </main>
   );
 }

@@ -70,7 +70,7 @@ export function addSuggestion(
   find: string,
   replace: string,
   reason: string,
-  meta: { request?: string; via?: string } = {},
+  meta: { request?: string; via?: string; quiet?: boolean } = {},
 ) {
   if (find.length > 5000 || replace.length > 5000) return "제안은 5000자까지 할 수 있어요.";
   if (find === replace) return "바꿀 글과 새 글이 같아요.";
@@ -80,7 +80,7 @@ export function addSuggestion(
     .prepare("INSERT INTO suggestions (doc_id, user_id, find, replace, reason, request, via) VALUES (?, ?, ?, ?, ?, ?, ?)")
     .run(doc.id, userId, find, replace, reason.slice(0, 500), (meta.request ?? "").slice(0, 2000), (meta.via ?? "").slice(0, 40));
   logActivity(doc.team_id, userId, "ai.suggest", doc.title);
-  onSuggestion(doc, userId);
+  if (!meta.quiet) onSuggestion(doc, userId);
   publish(doc.team_id, { type: "suggestions", docId: doc.id });
   return { id: Number(lastInsertRowid) };
 }

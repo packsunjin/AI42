@@ -2,11 +2,10 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { docContext, jsonError } from "@/lib/api";
-import { db, get } from "@/lib/db";
 import { docText } from "@/lib/docs";
 import { addSuggestion } from "@/lib/collab";
-import { limitsFor, PASS_REQUIRED, serverAiEnabled } from "@/lib/plan";
-import { MODEL, Output, SYSTEM, userMessage } from "@/lib/aiPrompt";
+import { limitsFor, PASS_REQUIRED, serverAiEnabled, takeAiQuota } from "@/lib/plan";
+import { MODEL, Output, systemFor, userMessage } from "@/lib/aiPrompt";
 
 export const maxDuration = 120;
 
@@ -15,19 +14,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ docId: 
   const ctx = await docContext((await params).docId, true);
   if ("error" in ctx) return ctx.error;
   if (!serverAiEnabled()) return jsonError(503, "지금은 키 없이 쓰는 AI를 쓸 수 없어요.");
-  const perDay = limitsFor(ctx.doc.team_id).aiPerDay;
-  if (!perDay) return jsonError(402, PASS_REQUIRED);
+  if (!limitsFor(ctx.doc.team_id).aiPerDay) return jsonError(402, PASS_REQUIRED);
 
   const { request } = (await req.json().catch(() => ({}))) as { request?: string };
   const ask = String(request ?? "").trim().slice(0, 2000);
   if (!ask) return jsonError(400, "부탁할 내용을 써 주세요.");
 
-  const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
-  const used = get<{ n: number }>("SELECT n FROM ai_usage WHERE team_id = ? AND day = ?", ctx.doc.team_id, day)?.n ?? 0;
-  if (used >= perDay) return jsonError(429, `오늘은 AI를 ${perDay}번 다 썼어요. 내일 다시 쓸 수 있어요.`);
-  db.prepare(
-    "INSERT INTO ai_usage (team_id, day, n) VALUES (?, ?, 1) ON CONFLICT(team_id, day) DO UPDATE SET n = n + 1",
-  ).run(ctx.doc.team_id, day);
+  const quota = takeAiQuota(ctx.doc.team_id); // 패스를 쓴 것으로도 표시한다 (환불 계산)
+  if (quota) return jsonError(402, quota);
 
   try {
     const client = new Anthropic(); // ANTHROPIC_API_KEY (테스트에서는 ANTHROPIC_BASE_URL 도)
@@ -37,7 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ docId: 
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "medium", format: betaZodOutputFormat(Output) },
-      system: SYSTEM,
+      system: systemFor(ctx.doc.kind),
       messages: [{ role: "user", content: userMessage(ctx.doc.title, docText(ctx.doc.id), ask) }],
     });
     if (res.stop_reason === "refusal") return NextResponse.json({ message: "AI가 이 요청을 거절했어요." });

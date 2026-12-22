@@ -77,6 +77,9 @@ export function teamReport(teamId: number): MemberReport[] {
      FROM doc_edits e JOIN docs d ON d.id = e.doc_id WHERE d.team_id = ?1
      GROUP BY e.user_id, day, d.id, e.via_ai
      UNION ALL
+     SELECT a.user_id, date(a.created_at, '+9 hours') day, '문서 "' || d.title || '"에서 질문 ' || COUNT(*) || '개에 답해 글을 채움'
+     FROM doc_answers a JOIN docs d ON d.id = a.doc_id WHERE d.team_id = ?1 GROUP BY a.user_id, day, d.id
+     UNION ALL
      SELECT user_id, ${DAY}, '채팅 ' || COUNT(*) || '개' FROM messages
      WHERE team_id = ?1 AND via_ai = 0 GROUP BY user_id, ${DAY}
      UNION ALL

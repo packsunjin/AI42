@@ -1,5 +1,6 @@
 import "server-only";
-import { all, get } from "./db";
+import { all, db, get } from "./db";
+import { docText } from "./docs";
 
 /**
  * 문서의 AI 활용 내역.
@@ -16,6 +17,25 @@ export type AiUse = {
   rejected: number;
   items: { find: string; replace: string; reason: string; status: string }[];
 };
+
+export function saveAnswer(docId: number, userId: number, question: string, text: string, ai: boolean) {
+  db.prepare("INSERT INTO doc_answers (doc_id, user_id, question, text, ai) VALUES (?, ?, ?, ?, ?)").run(
+    docId, userId, question.slice(0, 300), text.slice(0, 2000), ai ? 1 : 0,
+  );
+}
+
+export type Answer = { name: string; question: string; text: string; ai: number; day: string };
+
+/** 질문에 답해서 채운 문장 중 지금 글에 남아 있는 것 (되돌리거나 지운 것은 빠진다) */
+export function answersOf(docId: number): Answer[] {
+  const now = docText(docId);
+  const seen = new Set<string>();
+  return all<Answer>(
+    `SELECT u.name, a.question, a.text, a.ai, date(a.created_at, '+9 hours') AS day
+     FROM doc_answers a JOIN users u ON u.id = a.user_id WHERE a.doc_id = ? ORDER BY a.id`,
+    docId,
+  ).filter((a) => now.includes(a.text) && !seen.has(a.text) && seen.add(a.text));
+}
 
 export function aiLog(docId: number) {
   const rows = all<{
@@ -56,13 +76,20 @@ export function aiLog(docId: number) {
      FROM doc_edits WHERE doc_id = ?`,
     docId,
   ) ?? { own: 0, ai: 0 };
-  return { uses, chars };
+  return { uses, chars, answers: answersOf(docId) };
 }
 
 /** 보고서 끝에 붙일 글 */
 export function aiLogText(title: string, log: ReturnType<typeof aiLog>) {
-  const { uses, chars } = log;
-  if (!uses.length) return `AI 활용 내역\n이 문서("${title}")를 쓰는 데 AI를 쓰지 않았습니다.`;
+  const { uses, chars, answers } = log;
+  const who = new Map<string, number>();
+  for (const a of answers) who.set(a.name, (who.get(a.name) ?? 0) + 1);
+  const own = answers.length
+    ? [`직접 채운 곳: 글자리의 빈 곳 찾기가 물은 질문에 모둠원이 답해서 ${answers.length}곳을 채웠습니다 (${[...who].map(([n, k]) => `${n} ${k}곳`).join(", ")}).`]
+    : [];
+  // 다른 곳에서 AI로 쓴 글을 붙였는지는 알 수 없으니, 안 썼다고 단정하지 않는다
+  if (!uses.length)
+    return ["AI 활용 내역", `글자리 안에서 이 문서("${title}")에 AI를 쓴 기록은 없습니다.`, "다른 AI로 쓴 초안: (있으면 어떤 AI에게 무엇을 부탁했는지, 없으면 '없음')", ...own].join("\n");
   const kinds = [...new Set(uses.map((u) => u.via))].join(", ");
   const pct = chars.own + chars.ai ? Math.round((chars.ai / (chars.own + chars.ai)) * 100) : 0;
   const lines = uses.map((u) => {
@@ -74,6 +101,7 @@ export function aiLogText(title: string, log: ReturnType<typeof aiLog>) {
     `사용한 AI: ${kinds}`,
     "사용 방법: AI는 문서를 직접 고치지 않고 수정 제안만 했으며, 모둠원이 읽고 수락한 것만 반영했습니다.",
     ...lines,
+    ...own,
     `반영된 글자: 직접 쓴 글자 ${chars.own.toLocaleString()}자, AI 제안으로 들어간 글자 ${chars.ai.toLocaleString()}자 (${pct}%).`,
   ].join("\n");
 }

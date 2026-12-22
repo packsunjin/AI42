@@ -14,6 +14,7 @@ import Burst from "@/components/Burst";
 import Sky from "@/components/Sky";
 import Nebula from "@/components/Nebula";
 import Stardust from "@/components/Stardust";
+import ScrollTop from "@/components/ScrollTop";
 
 export const metadata: Metadata = {
   title: "글자리 — 무임승차 없는 모둠 과제",
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ko">
       <body>
+        <ScrollTop />
         <header className="topbar">
           <div className="topbar-in">
             <Link href={user ? "/teams" : "/"} className="logo" aria-label="글자리 처음으로">

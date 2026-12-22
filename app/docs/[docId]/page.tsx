@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getTeamFor, roleIn } from "@/lib/teams";
+import { getTeamFor, listMembers, roleIn } from "@/lib/teams";
 import { docState, docText, getDoc } from "@/lib/docs";
 import HeadSky from "@/components/HeadSky";
 import { toB64 } from "@/lib/b64";
@@ -65,6 +65,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         career={user.career}
         readOnly={teacher}
         meName={user.name}
+        alone={listMembers(doc.team_id).filter((m) => m.role !== "teacher").length < 2}
       />
     </main>
   );

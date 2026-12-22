@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
-import { Palette, Sparkles } from "lucide-react";
+import { Palette, Sparkles, SquareDashed } from "lucide-react";
 import { isHeading, ownersOf, sections } from "@/lib/docView";
+import { applyEdits, editsFor, findGaps, ruleOf, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
+import GapPanel, { type Filled } from "./GapPanel";
 import { memberColor } from "./Avatar";
 import * as Y from "yjs";
 import { fromB64, toB64 } from "@/lib/b64";
@@ -33,6 +35,7 @@ export default function DocEditor({
   career = "",
   readOnly = false,
   meName = "나",
+  alone = false,
 }: {
   docId: number;
   teamId: number;
@@ -44,6 +47,7 @@ export default function DocEditor({
   career?: string; // 키워드 우주의 진로 별
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
   meName?: string;
+  alone?: boolean; // 모둠에 나 혼자
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
@@ -68,6 +72,24 @@ export default function DocEditor({
     clients: {},
     people: {},
   });
+  // 빈 곳 찾기 (lib/gaps.ts). kept: 모둠에서 "이대로 두기" 한 것. 문서와 같이 저장돼서 모두에게 같다
+  const [calm, setCalm] = useState("");
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
+  const [extra, setExtra] = useState<Extra[]>([]);
+  const [gapsOpen, setGapsOpen] = useState(false);
+  const [gapOn, setGapOn] = useState("");
+  const [pasted, setPasted] = useState(false);
+  const gapEdit = useRef<{
+    edit: (edits: Edit[], keep: string[]) => () => boolean; // 되돌리는 함수를 돌려준다
+    replace: (find: string, next: string) => boolean;
+    keep: (ids: string[]) => void;
+    unkeep: () => void;
+  }>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setCalm(plain), 500); // 적는 도중에 숫자가 깜박이지 않게
+    return () => clearTimeout(t);
+  }, [plain]);
+  const gaps = useMemo(() => (readOnly ? [] : findGaps(calm, kind, kept, extra)), [calm, kind, kept, extra, readOnly]);
   const lastFetch = useRef(0);
   const loadAuthors = useCallback(async () => {
     lastFetch.current = Date.now();
@@ -102,6 +124,7 @@ export default function DocEditor({
       el.style.height = `${el.scrollHeight}px`;
     };
     recount();
+    setCalm(el.value);
 
     // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
     let pending: Uint8Array[] = [];
@@ -136,7 +159,7 @@ export default function DocEditor({
       timer = setTimeout(flush, 200);
     }
     doc.on("update", (update: Uint8Array, origin: unknown) => {
-      if (origin === "local") {
+      if (origin !== "remote") {
         pending.push(update);
         schedule();
       }
@@ -161,6 +184,49 @@ export default function DocEditor({
       recount();
       if (document.activeElement === el) el.setSelectionRange(start, end);
     });
+
+    // --- 빈 곳 찾기: 답 넣기, 이대로 두기, 되돌리기 ---
+    const keptMap = doc.getMap("gaps");
+    const readKept = () => setKept(new Set(keptMap.keys()));
+    keptMap.observe(readKept);
+    readKept();
+    const history = new Y.UndoManager([text, keptMap], { trackedOrigins: new Set(["gap"]), captureTimeout: 0 });
+    const change = (edits: Edit[], origin: string, keep: string[] = []) =>
+      doc.transact(() => {
+        for (const [a, b, next] of [...edits].sort((x, y) => y[0] - x[0])) {
+          if (b > a) text.delete(a, b - a);
+          if (next) text.insert(a, next);
+        }
+        for (const id of keep) keptMap.set(id, 1);
+      }, origin);
+    gapEdit.current = {
+      edit(edits, keep) {
+        change(edits, "gap", keep);
+        setCalm(text.toString());
+        return () => {
+          const ok = history.undo() !== null;
+          setCalm(text.toString());
+          return ok;
+        };
+      },
+      replace(find, next) {
+        const at = text.toString().indexOf(find);
+        if (at < 0 || text.toString().indexOf(find, at + 1) >= 0) return false;
+        change([[at, at + find.length, next]], "fix");
+        setCalm(text.toString());
+        return true;
+      },
+      keep: (ids) => change([], "fix", ids),
+      unkeep: () => doc.transact(() => keptMap.clear(), "fix"),
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      if ((e.clipboardData?.getData("text") ?? "").length < 200) return;
+      setTimeout(() => {
+        setCalm(el.value);
+        setPasted(true);
+      });
+    };
+    el.addEventListener("paste", onPaste);
 
     let composing = false;
     let waiting: Uint8Array[] = [];
@@ -226,6 +292,8 @@ export default function DocEditor({
       el.removeEventListener("compositionstart", onStart);
       el.removeEventListener("compositionend", onEnd);
       window.removeEventListener("beforeunload", onLeave);
+      el.removeEventListener("paste", onPaste);
+      history.destroy();
       doc.destroy();
     };
   }, [docId, teamId, initialState]);
@@ -263,10 +331,63 @@ export default function DocEditor({
     const at = lines.slice(0, line + 1).reduce((n, l) => n + l.length + 1, 0);
     el.focus({ preventScroll: true });
     el.setSelectionRange(Math.min(at, el.value.length), Math.min(at, el.value.length));
-    window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" });
+    showLine(line, true);
   }
 
-  // 배경 그림: 소제목 띠, 쓴 사람 색. 글자는 투명하고 위의 textarea 글자와 정확히 겹친다.
+  /** 그 줄이 위에 붙어 있는 도구 줄에 가리지 않게 화면을 움직인다. always 가 아니면 안 보일 때만 */
+  function showLine(line: number, always: boolean) {
+    const box = document.querySelector(`.backdrop [data-line="${line}"]`)?.getBoundingClientRect();
+    const paper = document.querySelector(".paper")?.getBoundingClientRect();
+    if (!box || !paper) return;
+    const bar = 60 + (document.querySelector(".paper-bar")?.clientHeight ?? 0);
+    if (!always && box.top >= bar && box.bottom <= window.innerHeight - 40) return;
+    const top = always ? box.top - bar - 24 : Math.max(box.top - bar - 60, paper.top - 76); // 질문 칸이 화면 위로 밀리지 않게
+    window.scrollTo({ top: top + window.scrollY, behavior: "smooth" });
+  }
+
+  /** 빈 곳을 채운다. ai 가 있으면 AI가 이은 문장이라서, 수정 제안으로 올리고 바로 수락해 AI가 쓴 글로 남긴다 */
+  async function fillGap(g: Gap, next: (fresh: Gap) => string, ai?: { answer: string }): Promise<Filled> {
+    const now = ta.current?.value ?? "";
+    // 새로 넣는 자리는 앞 글과 이어지게 띄어쓰기나 줄바꿈을 붙인다
+    const edits = editsFor(now, kind, g.id, (f) => (f.quote || !f.make ? next(f) : (f.make("").match(/^\s*/)?.[0] ?? "") + next(f).trimStart()), extra);
+    if (!edits || !gapEdit.current) return "그새 문장이 바뀌었어요. 다시 봐 주세요.";
+    const [from, , text] = edits[0];
+    // 답을 넣은 자리가 같은 규칙에 또 걸리면 다시 묻지 않는다
+    const after = applyEdits(now, edits);
+    const again = g.cuts
+      ? []
+      : findGaps(after, kind, kept, extra)
+          .filter((x) => ruleOf(x.id) === ruleOf(g.id) && (x.quote ? x.start >= from - 1 && x.start <= from + text.length : x.id === g.id))
+          .map((x) => x.id);
+    if (!ai) return { undo: gapEdit.current.edit(edits, again), text: text.trim() };
+
+    const u = uniqueEdit(now, edits[0]);
+    const r = await fetch(`/api/docs/${docId}/suggestions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...u, reason: `질문 "${g.ask}"에 한 답을 문장으로 이음`, request: `답 잇기: ${ai.answer}`, accept: true }),
+    });
+    if (!r.ok) return (await r.json().catch(() => ({}))).error ?? "넣지 못했어요.";
+    if (again.length) gapEdit.current.keep(again);
+    return { undo: () => gapEdit.current!.replace(u.replace, u.find), text: text.trim() };
+  }
+
+  /** 질문을 고르면 글에서 그 문장이 보이게 (화면이 넓을 때만. 휴대폰에서는 질문 옆에 문장이 있다) */
+  function showGap(id: string) {
+    setGapOn(id);
+    const g = gaps.find((x) => x.id === id);
+    if (!g || !window.matchMedia("(min-width: 981px)").matches) return;
+    showLine(calm.slice(0, g.start).split("\n").length - 1, false);
+  }
+  function openGaps() {
+    setGapsOpen(true);
+    setPasted(false);
+    // 넓은 화면에서는 글과 질문이 나란히 다 보이는 자리로, 휴대폰에서는 글 아래에 있는 질문으로
+    const wide = window.matchMedia("(min-width: 981px)").matches;
+    setTimeout(() => document.querySelector(wide ? ".doc-layout" : "#gaps")?.scrollIntoView({ behavior: "smooth" }), 60);
+  }
+
+  // 배경 그림: 소제목 띠, 쓴 사람 색, 빈 곳 밑줄. 글자는 투명하고 위의 textarea 글자와 정확히 겹친다.
   const backdrop = useMemo(() => {
     let pos = 0;
     let h = 0;
@@ -292,6 +413,19 @@ export default function DocEditor({
           j = k;
         }
         body = parts;
+      } else if (gapsOpen && calm === view.value) {
+        const marks = gaps.filter((g) => g.quote && g.start >= start && g.start < pos);
+        if (marks.length) {
+          const parts: React.ReactNode[] = [];
+          let j = 0;
+          for (const g of marks.sort((a, b) => a.start - b.start)) {
+            const a = g.start - start;
+            if (a < j) continue; // 한 문장에 빈칸이 여럿이면 한 번만
+            parts.push(line.slice(j, a), <span key={g.id} className={g.id === gapOn ? "gap-mark on" : "gap-mark"}>{line.slice(a, a + g.quote.length)}</span>);
+            j = a + g.quote.length;
+          }
+          body = [...parts, line.slice(j)];
+        }
       }
       return (
         <div key={i} data-line={i} className={head ? "bd-h" : undefined} data-n={head ? h : undefined}>
@@ -300,7 +434,7 @@ export default function DocEditor({
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, who, authors]);
+  }, [view, who, authors, gaps, gapsOpen, gapOn, calm]);
 
   return (
     <div className="doc-layout">
@@ -312,22 +446,6 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <span className="spacer" />
-          <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
-            <Palette size={14} /> <span className="hide-sm">쓴 사람 색</span>
-          </button>
-          <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
-            <Sparkles size={14} /> 키워드 우주
-          </button>
-          {flags.length > 0 && (
-            <button
-              type="button"
-              className="btn-sm flag-btn"
-              aria-expanded={showFlags}
-              onClick={() => setShowFlags((v) => !v)}
-            >
-              기재 주의 {flags.length}곳
-            </button>
-          )}
           <span className="counter" title="NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
             {count.chars.toLocaleString()}자,{" "}
             <b className={limit && count.bytes > limit ? "over" : ""}>
@@ -336,13 +454,36 @@ export default function DocEditor({
             </b>
             <small>공백 빼고 {count.noSpace.toLocaleString()}자</small>
           </span>
-          <select aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
-            {BYTE_PRESETS.map((p, i) => (
-              <option key={p.label} value={i}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+          <div className="paper-tools">
+            {!readOnly && (
+              <button type="button" className="btn-sm gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
+                <SquareDashed size={14} /> 빈 곳 {gaps.length}
+              </button>
+            )}
+            <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
+              <Sparkles size={14} /> 키워드 우주
+            </button>
+            <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
+              <Palette size={14} /> <span className="hide-sm">쓴 사람 색</span>
+            </button>
+            {flags.length > 0 && (
+              <button
+                type="button"
+                className="btn-sm flag-btn"
+                aria-expanded={showFlags}
+                onClick={() => setShowFlags((v) => !v)}
+              >
+                기재 주의 {flags.length}곳
+              </button>
+            )}
+            <select aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
+              {BYTE_PRESETS.map((p, i) => (
+                <option key={p.label} value={i}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
           {secs.length > 0 && (
             <nav className="doc-outline" aria-label="목차">
               <span className="doc-outline-sum">
@@ -354,16 +495,24 @@ export default function DocEditor({
                   type="button"
                   className={x.chars > 0 ? "doc-outline-item filled" : "doc-outline-item"}
                   onClick={() => goTo(x.line)}
-                  title={`${x.title} (${x.chars}자)`}
+                  title={`${x.title} (${x.limit ? `공백까지 ${x.all}자` : `${x.chars}자`})`}
                 >
                   <i>{n + 1}</i>
                   <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
-                  <small>{x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}</small>
+                  <small className={x.limit && x.all > x.limit.max ? "over" : undefined}>
+                    {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}
+                  </small>
                 </button>
               ))}
             </nav>
           )}
         </div>
+        {pasted && !gapsOpen && gaps.length > 0 && (
+          <p className="banner gap-found">
+            <span>이 글에서 우리만 답할 수 있는 빈 곳 {gaps.length}곳을 찾았어요.</span>
+            <button type="button" className="btn-sm btn-primary" onClick={openGaps}>질문에 답하면서 채우기</button>
+          </p>
+        )}
         {showFlags && flags.length > 0 && (
           <ul className="flags">
             {flags.map((f) => (
@@ -438,16 +587,41 @@ export default function DocEditor({
             setQuote(
               t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300),
             );
+            const g = gapsOpen && t.selectionStart === t.selectionEnd && document.activeElement === t
+              ? gaps.find((x) => x.quote && x.start <= t.selectionStart && x.start + x.quote.length >= t.selectionStart)
+              : undefined;
+            if (g) setGapOn(g.id);
           }}
         />
         </div>
       </div>
       <aside className="rail">
         {!readOnly && (
+          <GapPanel
+            docId={docId}
+            title={title}
+            kind={kind}
+            gaps={gaps}
+            kept={kept.size}
+            alone={alone}
+            serverAi={serverAi}
+            open={gapsOpen}
+            setOpen={(v) => (v ? openGaps() : setGapsOpen(false))}
+            active={gapOn}
+            setActive={showGap}
+            getText={() => ta.current?.value ?? ""}
+            fill={fillGap}
+            keep={(g) => gapEdit.current!.edit([], [g.id])}
+            unkeep={() => gapEdit.current?.unkeep()}
+            addExtra={(x) => setExtra((e) => [...e, ...x])}
+          />
+        )}
+        {!readOnly && (
           <AiPanel
             serverAi={serverAi}
             docId={docId}
             title={title}
+            kind={kind}
             getText={() => ta.current?.value ?? ""}
           />
         )}

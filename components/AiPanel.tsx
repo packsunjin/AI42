@@ -5,7 +5,8 @@ import HeadIcon from "./HeadIcon";
 import { Bot } from "lucide-react";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { MODEL, Output, SYSTEM, userMessage } from "@/lib/aiPrompt";
+import { MODEL, Output, systemFor, userMessage } from "@/lib/aiPrompt";
+import { standardOf, updatedLabel } from "@/lib/standards";
 
 /*
  * AI에게 부탁하기. 답은 문서에 바로 넣지 않고 "수정 제안"으로 올려서 모둠원이 고르게 한다.
@@ -17,11 +18,13 @@ const KEY_STORAGE = "ai42-anthropic-key";
 export default function AiPanel({
   docId,
   title,
+  kind,
   getText,
   serverAi = false,
 }: {
   docId: number;
   title: string;
+  kind: string;
   getText: () => string;
   serverAi?: boolean;
 }) {
@@ -48,7 +51,7 @@ export default function AiPanel({
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "medium", format: betaZodOutputFormat(Output) },
-      system: SYSTEM,
+      system: systemFor(kind),
       messages: [{ role: "user", content: userMessage(title, getText(), request) }],
     });
     if (res.stop_reason === "refusal") return "AI가 이 요청을 거절했어요.";
@@ -141,7 +144,9 @@ export default function AiPanel({
               </button>
             )}
           </div>
-          <small>AI 답은 문서에 바로 들어가지 않고 아래 수정 제안에 올라가요. 넣을지는 모둠원이 정해요.</small>
+          <small>
+            {standardOf(kind).label} 기준({updatedLabel()})으로 봐요. AI 답은 문서에 바로 들어가지 않고 아래 수정 제안에 올라가요. 넣을지는 모둠원이 정해요.
+          </small>
           {status && (
             <p className="banner" style={{ margin: 0 }}>
               {status}
