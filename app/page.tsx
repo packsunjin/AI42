@@ -9,6 +9,7 @@ import Logo from "@/components/Logo";
 import { Contrib, Playground, Suggest, Teacher } from "@/components/landing/Demos";
 import { Button } from "@/components/ui/button";
 import Galaxy from "@/components/Galaxy";
+import Film from "@/components/landing/Film";
 import { Card } from "@/components/ui/card";
 
 const ITEMS: [string, string][] = [
@@ -64,11 +65,9 @@ export default async function Home() {
 
   return (
     <main className="m-0 max-w-none p-0">
-      {/* 첫 장면: 쓴 글이 만든 우주 위에 큰 제목 */}
+      {/* 첫 장면: 네 사람의 글자가 선 원고지 도시 위에 큰 제목 */}
       <section className="hero-sky">
-        <div className="hero-sky-map">
-          <Galaxy text={SAMPLE} width={1500} height={900} max={26} goal="해양 생태" cover />
-        </div>
+        <Film />
         <div className={`${wrap} hero-sky-copy`}>
           <p className="hero-kicker">
             <Logo size={16} word={false} /> 생기부 모둠 과제를 같이 쓰는 곳
@@ -123,6 +122,16 @@ export default async function Home() {
           <div className="hero-sheet">
             <Wongoji />
           </div>
+        </div>
+      </section>
+
+      <section className="sky-band">
+        <div className="sky-band-map">
+          <Galaxy text={SAMPLE} width={1500} height={900} max={26} goal="해양 생태" cover />
+        </div>
+        <div className={`${wrap} sky-band-copy`}>
+          <h2 className="big-h2">쓴 글이 별자리가 돼요</h2>
+          <p className="big-lede">많이 쓴 말은 큰 별, 같은 문장에 나온 말끼리는 선으로 이어져요. 끌어서 돌려 보세요.</p>
         </div>
       </section>
 
@@ -231,6 +240,7 @@ export default async function Home() {
       </section>
 
       <section className="final-sky">
+        <img src="/intro/end.jpg" alt="" loading="lazy" />
         <div className={wrap}>
           <h2>
             다음 모둠 과제는

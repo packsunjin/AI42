@@ -3620,3 +3620,38 @@ html.still .galaxy .g-flow, html.still .galaxy .g-pulse, html.still .galaxy .g-f
     .space { --g-in: 0s; }
   }
 }
+
+/* ---------- 소개 화면: 블렌더로 만든 원고지 도시 ---------- */
+@layer components {
+  .film { position: absolute; inset: 0; z-index: 0; }
+  .film img, .film video {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 60% 50%;
+    transition: opacity 1.2s ease;
+  }
+  .hero-sky { min-height: max(660px, calc(100svh - 64px)); }
+  .hero-sky::after {
+    background:
+      radial-gradient(75% 95% at 12% 72%, rgb(4 4 13 / 0.82) 0%, rgb(4 4 13 / 0.55) 45%, transparent 100%),
+      linear-gradient(0deg, #04040d 0%, transparent 22%);
+  }
+  .hero-lede { color: rgb(255 255 255 / 0.86); }
+
+  .sky-band { position: relative; min-height: 760px; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate; background: #04040d; }
+  .sky-band-map { position: absolute; inset: 0; z-index: 0; }
+  .sky-band-map svg.galaxy { width: 100%; height: 100%; border-radius: 0; }
+  .sky-band::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(0deg, #04040d 4%, rgb(4 4 13 / 0.7) 24%, transparent 48%); }
+  .sky-band-copy { position: relative; z-index: 2; pointer-events: none; }
+
+  .final-sky { min-height: min(92vh, 900px); display: flex; align-items: flex-start; isolation: isolate; text-align: center; }
+  .final-sky > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; z-index: -1; }
+  .final-sky::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #04040d 0%, rgb(4 4 13 / 0.35) 45%, transparent 70%, #04040d 100%); }
+
+  @media (max-width: 760px) {
+    .film { bottom: 34%; }
+    .film img, .film video { object-position: 50% 50%; }
+    .hero-sky::after { background: linear-gradient(0deg, #04040d 34%, rgb(4 4 13 / 0.78) 48%, transparent 66%); }
+    .sky-band { min-height: 640px; }
+    .sky-band-map { inset: 0 -40% 24% -40%; }
+  }
+}
