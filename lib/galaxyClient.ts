@@ -94,7 +94,7 @@ export async function savePng(svg: SVGSVGElement, name: string, backdrop?: HTMLC
   mark.setAttribute("font-size", "16");
   mark.setAttribute("font-weight", "700");
   mark.setAttribute("font-family", "Pretendard Variable, Pretendard, sans-serif");
-  mark.textContent = `${name}  |  모둠 키워드 우주`;
+  mark.textContent = `${name}  |  글자리 키워드 우주`;
   clone.appendChild(mark);
   const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
   try {

@@ -63,7 +63,7 @@ export function listSuggestions(docId: number): Suggestion[] {
 }
 
 /** AI의 수정 제안을 올린다. 문서에 바로 들어가지 않고, 사람이 수락해야 들어간다. */
-/** via: 어떤 길로 온 AI인지 ("모둠 AI", "내 Claude 키", "MCP 연결 AI"). request: 학생이 AI에게 부탁한 말 */
+/** via: 어떤 길로 온 AI인지 ("글자리 AI", "내 Claude 키", "MCP 연결 AI"). request: 학생이 AI에게 부탁한 말 */
 export function addSuggestion(
   doc: DocRow,
   userId: number,

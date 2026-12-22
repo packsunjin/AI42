@@ -5,7 +5,7 @@ import { readAllNotices } from "@/app/actions";
 import Time from "@/components/Time";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "알림 — 모둠" };
+export const metadata = { title: "알림 — 글자리" };
 
 export default async function NotificationsPage() {
   const user = await requireUser();

@@ -4,7 +4,7 @@ import { BUSINESS } from "@/lib/business";
 export default function Footer() {
   return (
     <footer className="footer">
-      <span>모둠</span>
+      <span>글자리</span>
       <Link href="/terms">이용약관</Link>
       <Link href="/privacy">개인정보처리방침</Link>
       <Link href="/refund">환불 규정</Link>

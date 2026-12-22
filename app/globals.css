@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * 모둠 디자인 시스템 (Tailwind v4 + shadcn/ui 토큰)
+ * 글자리 디자인 시스템 (Tailwind v4 + shadcn/ui 토큰)
  * 칠판 녹색 · 원고지 · 형광펜 · 빨간펜 · 파란 볼펜(AI)
  */
 @theme inline {
@@ -38,7 +38,7 @@
 
 @layer components {
 /*
- * 모둠 디자인 시스템
+ * 글자리 디자인 시스템
  * 원고지 · 칠판 · 형광펜 · 빨간펜. 맨 위 변수만 바꾸면 전체가 바뀐다.
  */
 :root {
@@ -401,7 +401,7 @@ button.btn-sm {
   letter-spacing: -0.05em;
 }
 .logo:hover .logo-mark {
-  transform: rotate(90deg);
+  transform: rotate(-12deg) scale(1.08);
 }
 .logo-mark {
   transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);

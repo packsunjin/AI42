@@ -15,7 +15,7 @@ export default async function SettingsPage() {
       <div className="page-head">
         <div>
           <h1>AI 연결</h1>
-          <p>내가 쓰는 AI를 모둠 작업공간에 데려오세요. AI가 한 일은 모두 &quot;{user.name}의 AI&quot;로 따로 표시돼요.</p>
+          <p>내가 쓰는 AI를 글자리에 데려오세요. AI가 한 일은 모두 &quot;{user.name}의 AI&quot;로 따로 표시돼요.</p>
         </div>
       </div>
 

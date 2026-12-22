@@ -21,7 +21,7 @@ function load(token: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const s = load((await params).token);
-  return { title: s ? `${s.title} 키워드 우주 | 모둠` : "모둠", robots: { index: false } };
+  return { title: s ? `${s.title} 키워드 우주 | 글자리` : "글자리", robots: { index: false } };
 }
 
 export default async function SharePage({ params }: { params: Promise<{ token: string }> }) {

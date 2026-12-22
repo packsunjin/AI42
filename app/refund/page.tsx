@@ -2,7 +2,7 @@ import { PASS } from "@/lib/plan";
 import { BUSINESS } from "@/lib/business";
 import Footer from "@/components/Footer";
 
-export const metadata = { title: "환불 규정 — 모둠" };
+export const metadata = { title: "환불 규정 — 글자리" };
 
 export default function Refund() {
   return (

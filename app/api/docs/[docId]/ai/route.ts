@@ -47,7 +47,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ docId: 
     let ok = 0;
     const failed: string[] = [];
     for (const s of out.suggestions) {
-      const r = addSuggestion(ctx.doc, ctx.user.id, s.find, s.replace, s.reason, { request: ask, via: "모둠 AI (Claude)" });
+      const r = addSuggestion(ctx.doc, ctx.user.id, s.find, s.replace, s.reason, { request: ask, via: "글자리 AI (Claude)" });
       if (typeof r === "string") failed.push(r);
       else ok++;
     }

@@ -1,14 +1,14 @@
 import { BUSINESS } from "@/lib/business";
 import Footer from "@/components/Footer";
 
-export const metadata = { title: "개인정보처리방침 — 모둠" };
+export const metadata = { title: "개인정보처리방침 — 글자리" };
 
 export default function Privacy() {
   return (
     <main className="legal">
       <h1>개인정보처리방침</h1>
       <h2>모으는 정보</h2>
-      <p>이름, 이메일, 비밀번호(암호화해서 저장), 모둠에 쓴 글과 파일, 활동 기록, 결제 기록(카드 번호는 결제사만 가지고 우리는 저장하지 않아요).</p>
+      <p>이름, 이메일, 비밀번호(암호화해서 저장), 글자리에 쓴 글과 파일, 활동 기록, 결제 기록(카드 번호는 결제사만 가지고 우리는 저장하지 않아요).</p>
       <h2>쓰는 곳</h2>
       <p>로그인, 모둠 기능, 기여도 보고서, 결제 확인과 환불, 문의 답변에만 써요. 광고에 쓰거나 팔지 않아요.</p>
       <h2>맡기는 곳</h2>

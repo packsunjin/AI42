@@ -70,16 +70,16 @@ export default async function Home() {
         <Film />
         <div className={`${wrap} hero-sky-copy`}>
           <p className="hero-kicker">
-            <Logo size={16} word={false} /> 생기부 모둠 과제를 같이 쓰는 곳
+            <Logo size={16} word={false} /> 무임승차 없는 생기부 모둠 과제
           </p>
           <h1>
-            무임승차 없는
+            네 명의 글이
             <br />
-            모둠 과제
+            별자리가 된다
           </h1>
           <p className="hero-lede">
-            같이 쓰는 문서에서 누가 몇 글자를 썼는지, 누구의 AI가 무엇을 고쳤는지 그대로 남아요. 쓴 글은 별자리가 되고, 생기부
-            바이트는 쓰는 동안 세어 줘요.
+            같이 쓰는 문서에서 누가 몇 글자를 썼는지, 누구의 AI가 무엇을 고쳤는지 그대로 남아요. 생기부 바이트는 쓰는 동안
+            세어 줘요.
           </p>
           <div className="hero-cta">
             <Button asChild variant="highlight" size="lg">
@@ -130,8 +130,8 @@ export default async function Home() {
           <Galaxy text={SAMPLE} width={1500} height={900} max={26} goal="해양 생태" cover />
         </div>
         <div className={`${wrap} sky-band-copy`}>
-          <h2 className="big-h2">쓴 글이 별자리가 돼요</h2>
-          <p className="big-lede">많이 쓴 말은 큰 별, 같은 문장에 나온 말끼리는 선으로 이어져요. 끌어서 돌려 보세요.</p>
+          <h2 className="big-h2">많이 쓴 말이 큰 별이 돼요</h2>
+          <p className="big-lede">같은 문장에 나온 말끼리는 선으로 이어져요. 끌어서 돌려 보세요.</p>
         </div>
       </section>
 
@@ -169,7 +169,7 @@ export default async function Home() {
               <tr>
                 <th className="p-3 text-left font-semibold"></th>
                 <th className="p-3 text-left font-semibold">구글 문서</th>
-                <th className="p-3 text-left font-semibold text-primary">모둠</th>
+                <th className="p-3 text-left font-semibold text-primary">글자리</th>
               </tr>
             </thead>
             <tbody>
