@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { MEMBER_COLORS } from "./Avatar";
 
 /** 할 일을 끝내면 그 자리에서 모둠원 색 별이 터진다 */
 export default function Burst() {
@@ -13,7 +12,7 @@ export default function Burst() {
       const r = b.getBoundingClientRect();
       const x = e.clientX || r.left + r.width / 2;
       const y = e.clientY || r.top + r.height / 2;
-      const colors = [...MEMBER_COLORS.slice(0, 4), "#ffe45e"];
+      const colors = ["#ffffff", "#c8d5ff", "#9db4ff", "#6f8dff", "#e9eeff"];
       const ring = document.createElement("i");
       ring.className = "burst-ring";
       ring.style.cssText = `left:${x}px;top:${y}px`;

@@ -11,6 +11,7 @@ import Logo from "@/components/Logo";
 import { unreadCount } from "@/lib/notify";
 import { GraduationCap, LogOut, Plug, Users } from "lucide-react";
 import Burst from "@/components/Burst";
+import Sky from "@/components/Sky";
 
 export const metadata: Metadata = {
   title: "모둠 — 무임승차 없는 모둠 과제",
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </header>
         {children}
         <Burst />
+        <Sky />
       </body>
     </html>
   );

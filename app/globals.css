@@ -2932,7 +2932,7 @@ tr:last-child td {
     clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
     filter: drop-shadow(0 0 6px var(--c));
   }
-  .burst-ring { width: 40px; height: 40px; border-radius: 99px; border: 3px solid #ffe45e; box-shadow: 0 0 18px #ffe45e; }
+  .burst-ring { width: 40px; height: 40px; border-radius: 99px; border: 3px solid #c8d5ff; box-shadow: 0 0 18px #9db4ff; }
 
   /* 내 모둠: 모둠 하나하나가 작은 밤하늘 */
   .team-card {
@@ -3094,8 +3094,6 @@ tr:last-child td {
   .card {
     background: linear-gradient(180deg, rgb(28 32 70 / 0.72), rgb(16 18 44 / 0.78));
     box-shadow: var(--glass-edge), 0 30px 60px -40px rgb(0 0 0 / 0.8);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
   }
   .card:hover:not(.team-card) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 1px rgb(255 255 255 / 0.11), 0 30px 60px -40px rgb(0 0 0 / 0.8); }
 
@@ -3204,3 +3202,176 @@ tr:last-child td {
   .card, .paper { background: #fff !important; box-shadow: none !important; }
   .page-head h1 { color: #111 !important; background: none; filter: none; }
 }
+
+/* =====================================================================
+   색 하나로: 화면은 밤하늘 남색 한 계열 + 별빛(연파랑)만.
+   모둠원 색은 '사람'에게만 (아바타, 쓴 사람 표시, 기여도). 장식에는 안 쓴다.
+   ===================================================================== */
+:root {
+  --star: #9db4ff;
+  --star-2: #c8d5ff;
+  --rainbow: linear-gradient(90deg, #6f8dff, #c8d5ff);
+  --ok: #9db4ff;
+  --ok-soft: rgb(157 180 255 / 0.14);
+}
+@layer components {
+  body::before {
+    background:
+      radial-gradient(55% 45% at 82% 4%, rgb(80 110 255 / 0.26), transparent 70%),
+      radial-gradient(45% 40% at 6% 34%, rgb(110 90 255 / 0.12), transparent 70%),
+      radial-gradient(60% 50% at 40% 110%, rgb(80 110 255 / 0.14), transparent 70%),
+      var(--night);
+  }
+  .page-head::before {
+    background:
+      radial-gradient(40% 85% at 86% 30%, rgb(80 110 255 / 0.36), transparent 72%),
+      radial-gradient(30% 70% at 60% 0%, rgb(120 100 255 / 0.16), transparent 72%);
+  }
+  .topbar::after { opacity: 0.35; }
+  .h-ic { box-shadow: 0 0 10px rgb(111 141 255 / 0.6); }
+
+  /* 버튼: 별빛 하나 */
+  .btn-primary,
+  button:not([data-slot])[type="submit"],
+  button.btn-primary:not([data-slot]),
+  .page-head button[type="submit"], .page-head .btn-primary {
+    background: linear-gradient(180deg, #e9eeff, #c8d5ff);
+    border-color: #c8d5ff;
+    color: #0b0d26;
+    box-shadow: 0 8px 26px -10px rgb(111 141 255 / 0.8);
+  }
+  .btn-primary:hover,
+  button:not([data-slot])[type="submit"]:hover,
+  button.btn-primary:not([data-slot]):hover { background: #fff; border-color: #fff; }
+  [data-variant="highlight"], .bg-hl { background: linear-gradient(180deg, #e9eeff, #c8d5ff) !important; color: #0b0d26 !important; }
+  .space-btn { background: rgb(111 141 255 / 0.16) !important; border-color: rgb(157 180 255 / 0.35) !important; box-shadow: none; }
+
+  /* 할 일, 진행, 마감: 전부 같은 별빛 */
+  .tasks li.done button.check-btn:not([data-slot]),
+  span.check-btn.on { background: var(--star); border-color: var(--star) !important; color: #0b0d26; }
+  .check-btn[aria-pressed="true"], .check-btn.on { box-shadow: 0 0 14px rgb(111 141 255 / 0.6); }
+  button.check-btn:not([data-slot]):hover { border-color: var(--star) !important; background: rgb(157 180 255 / 0.12); }
+  .team-progress .bar span,
+  .team-card .team-progress .bar span { background: linear-gradient(90deg, #6f8dff, #c8d5ff); box-shadow: 0 0 12px rgb(111 141 255 / 0.7); }
+  .dday.today { background: rgb(157 180 255 / 0.2); color: #e9eeff; }
+  .dday.late, .team-card .dday.late, .team-card .dday.today { background: rgb(255 255 255 / 0.08); color: #ffb3c4; }
+  .badge-pass, .team-card .badge-pass { background: rgb(157 180 255 / 0.18); color: #e9eeff; }
+  .team-card .team-stripe { display: none; }
+  .team-card { padding-top: 22px; }
+  .icon-file { background: rgb(157 180 255 / 0.12); color: var(--star-2); }
+  .badge-teacher { background: rgb(157 180 255 / 0.12); color: var(--star-2); }
+  .msg.mine .bubble { background: linear-gradient(135deg, #4a63e8, #6a5cff); }
+  .bd-h { background: rgb(157 180 255 / 0.08); box-shadow: inset 3px 0 0 var(--star); }
+  .doc-outline-item.filled i { background: var(--star); color: #0b0d26; }
+  .status-pill .dot.on, .dot.on { background: var(--star); box-shadow: 0 0 8px var(--star); }
+  .live-dot, .badge-live { filter: hue-rotate(0); }
+  a { color: inherit; }
+  a:not([class]):hover { color: #fff; }
+}
+
+/* ---------- 살아 있는 하늘 ---------- */
+@layer components {
+  body::after { display: none; }
+  .sky-layers { position: fixed; inset: -60px; z-index: -1; pointer-events: none; }
+  .sky-layers i { position: absolute; inset: 0; will-change: transform; }
+  .sky-far {
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 55%),
+      radial-gradient(1px 1px at 68% 9%, #fffc 50%, transparent 55%),
+      radial-gradient(1px 1px at 87% 44%, #fffa 50%, transparent 55%),
+      radial-gradient(1px 1px at 56% 32%, #fff8 50%, transparent 55%);
+    background-size: 380px 300px, 520px 410px, 300px 260px, 240px 200px;
+    opacity: 0.5;
+    transform: translate3d(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -14px), 0);
+    animation: twinkle 6s ease-in-out infinite alternate;
+  }
+  .sky-near {
+    background-image:
+      radial-gradient(1.6px 1.6px at 41% 63%, #fff 50%, transparent 55%),
+      radial-gradient(1.4px 1.4px at 23% 87%, #dfe6ff 50%, transparent 55%),
+      radial-gradient(2px 2px at 93% 91%, #fff 50%, transparent 55%),
+      radial-gradient(1.8px 1.8px at 7% 52%, #c8d5ff 50%, transparent 55%);
+    background-size: 690px 560px, 460px 380px, 820px 640px, 980px 720px;
+    opacity: 0.8;
+    transform: translate3d(calc(var(--mx, 0) * -40px), calc(var(--my, 0) * -40px), 0);
+    animation: twinkle 4.5s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes twinkle { from { opacity: 0.35; } to { opacity: 0.9; } }
+
+  /* 별똥별 (아무 화면, 아무 때나) */
+  .shoot {
+    position: fixed;
+    z-index: 0;
+    height: 1.6px;
+    border-radius: 2px;
+    pointer-events: none;
+    transform-origin: left center;
+    background: linear-gradient(90deg, transparent, rgb(200 213 255 / 0.4) 50%, #fff);
+    box-shadow: 0 0 10px rgb(157 180 255 / 0.8);
+  }
+  .page-head::after { display: none; }
+
+  /* 제목 띠의 성운이 천천히 숨 쉰다 */
+  .page-head::before { animation: aurora 9s ease-in-out infinite alternate; }
+  @keyframes aurora { from { opacity: 0.78; } to { opacity: 1; } }
+  .head-sky { translate: calc(var(--mx, 0) * 24px) calc(var(--my, 0) * 16px); }
+
+  /* 제목: 우주에서 떠오르듯 */
+  .page-head h1 { animation: rise 1.1s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+  .page-head h1 + p { animation: rise 1.1s 0.15s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+  .page-head .crew, .page-head .row { animation: rise 1.1s 0.3s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(26px) scale(0.98); filter: blur(10px); letter-spacing: 0.02em; }
+  }
+  /* 칸들은 한 번에 차례로 */
+  main > .card, main > section, .grid > *, .team-grid > li, .doc-layout > * { animation: land 0.9s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+  .grid > *:nth-child(2), .team-grid > li:nth-child(2), .doc-layout > *:nth-child(2) { animation-delay: 0.08s; }
+  .grid > *:nth-child(3), .team-grid > li:nth-child(3) { animation-delay: 0.16s; }
+  .grid > *:nth-child(n + 4), .team-grid > li:nth-child(n + 4) { animation-delay: 0.24s; }
+  @keyframes land { from { opacity: 0; transform: translateY(18px); } }
+
+  /* 카드에 손 대면 그 자리에 별빛 */
+  .card, .paper { position: relative; }
+  .card::after, .paper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--px, -999px) var(--py, -999px), rgb(157 180 255 / 0.1), transparent 45%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card:hover::after, .paper:hover::after { opacity: 1; }
+  .card { border: 1px solid transparent; background-clip: padding-box; }
+
+  /* 모둠원은 별자리로 이어진다 */
+  .crew { position: relative; }
+  .crew > span:not(:last-child)::after {
+    content: "";
+    width: 22px;
+    height: 1px;
+    margin-left: 10px;
+    background: linear-gradient(90deg, rgb(200 213 255 / 0.7), rgb(200 213 255 / 0.1));
+    box-shadow: 0 0 6px rgb(157 180 255 / 0.8);
+  }
+
+  /* 로고: 네 모둠원이 천천히 빛을 주고받는다 */
+
+  @media (prefers-reduced-motion: reduce) {
+    .sky-far, .sky-near, .page-head::before, .page-head h1, .page-head h1 + p, .page-head .crew, .page-head .row,
+    main > .card, main > section, .grid > *, .team-grid > li, .doc-layout > *, .logo svg * { animation: none !important; }
+    .sky-far, .sky-near, .head-sky { transform: none; }
+  }
+}
+@layer components {
+  .onboard li.done .check { background: var(--star); border-color: var(--star); color: #0b0d26; box-shadow: 0 0 12px rgb(111 141 255 / 0.6); }
+  .auth-points svg { color: var(--star); }
+}
+@layer components {
+  @media (max-width: 760px) {
+    .head-sky { translate: none; }
+  }
+}
+
+@layer components { body { overflow-x: clip; } }
