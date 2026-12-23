@@ -29,6 +29,7 @@ const fail = (form: FormData, error: string, keys: string[]): FormState => ({
 });
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !!Date.parse(s);
 
 type Account = { id: number; password_hash: string };
 const SLOW_DOWN = "너무 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요.";
@@ -151,6 +152,8 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
       ["title"],
     );
   if (n >= LIMITS.free.docs) usePass(teamId);
+  const due = str(form, "day");
+  if (due && !isDay(due)) return fail(form, "내는 날을 다시 골라 주세요.", ["title", "kind"]);
 
   const kind = kindOf(str(form, "kind"));
   // 구글 문서 등에서 받은 파일을 가져오면 그 글로 시작한다 (아무의 기여로도 세지 않음)
@@ -162,8 +165,8 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
     body = r.text;
   }
   const { lastInsertRowid } = db
-    .prepare("INSERT INTO docs (team_id, title, creator_id, kind) VALUES (?, ?, ?, ?)")
-    .run(teamId, title, user.id, kind.id);
+    .prepare("INSERT INTO docs (team_id, title, creator_id, kind, due) VALUES (?, ?, ?, ?, ?)")
+    .run(teamId, title, user.id, kind.id, due || null);
   initDoc(Number(lastInsertRowid), body);
   logActivity(teamId, user.id, "doc.create", title);
   publish(teamId, { type: "docs" });
@@ -270,6 +273,19 @@ export async function renameDoc(docId: number, _: FormState, form: FormData): Pr
   return { message: "이름을 바꿨어요." };
 }
 
+/** 내는 날. 비우면 없앤다 */
+export async function setDue(docId: number, _: FormState, form: FormData): Promise<FormState> {
+  const c = await docFor(docId);
+  if (!c) return { error: "이 문서를 고칠 수 없어요." };
+  const due = str(form, "day");
+  if (due && !isDay(due)) return { error: "내는 날을 다시 골라 주세요." };
+  db.prepare("UPDATE docs SET due = ? WHERE id = ?").run(due || null, docId);
+  publish(c.doc.team_id, { type: "docs" });
+  revalidatePath("/teams", "layout");
+  revalidatePath(`/docs/${docId}`);
+  return { message: due ? "내는 날을 정했어요." : "내는 날을 지웠어요." };
+}
+
 export async function deleteDoc(docId: number) {
   const c = await docFor(docId, true);
   if (!c) return;
@@ -313,7 +329,7 @@ export async function addTask(teamId: number, _: FormState, form: FormData): Pro
   const who = Number(str(form, "assignee")) || null;
   const keep = (m: string) => fail(form, m, ["title", "due", "assignee"]);
   if (!title || title.length > 100) return keep("할 일을 1~100자로 써 주세요.");
-  if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return keep("마감일 형식이 올바르지 않아요.");
+  if (due && !isDay(due)) return keep("마감일 형식이 올바르지 않아요.");
   if (who && roleIn(teamId, who) !== "owner" && roleIn(teamId, who) !== "member") return keep("모둠원만 맡을 수 있어요.");
   db.prepare("INSERT INTO tasks (team_id, title, assignee_id, due, created_by) VALUES (?, ?, ?, ?, ?)").run(
     teamId, title, who, due || null, user.id,
@@ -351,7 +367,7 @@ export async function addDeed(teamId: number, _: FormState, form: FormData): Pro
   const day = str(form, "day") || today();
   const keep = (m: string) => fail(form, m, ["title", "day"]);
   if (!title || title.length > 100) return keep("무엇을 했는지 1~100자로 써 주세요.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Date.parse(day) || day > today()) return keep("한 날은 오늘까지만 고를 수 있어요.");
+  if (!isDay(day) || day > today()) return keep("한 날은 오늘까지만 고를 수 있어요.");
   db.prepare("INSERT INTO tasks (team_id, title, assignee_id, created_by, done, done_by, done_at) VALUES (?, ?, ?, ?, 1, ?, ?)").run(
     teamId, title, user.id, user.id, user.id, `${day} 03:00:00`, // 한국 시간 낮 12시
   );

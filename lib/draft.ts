@@ -1,8 +1,7 @@
 import { diffArrays } from "diff";
 import { blocksOf, tableText } from "./blocks";
-import { headingLines } from "./docView";
+import { headingLines, OURS } from "./docView";
 import { applyEdits, findGaps, type Edit } from "./gaps";
-import { OURS } from "./request";
 import { numbersIn } from "./spoken";
 
 /*

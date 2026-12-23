@@ -9,6 +9,7 @@ import { docText, listDocs } from "@/lib/docs";
 import HeadSky from "@/components/HeadSky";
 import { addTask, createDoc, linkClass, removeTask, toggleTask } from "@/app/actions";
 import { dday, listTasks } from "@/lib/tasks";
+import { progressOf, todosOf } from "@/lib/next";
 import { classOfTeam, liveSession } from "@/lib/classes";
 import { IMPORT_ACCEPT } from "@/lib/importDoc";
 import ActionForm from "@/components/ActionForm";
@@ -20,6 +21,9 @@ import Avatar from "@/components/Avatar";
 import { limitsFor, passOf } from "@/lib/plan";
 import { KINDS, kindOf } from "@/lib/templates";
 import Presence from "@/components/Presence";
+import Dday from "@/components/Dday";
+import Now from "@/components/Now";
+import Stars from "@/components/Stars";
 import HeadIcon from "@/components/HeadIcon";
 import { Activity, Check, FileText, ListChecks, Orbit, BarChart3, Users, X } from "lucide-react";
 
@@ -151,7 +155,8 @@ export default async function TeamPage({
         <a href="#activity">활동 기록</a>
       </nav>
 
-      {!teacher && steps.some((x) => !x.done) && (
+      {!teacher && <Now todos={todosOf(team.id, user.id)} />}
+      {!teacher && docs.length === 0 && steps.some((x) => !x.done) && (
         <section className="card onboard" aria-label="시작하기">
           <div className="card-head">
             <h2>시작하기</h2>
@@ -206,7 +211,7 @@ export default async function TeamPage({
                       {t.done ? <s>{t.title}</s> : t.title}
                       <small className="who-chip">{t.assignee ?? "담당 없음"}</small>
                     </span>
-                    {t.due && !t.done && <b className={"dday " + (dday(t.due).startsWith("D+") ? "late" : dday(t.due) === "D-day" ? "today" : "")}>{dday(t.due)}</b>}
+                    {t.due && !t.done && <Dday due={t.due} />}
                     {!teacher && (
                       <form action={removeTask.bind(null, team.id, t.id)}>
                         <button type="submit" className="icon-btn" aria-label={`${t.title} 지우기`}>
@@ -252,7 +257,7 @@ export default async function TeamPage({
               </p>
             ) : (
               <ul className="list">
-                {docs.map((d) => (
+                {docs.map((d, i) => (
                   <li key={d.id}>
                     <span className="icon" aria-hidden />
                     <div className="grow">
@@ -262,7 +267,9 @@ export default async function TeamPage({
                       <small>
                         {kindOf(d.kind).label}, {d.creator_name}, 마지막 수정 <Time value={d.updated_at} />
                       </small>
+                      {i < 20 && <Stars is={progressOf(d)} />}
                     </div>
+                    {d.due && <Dday due={d.due} />}
                   </li>
                 ))}
               </ul>
@@ -276,6 +283,7 @@ export default async function TeamPage({
                   fields={[
                     { name: "kind", label: "종류", options: KINDS.map((k) => [k.id, k.label]) },
                     { name: "title", label: "문서 제목", required: true },
+                    { name: "day", label: "내는 날 (선택)", type: "date" },
                     { name: "file", label: "가져오기 (선택: 구글 문서·한글에서 받은 .docx/.hwpx/.txt)", type: "file", accept: IMPORT_ACCEPT },
                   ]}
                 />

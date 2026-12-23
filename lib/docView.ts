@@ -77,6 +77,15 @@ export function sections(text: string): Section[] {
   return out;
 }
 
+/** AI가 대신 쓰면 안 되는 칸. 우리 기록으로 채운다 */
+export const OURS = /AI 활용/;
+
+/** 몇 칸 가운데 몇 칸을 채웠나. 작은 제목만 거느린 큰 제목과 앱이 채워 주는 칸은 안 센다 */
+export function filledOf(secs: Section[]) {
+  const mine = secs.filter((s, i) => s.chars || !(OURS.test(s.title) || (secs[i + 1] && HEADING_STYLE(secs[i + 1].title) !== HEADING_STYLE(s.title))));
+  return { n: mine.filter((s) => s.chars).length, of: mine.length };
+}
+
 /**
  * 글자마다 쓴 사람(Yjs 편집기 번호). ytext 는 서버와 맞춘 글, value 는 지금 화면의 글
  * (한글 조합 중이면 조금 다르다) — 다른 부분은 나(me)로 채운다.

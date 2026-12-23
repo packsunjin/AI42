@@ -12,7 +12,7 @@ import { NO_DECK } from "@/lib/deckStore";
 import DocEditor from "@/components/DocEditor";
 import ActionForm from "@/components/ActionForm";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
-import { deleteDoc, renameDoc } from "@/app/actions";
+import { deleteDoc, renameDoc, setDue } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +61,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         <details className="doc-manage">
           <summary>문서 관리</summary>
           <ActionForm action={renameDoc.bind(null, doc.id)} submit="이름 바꾸기" inline fields={[{ name: "title", label: "새 제목", required: true }]} />
+          <ActionForm action={setDue.bind(null, doc.id)} submit="저장" inline fields={[{ name: "day", label: "내는 날", type: "date", value: doc.due ?? "" }]} />
           {(doc.creator_id === user.id || role === "owner") && (
             <form action={deleteDoc.bind(null, doc.id)} style={{ marginTop: 10 }}>
               <ConfirmSubmit label="문서 지우기" question="문서를 지울까요? 목록에서 사라지지만 쓴 사람의 기여 기록은 남아요." className="btn btn-sm" />

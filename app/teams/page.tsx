@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { CalendarClock, FileText, Users } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { listMembers, listTeams } from "@/lib/teams";
+import { listMembers, listTeams, roleIn } from "@/lib/teams";
 import { hasPass } from "@/lib/plan";
 import { dday, myTasks, taskStats } from "@/lib/tasks";
+import { teamProgress, todosOf } from "@/lib/next";
 import ActionForm from "@/components/ActionForm";
+import Dday from "@/components/Dday";
+import Now from "@/components/Now";
 import Logo from "@/components/Logo";
 import Avatar, { memberColor } from "@/components/Avatar";
 import Time from "@/components/Time";
@@ -12,13 +15,12 @@ import { createTeam, joinTeam, toggleTask } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-const ddayClass = (d: string) => "dday " + (d.startsWith("D+") ? "late" : d === "D-day" ? "today" : "");
-
 export default async function TeamsPage() {
   const user = await requireUser();
   const teams = listTeams(user.id);
   const mine = myTasks(user.id);
   const soon = mine.find((t) => t.due);
+  const todos = teams.filter((t) => roleIn(t.id, user.id) !== "teacher").flatMap((t) => todosOf(t.id, user.id, 5)).sort((a, b) => a.order - b.order);
 
   return (
     <main>
@@ -30,12 +32,13 @@ export default async function TeamsPage() {
             {teams.length === 0
               ? "아직 모둠이 없어요. 모둠을 만들거나 초대 코드로 들어가세요."
               : mine.length === 0
-                ? `모둠 ${teams.length}개에서 맡은 할 일을 다 끝냈어요.`
+                ? `모둠 ${teams.length}개를 하고 있어요.`
                 : `맡은 할 일이 ${mine.length}개 남았어요${soon ? `. 가장 가까운 마감은 ${dday(soon.due!)}예요` : ""}.`}
           </p>
         </div>
       </div>
 
+      <Now todos={todos} />
       <div className="workspace">
         <div className="stack">
           {mine.length > 0 && (
@@ -56,7 +59,7 @@ export default async function TeamsPage() {
                         {t.team}
                       </Link>
                     </span>
-                    {t.due && <b className={ddayClass(dday(t.due))}>{dday(t.due)}</b>}
+                    {t.due && <Dday due={t.due} />}
                   </li>
                 ))}
               </ul>
@@ -76,7 +79,8 @@ export default async function TeamsPage() {
               {teams.map((t) => {
                 const members = listMembers(t.id).filter((m) => m.role !== "teacher");
                 const s = taskStats(t.id);
-                const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+                const p = teamProgress(t.id);
+                const due = [s.next, p.due].filter(Boolean).sort()[0];
                 return (
                   <li key={t.id}>
                     <Link href={`/teams/${t.id}`} className="card team-card">
@@ -94,12 +98,17 @@ export default async function TeamsPage() {
                       {t.description && <p>{t.description}</p>}
                       <div className="team-progress">
                         <div className="row">
-                          <small>할 일 {s.total ? `${s.done}/${s.total}` : "없음"}</small>
+                          <small>{p.of ? `칸 ${p.n}/${p.of} 채움` : t.doc_count ? "문서 쓰는 중" : "아직 문서 없음"}</small>
+                          {s.total > 0 && (
+                            <small>
+                              할 일 {s.done}/{s.total}
+                            </small>
+                          )}
                           <span className="spacer" />
-                          {s.next && <b className={ddayClass(dday(s.next))}>{dday(s.next)}</b>}
+                          {due && <Dday due={due} />}
                         </div>
                         <span className="bar" aria-hidden>
-                          <span style={{ width: `${pct}%` }} />
+                          <span style={{ width: `${p.of ? Math.round((p.n / p.of) * 100) : 0}%` }} />
                         </span>
                       </div>
                       <div className="foot row">

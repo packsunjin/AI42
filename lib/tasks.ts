@@ -20,10 +20,11 @@ export const listTasks = (teamId: number) =>
     teamId,
   );
 
-/** 오늘(한국 시간) 기준 D-day 글. 지났으면 "D+3" */
+/** 오늘(한국 시간)부터 그날까지 남은 날. 지났으면 0보다 작다 */
+export const daysTo = (day: string) => Math.round((new Date(day).getTime() - new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" })).getTime()) / 86400000);
+/** D-day 글. 지났으면 "D+3" */
 export function dday(due: string): string {
-  const today = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }));
-  const n = Math.round((new Date(due).getTime() - today.getTime()) / 86400000);
+  const n = daysTo(due);
   return n === 0 ? "D-day" : n > 0 ? `D-${n}` : `D+${-n}`;
 }
 

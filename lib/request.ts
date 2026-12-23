@@ -1,4 +1,4 @@
-import { sections } from "./docView";
+import { OURS, sections } from "./docView";
 import { countText } from "./neis";
 import { standardOf } from "./standards";
 import type { Ask } from "./viva";
@@ -15,9 +15,6 @@ export const JOBS: { id: Job; label: string; say: string }[] = [
   { id: "fit", label: "길이 맞추기", say: "숫자와 직접 한 일은 남기고 길이만 맞춰 달라고 부탁해요." },
 ];
 export const AIS = ["챗GPT", "제미나이", "클로드", "뤼튼", "퍼플렉시티", "코파일럿", "다른 AI"];
-
-/** AI가 대신 쓰면 안 되는 칸. 우리 기록으로 채운다 */
-export const OURS = /AI 활용/;
 
 /** 아직 아무것도 안 쓴 글인지 (양식만 있어도) */
 export function isBlank(text: string): boolean {

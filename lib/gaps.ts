@@ -534,6 +534,8 @@ const NEW: Record<AddedKind, { ask: string; hint: string }> = {
 };
 
 export const ruleOf = (id: string) => id.split(/[:#]/)[0];
+/** AI가 보탠 것을 묻는 질문(new:) 하나에 든 것들 */
+export const wordsOf = (id: string) => id.slice(4).split("｜");
 
 /** 글에서 [from, to) 를 next 로 */
 export type Edit = [from: number, to: number, next: string];

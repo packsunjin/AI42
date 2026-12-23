@@ -304,6 +304,7 @@ function migrate(db: DatabaseSync): DatabaseSync {
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
   addColumn(db, "tasks", "seen_by", "INTEGER"); // 끝낸 일을 봤다고 확인해 준 모둠원
+  addColumn(db, "docs", "due", "TEXT"); // 내는 날
   // 알림 (lib/notify.ts). dedup: 같은 알림을 두 번 만들지 않기 위한 키
   db.exec(`CREATE TABLE IF NOT EXISTS notifications (
     id         INTEGER PRIMARY KEY,

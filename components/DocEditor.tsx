@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { Bot, ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
-import { headingLines, ownersOf, sections } from "@/lib/docView";
-import { applyEdits, editsFor, findGaps, fromBack, ruleOf, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
+import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
+import { applyEdits, editsFor, findGaps, fromBack, ruleOf, uniqueEdit, wordsOf, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
 import OtherAi, { type ToPut } from "./OtherAi";
 import TableDialog from "./TableDialog";
@@ -28,8 +28,6 @@ import { BYTE_PRESETS, kindOf } from "@/lib/templates";
 
 /** 글에 그대로 붙여 넣은 긴 글. old: 그 자리에 있던 글 */
 type Pasted = { text: string; old: string };
-/** 받은 글에서 물은 것의 번호에 든 낱말들 (lib/gaps.ts) */
-const wordsOf = (id: string) => id.slice(4).split("｜");
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -118,6 +116,15 @@ export default function DocEditor({
     return () => clearTimeout(t);
   }, [plain]);
   const gaps = useMemo(() => (readOnly ? [] : findGaps(calm, kind, kept, extra, added)), [calm, kind, kept, extra, added, readOnly]);
+  // "지금 할 것"에서 왔으면 (#ask, #gaps) 질문부터 연다. calm 이 차면 빈 곳을 다 찾은 뒤다
+  useEffect(() => {
+    if (!calm || readOnly || !["#ask", "#gaps"].includes(location.hash)) return;
+    const one = location.hash === "#ask";
+    history.replaceState(null, "", location.pathname);
+    setStart(false);
+    if (one) setOne(true);
+    else openGaps();
+  }, [calm, readOnly]);
   const lastFetch = useRef(0);
   const loadAuthors = useCallback(async () => {
     lastFetch.current = Date.now();
@@ -419,6 +426,7 @@ export default function DocEditor({
   const ownerOf = (c: number): number | null => (c === view.me ? meId : (authors.clients[String(c)] ?? null));
   const nameOf = (id: number) => (id === meId ? meName : authors.people[String(id)]) ?? "모둠원";
   const secs = useMemo(() => sections(view.value), [view.value]);
+  const done = filledOf(secs);
   const share = useMemo(() => {
     if (!who) return [];
     const n = new Map<number | null, number>();
@@ -707,7 +715,7 @@ export default function DocEditor({
           {secs.length > 0 && (
             <nav className="doc-outline" aria-label="목차">
               <span className="doc-outline-sum">
-                {secs.filter((x) => x.chars > 0).length}/{secs.length} 칸 채움
+                {done.n}/{done.of} 칸 채움
               </span>
               {secs.map((x, n) => (
                 <button
@@ -800,7 +808,7 @@ export default function DocEditor({
                 </li>
               ))}
             </ul>
-            <small>지금 글에서 각자 쓴 부분이에요. 지운 글은 빠져요. 기여도 보고서는 지운 것까지 셉니다.</small>
+            <small>지금 글에서 각자 쓴 부분이에요. 지운 글은 빠져요.</small>
           </div>
         )}
         <div className="ink">

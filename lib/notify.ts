@@ -107,7 +107,7 @@ export function onJoin(teamId: number, userId: number, role: string) {
 
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
 
-/** 내게 맡겨진 안 끝난 할 일 중 마감이 내일·오늘·지난 것을 알림으로 만든다 (단계마다 한 번). */
+/** 내게 맡겨진 안 끝난 할 일 중 마감이 내일·오늘·지난 것과, 내일·오늘 내는 문서를 알림으로 만든다 (단계마다 한 번). */
 export function dueReminders(userId: number) {
   const t0 = today();
   const tasks = all<{ id: number; team_id: number; title: string; due: string; team_name: string }>(
@@ -121,6 +121,15 @@ export function dueReminders(userId: number) {
       t.due < t0 ? ["late", `마감이 지났어요: "${t.title}" (${t.due})`] : t.due === t0 ? ["today", `오늘 마감: "${t.title}"`] : ["soon", `내일 마감: "${t.title}"`];
     notify([userId], t.team_id, "due", text, `/teams/${t.team_id}#tasks`, `due:${t.id}:${t.due}:${stage}`);
   }
+  const docs = all<{ id: number; team_id: number; title: string; due: string }>(
+    `SELECT d.id, d.team_id, d.title, d.due FROM docs d JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? AND m.role != 'teacher'
+     WHERE d.deleted_at IS NULL AND d.due BETWEEN ? AND date(?, '+1 day')`,
+    userId,
+    t0,
+    t0,
+  );
+  for (const d of docs)
+    notify([userId], d.team_id, "due", `${d.due === t0 ? "오늘" : "내일"} 내는 날: "${d.title}"`, `/docs/${d.id}`, `doc:${d.id}:${d.due}:${d.due === t0 ? "today" : "soon"}`);
 }
 
 export function unreadCount(userId: number): number {
