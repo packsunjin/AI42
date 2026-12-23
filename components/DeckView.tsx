@@ -53,8 +53,10 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
 
   /* ---- 저장: 바뀐 장만 보내고, 남이 고친 장은 받아서 합친다 ---- */
   const saved = useRef(start); // 서버에 있는 모습
-  const latest = useRef(deck);
-  latest.current = deck;
+  const latest = useRef(deck); // 지금 모습. 화면이 다시 그려지기를 기다리지 않는다 (받은 직후에 보내면 남이 고친 것을 되돌려 버린다)
+  const change = useCallback((f: (d: Deck) => Deck) => {
+    if (latest.current) setDeck((latest.current = f(latest.current)));
+  }, []);
   const line = useRef(Promise.resolve()); // 보내기와 받기가 엇갈리지 않게 하나씩 한다
   const queue = useCallback((job: () => Promise<void>) => void (line.current = line.current.then(job).catch(() => {})), []);
   const push = useCallback(async () => {
@@ -73,12 +75,9 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
     const res = await fetch(api).catch(() => null);
     const server = res?.ok ? ((await res.json()).deck as Deck | null) : null;
     if (!server) return;
-    const base = saved.current;
+    const mine = saved.current && latest.current && diffDeck(saved.current, latest.current); // 아직 안 보낸 것은 받은 것 위에 다시 얹는다
     saved.current = server;
-    setDeck((d) => {
-      const mine = base && d && diffDeck(base, d); // 아직 안 보낸 것은 받은 것 위에 다시 얹는다
-      return mine ? patchDeck(server, mine) : server;
-    });
+    setDeck((latest.current = mine ? patchDeck(server, mine) : server));
   }, [api]);
   useEffect(() => {
     if (readOnly || !deck) return;
@@ -93,11 +92,11 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
   /* ---- 문서가 바뀌면 손대지 않은 장을 새로 만든다 ---- */
   useEffect(() => {
     if (!fresh || readOnly) return;
-    setDeck((d) => {
-      const r = d && syncDeck(d, fresh);
-      return r?.changed ? { ...d!, slides: r.slides } : d;
+    change((d) => {
+      const r = syncDeck(d, fresh);
+      return r.changed ? { ...d, slides: r.slides } : d;
     });
-  }, [fresh, readOnly]);
+  }, [fresh, readOnly, change]);
   const stale = useMemo(() => (deck && fresh ? syncDeck(deck, fresh).stale : new Set<string>()), [deck, fresh]);
 
   const slides = deck?.slides ?? NONE.slides;
@@ -115,13 +114,13 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
     setBusy(false);
     if (!res?.ok) return setMsg(out?.error ?? "만들지 못했어요. 인터넷을 확인하고 다시 해 주세요.");
     saved.current = out.deck;
-    setDeck(out.deck);
+    setDeck((latest.current = out.deck));
     setPick(out.deck.slides[0].id);
     setMsg("");
   }
 
-  const set = (x: Partial<Deck>) => setDeck((d) => d && { ...d, ...x });
-  const edit = (x: Partial<Slide>) => setDeck((d) => d && { ...d, slides: d.slides.map((s) => (s.id === now?.id ? clean({ ...s, ...x }) : s)) });
+  const set = (x: Partial<Deck>) => change((d) => ({ ...d, ...x }));
+  const edit = (x: Partial<Slide>) => change((d) => ({ ...d, slides: d.slides.map((s) => (s.id === now?.id ? clean({ ...s, ...x }) : s)) }));
   const move = (by: number) => {
     const list = [...slides];
     const [s] = list.splice(at, 1);

@@ -52,8 +52,9 @@ export default function Show({ of, n, go, close, practice, target = 0 }: { of: S
   };
   const leave = useRef(() => {});
   leave.current = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    close?.();
+    // 전체 화면을 다 나온 다음에 닫는다. 먼저 닫으면 늦게 온 신호가 바로 다시 연 발표까지 닫는다
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => close?.());
+    else close?.();
   };
 
   useEffect(() => {
