@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
-import { ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
+import { Bot, ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
 import { headingLines, ownersOf, sections } from "@/lib/docView";
-import { applyEdits, editsFor, findGaps, ruleOf, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
+import { applyEdits, editsFor, findGaps, fromBack, ruleOf, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
+import OtherAi, { type ToPut } from "./OtherAi";
 import TableDialog from "./TableDialog";
 import PhotoDialog, { photoUrl } from "./PhotoDialog";
 import { blocksOf, type Block } from "@/lib/blocks";
@@ -24,6 +25,11 @@ import { copyKey, readCopy, writeCopy } from "@/lib/docCopy";
 import { missing, ownPart } from "@/lib/docSync";
 import { checkRecord, countText, type Flag } from "@/lib/neis";
 import { BYTE_PRESETS, kindOf } from "@/lib/templates";
+
+/** 글에 그대로 붙여 넣은 긴 글. old: 그 자리에 있던 글 */
+type Pasted = { text: string; old: string };
+/** 받은 글에서 물은 것의 번호에 든 낱말들 (lib/gaps.ts) */
+const wordsOf = (id: string) => id.slice(4).split("｜");
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -45,6 +51,7 @@ export default function DocEditor({
   readOnly = false,
   meName = "나",
   alone = false,
+  blank = false,
 }: {
   docId: number;
   teamId: number;
@@ -58,6 +65,7 @@ export default function DocEditor({
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
   meName?: string;
   alone?: boolean; // 모둠에 나 혼자
+  blank?: boolean; // 열었을 때 아직 아무것도 안 쓴 문서
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("저장됨");
@@ -87,7 +95,14 @@ export default function DocEditor({
   const [extra, setExtra] = useState<Extra[]>([]);
   const [gapsOpen, setGapsOpen] = useState(false);
   const [gapOn, setGapOn] = useState("");
-  const [pasted, setPasted] = useState(false);
+  const [one, setOne] = useState(false); // 한 문제씩
+  // 다른 AI에게 받은 글 (lib/draft.ts). added: 받은 글에만 있어서 학생에게 물을 것. 문서와 같이 저장된다
+  const [added, setAdded] = useState<string[]>([]);
+  const [pasted, setPasted] = useState<Pasted | null>(null); // 방금 글에 길게 붙여 넣은 것
+  const [other, setOther] = useState<{ got?: boolean; pasted?: Pasted } | null>(null); // 쓰던 AI 창
+  const [put, setPut] = useState<{ id: number; say: string } | null>(null); // 방금 넣은 받은 글
+  const [start, setStart] = useState(blank && !readOnly); // 어떻게 시작할지 묻기
+  const link = useRef<{ settle: () => Promise<boolean>; apply: (update: Uint8Array) => void }>(null);
   // 표와 사진 (lib/blocks.ts). at: 고치는 표의 원래 글. 비어 있으면 새로 넣는다
   const [dialog, setDialog] = useState<{ mode: "table" | "photo"; block: Block | null; at: string } | null>(null);
   const caret = useRef<number | null>(null);
@@ -102,7 +117,7 @@ export default function DocEditor({
     const t = setTimeout(() => setCalm(plain), 500); // 적는 도중에 숫자가 깜박이지 않게
     return () => clearTimeout(t);
   }, [plain]);
-  const gaps = useMemo(() => (readOnly ? [] : findGaps(calm, kind, kept, extra)), [calm, kind, kept, extra, readOnly]);
+  const gaps = useMemo(() => (readOnly ? [] : findGaps(calm, kind, kept, extra, added)), [calm, kind, kept, extra, added, readOnly]);
   const lastFetch = useRef(0);
   const loadAuthors = useCallback(async () => {
     lastFetch.current = Date.now();
@@ -185,6 +200,17 @@ export default function DocEditor({
       clearTimeout(timer);
       timer = setTimeout(flush, 200);
     }
+    link.current = {
+      apply: (u) => applyRemote(u),
+      /** 쓴 글이 다 서버에 갈 때까지 기다린다. 10초 안에 못 보내면 false */
+      async settle() {
+        for (let i = 0; i < 50 && (pending.length || sending); i++) {
+          await flush();
+          if (pending.length || sending) await new Promise((r) => setTimeout(r, 200));
+        }
+        return !pending.length && !sending;
+      },
+    };
 
     // --- 이 기기에 사본 남기기 (내가 고친 문서만) ---
     let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -247,10 +273,14 @@ export default function DocEditor({
     const readKept = () => setKept(new Set(keptMap.keys()));
     keptMap.observe(readKept);
     readKept();
+    const addedMap = doc.getMap("added");
+    const readAdded = () => setAdded([...addedMap.keys()]);
+    addedMap.observe(readAdded);
+    readAdded();
     const history = new Y.UndoManager([text, keptMap], { trackedOrigins: new Set(["gap"]), captureTimeout: 0 });
     const change = (edits: Edit[], origin: string, keep: string[] = []) =>
       doc.transact(() => {
-        for (const [a, b, next] of [...edits].sort((x, y) => y[0] - x[0])) {
+        for (const [a, b, next] of fromBack(edits)) {
           if (b > a) text.delete(a, b - a);
           if (next) text.insert(a, next);
         }
@@ -278,7 +308,7 @@ export default function DocEditor({
         setCalm(text.toString());
       },
       keep: (ids) => change([], "fix", ids),
-      unkeep: () => doc.transact(() => keptMap.clear(), "fix"),
+      unkeep: () => doc.transact(() => [...keptMap.keys()].filter((id) => ruleOf(id) !== "new").forEach((id) => keptMap.delete(id)), "fix"),
     };
     const onPaste = (e: ClipboardEvent) => {
       // 한글·워드 표는 글자로만 붙으면 칸이 흩어진다. 표 모양으로 바꿔서 넣는다
@@ -289,10 +319,11 @@ export default function DocEditor({
         document.execCommand("insertText", false, rows.map((r) => r.join("\t")).join("\n") + "\n");
         return;
       }
-      if ((e.clipboardData?.getData("text") ?? "").length < 200) return;
+      if (plain.length < 200) return;
+      const old = el.value.slice(el.selectionStart, el.selectionEnd);
       setTimeout(() => {
         setCalm(el.value);
-        setPasted(true);
+        setPasted({ text: plain.replace(/\r\n?/g, "\n"), old });
       });
     };
     el.addEventListener("paste", onPaste);
@@ -427,15 +458,15 @@ export default function DocEditor({
   async function fillGap(g: Gap, next: (fresh: Gap) => string, ai?: { answer: string }): Promise<Filled> {
     const now = ta.current?.value ?? "";
     // 새로 넣는 자리는 앞 글과 이어지게 띄어쓰기나 줄바꿈을 붙인다
-    const edits = editsFor(now, kind, g.id, (f) => (f.quote || !f.make ? next(f) : (f.make("").match(/^\s*/)?.[0] ?? "") + next(f).trimStart()), extra);
+    const edits = editsFor(now, kind, g.id, (f) => (f.quote || !f.make ? next(f) : (f.make("").match(/^\s*/)?.[0] ?? "") + next(f).trimStart()), extra, added);
     if (!edits || !gapEdit.current) return "그새 문장이 바뀌었어요. 다시 봐 주세요.";
     const [from, , text] = edits[0];
     // 답을 넣은 자리가 같은 규칙에 또 걸리면 다시 묻지 않는다
     const after = applyEdits(now, edits);
     const again = g.cuts
       ? []
-      : findGaps(after, kind, kept, extra)
-          .filter((x) => ruleOf(x.id) === ruleOf(g.id) && (x.quote ? x.start >= from - 1 && x.start <= from + text.length : x.id === g.id))
+      : findGaps(after, kind, kept, extra, added)
+          .filter((x) => ruleOf(x.id) === ruleOf(g.id) && (!g.sure || wordsOf(x.id).every((w) => wordsOf(g.id).includes(w))) && (x.quote ? x.start >= from - 1 && x.start <= from + text.length : x.id === g.id))
           .map((x) => x.id);
     if (!ai) return { undo: gapEdit.current.edit(edits, again), text: text.trim() };
 
@@ -459,10 +490,52 @@ export default function DocEditor({
   }
   function openGaps() {
     setGapsOpen(true);
-    setPasted(false);
+    setPasted(null);
     // 넓은 화면에서는 글과 질문이 나란히 다 보이는 자리로, 휴대폰에서는 글 아래에 있는 질문으로
     const wide = window.matchMedia("(min-width: 981px)").matches;
     setTimeout(() => document.querySelector(wide ? ".doc-layout" : "#gaps")?.scrollIntoView({ behavior: "smooth" }), 60);
+  }
+
+  /** 그냥 붙여 넣은 글을 도로 뺀 문서로 만드는 편집 */
+  function unpaste(p?: Pasted): Edit[] {
+    const at = p ? (ta.current?.value ?? "").indexOf(p.text) : -1;
+    return at < 0 ? [] : [[at, at + p!.text.length, p!.old]];
+  }
+  /** 받은 글을 서버에서 넣거나({ text, … }) 되돌린다({ undo }). 못 했으면 까닭을 돌려준다 */
+  async function sendDraft(d: ToPut | { undo: number }): Promise<string> {
+    const fail = "인터넷이 끊겼어요. 다시 눌러 주세요.";
+    const out0 = "text" in d ? unpaste(other?.pasted) : [];
+    const back = out0.length ? gapEdit.current!.edit(out0, []) : null;
+    let error = fail;
+    if (await link.current!.settle()) {
+      const res = await fetch(`/api/docs/${docId}/draft`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...d, pasted: out0.length ? other?.pasted?.text.length : 0 }),
+      }).catch(() => null);
+      const out = await res?.json().catch(() => null);
+      if (res?.ok && out) {
+        link.current!.apply(fromB64(out.update));
+        const now = ta.current?.value ?? "";
+        setCalm(now);
+        setOther(null);
+        setStart(false);
+        setPut(null);
+        if ("text" in d) landed(d, out, now);
+        return "";
+      }
+      error = out?.error ?? fail;
+    }
+    back?.();
+    return error;
+  }
+  /** 받은 글이 들어갔다. AI가 보탠 것부터 묻는다 */
+  function landed(d: ToPut, out: { id: number; got: number; added: string[] }, now: string) {
+    const n = out.added.length;
+    setPut({ id: out.id, say: `${d.via} 글을 ${out.got > 1 ? `${out.got}칸에 나눠 ` : ""}넣었어요. ${n ? `AI가 보탠 것 ${n}개가 진짜인지 물어볼게요.` : "AI가 보탠 숫자나 출처는 없어요."}` });
+    setGapOn(findGaps(now, kind, kept, extra, out.added)[0]?.id ?? "");
+    if (window.matchMedia("(min-width: 981px)").matches) openGaps();
+    else setOne(true);
   }
 
   const blocks = useMemo(() => blocksOf(view.value), [view.value]);
@@ -593,6 +666,11 @@ export default function DocEditor({
               </button>
             )}
             {!readOnly && (
+              <button type="button" className="btn-sm" aria-label="쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
+                <Bot size={14} /> AI
+              </button>
+            )}
+            {!readOnly && (
               <>
                 <button type="button" className={record ? "btn-sm hide-sm" : "btn-sm"} aria-label="표 넣기" onClick={() => openBlock("table")}>
                   <Table2 size={14} /> <span className="hide-sm">표</span>
@@ -660,10 +738,14 @@ export default function DocEditor({
             )}
           </p>
         )}
-        {pasted && !gapsOpen && gaps.length > 0 && (
+        {start && !pasted && (
           <p className="banner gap-found">
-            <span>이 글에서 우리만 답할 수 있는 빈 곳 {gaps.length}곳을 찾았어요.</span>
-            <button type="button" className="btn-sm btn-primary" onClick={openGaps}>질문에 답하면서 채우기</button>
+            <span>어떻게 시작할까요?</span>
+            {gaps.length > 0 && (
+              <button type="button" className="btn-sm btn-primary" onClick={() => (setStart(false), setOne(true))}>질문에 답하면서 시작</button>
+            )}
+            <button type="button" className="btn-sm" onClick={() => setOther({ got: true })}>AI가 써 준 글 넣기</button>
+            <button type="button" className="btn-sm btn-ghost" onClick={() => setStart(false)}>그냥 쓰기</button>
           </p>
         )}
         {showFlags && flags.length > 0 && (
@@ -748,12 +830,41 @@ export default function DocEditor({
           }}
         />
         </div>
+        {pasted && (
+          <p className="banner gap-found gap-note">
+            <span>AI가 써 준 글이면 칸마다 나눠 넣고, AI가 보탠 것을 골라 줄게요.</span>
+            <button type="button" className="btn-sm btn-primary" onClick={() => (setOther({ got: true, pasted }), setPasted(null))}>AI가 쓴 글이에요</button>
+            {gaps.length > 0 && <button type="button" className="btn-sm" onClick={openGaps}>빈 곳 {gaps.length}곳 채우기</button>}
+            <button type="button" className="btn-sm btn-ghost" onClick={() => setPasted(null)}>닫기</button>
+          </p>
+        )}
+        {put && (
+          <p className="banner gap-found gap-note">
+            <span role="status">{put.say}</span>
+            <button type="button" className="btn-sm" onClick={async () => { const e = await sendDraft({ undo: put.id }); if (e) setPut({ ...put, say: e }); }}>되돌리기</button>
+            <button type="button" className="btn-sm btn-ghost" onClick={() => setPut(null)}>닫기</button>
+          </p>
+        )}
       </div>
       {dialog?.mode === "table" && (
         <TableDialog start={dialog.block?.t === "table" ? dialog.block : null} tone={toneOf(plain, "da")} onSave={putBlock} onRemove={() => putBlock("")} onClose={() => setDialog(null)} />
       )}
       {dialog?.mode === "photo" && (
         <PhotoDialog docId={docId} teamId={teamId} start={dialog.block?.t === "photo" ? dialog.block : null} onSave={putBlock} onRemove={() => putBlock("")} onClose={() => setDialog(null)} />
+      )}
+      {other && (
+        <OtherAi
+          docId={docId}
+          title={title}
+          kind={kind}
+          text={applyEdits(ta.current?.value ?? "", unpaste(other.pasted))}
+          bytes={limit}
+          got={!!other.got}
+          start={other.pasted?.text ?? ""}
+          onPut={sendDraft}
+          onAsk={() => (setOther(null), setStart(false), setOne(true))}
+          onClose={() => setOther(null)}
+        />
       )}
       <aside className="rail">
         {!readOnly && (
@@ -762,11 +873,13 @@ export default function DocEditor({
             title={title}
             kind={kind}
             gaps={gaps}
-            kept={kept.size}
+            kept={[...kept].filter((id) => ruleOf(id) !== "new").length}
             alone={alone}
             serverAi={serverAi}
             open={gapsOpen}
             setOpen={(v) => (v ? openGaps() : setGapsOpen(false))}
+            one={one}
+            setOne={setOne}
             active={gapOn}
             setActive={showGap}
             getText={() => ta.current?.value ?? ""}
@@ -774,6 +887,7 @@ export default function DocEditor({
             keep={(g) => gapEdit.current!.edit([], [g.id])}
             unkeep={() => gapEdit.current?.unkeep()}
             addExtra={(x) => setExtra((e) => [...e, ...x])}
+            onAi={added.length ? undefined : () => (setOne(false), setOther({}))}
           />
         )}
         {!readOnly && (
@@ -783,6 +897,7 @@ export default function DocEditor({
             title={title}
             kind={kind}
             getText={() => ta.current?.value ?? ""}
+            onOther={() => setOther({})}
           />
         )}
         <KeywordMap

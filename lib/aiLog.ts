@@ -122,7 +122,7 @@ export function aiLines(log: ReturnType<typeof aiLog>): { uses: string[]; own: s
     ? "AI는 문서를 직접 고치지 않고 수정 제안만 했으며, 모둠원이 읽고 수락한 것만 반영했습니다."
     : `AI에게 받은 글을 넣은 뒤 모둠원이 읽고 고쳤습니다.${uses.length ? " AI의 수정 제안은 읽고 수락한 것만 반영했습니다." : ""}`;
   const looked = check.all
-    ? [`확인한 것: 모둠이 적은 재료에 없던 내용 ${check.all}개를 하나씩 확인해서 ${check.out}개는 고치거나 뺐습니다.${check.left ? ` (아직 확인하지 않은 것 ${check.left}개)` : ""}`]
+    ? [`확인한 것: AI가 보탠 내용 ${check.all}개 가운데 ${check.all - check.left}개를 확인해서 ${check.out}개는 고치거나 뺐습니다.`]
     : [];
   return {
     uses: [

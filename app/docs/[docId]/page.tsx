@@ -6,6 +6,7 @@ import { docState, docText, getDoc } from "@/lib/docs";
 import HeadSky from "@/components/HeadSky";
 import { toB64 } from "@/lib/b64";
 import { hasPass, serverAiEnabled } from "@/lib/plan";
+import { isBlank } from "@/lib/request";
 import { kindOf } from "@/lib/templates";
 import { NO_DECK } from "@/lib/deckStore";
 import DocEditor from "@/components/DocEditor";
@@ -23,6 +24,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
   if (!doc || !role) notFound();
   const teacher = role === "teacher";
   const team = getTeamFor(doc.team_id, user.id)!;
+  const text = docText(doc.id);
 
   return (
     <main>
@@ -34,7 +36,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <h1>{doc.title}</h1>
           <p>{kindOf(doc.kind).label}</p>
         </div>
-        <HeadSky text={docText(doc.id)} />
+        <HeadSky text={text} />
         <div className="row">
           <Link href={`/docs/${doc.id}/paper`} className="btn btn-primary">
             완성본
@@ -79,6 +81,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         career={user.career}
         readOnly={teacher}
         meName={user.name}
+        blank={isBlank(text)}
         alone={listMembers(doc.team_id).filter((m) => m.role !== "teacher").length < 2}
       />
     </main>

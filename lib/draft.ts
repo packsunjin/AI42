@@ -164,7 +164,7 @@ export function placeDraft(now: string, raw: string, pick?: Where): Placed {
   const { parts, known } = split(draft, heads);
   const can = parts.some((p) => p.head >= 0);
   const empty = heads.findIndex((_, k) => !own(k));
-  const where = pick ?? (can && known >= 0.5 ? "split" : !heads.length || can || headingLines(draft).size > 1 ? "all" : Math.max(0, empty));
+  const where = (typeof pick === "number" && !heads[pick] ? undefined : pick) ?? (can && known >= 0.5 ? "split" : !heads.length || can || headingLines(draft).size > 1 ? "all" : Math.max(0, empty));
 
   const edits: Edit[] = [];
   const got: string[] = [];
@@ -191,9 +191,12 @@ export function placeDraft(now: string, raw: string, pick?: Where): Placed {
     const name = plain(title).replace(/\s*(실험|탐구|주제|독서|수행평가|활동|교과 연계)*\s*(보고서|초안|기록|자료|대본)$/, "");
     const k = heads.findIndex((h, i) => topicsOf(h)[0] === NAME && topicsOf(h).length === 1 && !own(i) && !got.includes(h));
     if (k >= 0 && name.length >= 8) fill(k, name);
-    if (parts[0].body) edits.push([0, from[all[0]], [now.slice(0, from[all[0]]).trim(), parts[0].body].filter(Boolean).join("\n\n") + "\n\n"]);
+    // 첫 소제목 앞에 온 글. 우리 양식이 제목 칸으로 시작하면 그 칸 다음에 넣는다
+    const top = topicsOf(heads[0])[0] === NAME ? region(0)[1] : from[all[0]];
+    const gap = top ? "\n".repeat(Math.max(0, 2 - now.slice(0, top).match(/\n*$/)![0].length)) : "";
+    if (parts[0].body) edits.push([top, top, gap + parts[0].body + "\n\n"]);
   }
-  edits.sort((a, b) => a[0] - b[0]);
+  edits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { text: applyEdits(now, edits), edits, got, heads, can, where };
 }
 

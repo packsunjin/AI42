@@ -45,5 +45,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ docId: 
     pasted: Math.min(Math.max(0, Number(d?.pasted) || 0), text.length),
   });
   logActivity(doc.team_id, user.id, "doc.draft", doc.title);
-  return send(update, { id, got: put.got.length, added: added.length });
+  return send(update, { id, got: put.got.length, added });
 }

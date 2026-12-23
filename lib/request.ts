@@ -19,6 +19,12 @@ export const AIS = ["챗GPT", "제미나이", "클로드", "뤼튼", "퍼플렉�
 /** AI가 대신 쓰면 안 되는 칸. 우리 기록으로 채운다 */
 export const OURS = /AI 활용/;
 
+/** 아직 아무것도 안 쓴 글인지 (양식만 있어도) */
+export function isBlank(text: string): boolean {
+  const secs = sections(text);
+  return text.split("\n").slice(0, secs[0]?.line).every((l) => !l.trim()) && secs.every((s) => !s.chars || OURS.test(s.title));
+}
+
 const RECORDS = ["setuk", "autonomy", "club", "career", "behavior"];
 const name = (kind: string, title: string) => `\n제목: ${title}${kind === "free" ? "" : `\n종류: ${standardOf(kind).label}`}`;
 const list = (xs: string[]) => xs.map((x, i) => `${i + 1}. ${x}`).join("\n");

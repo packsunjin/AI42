@@ -2,7 +2,7 @@ import "server-only";
 import * as Y from "yjs";
 import { all, db, get } from "./db";
 import { fineEdits } from "./draft";
-import type { Edit } from "./gaps";
+import { fromBack, type Edit } from "./gaps";
 import { diff } from "./textDiff";
 
 export type DocRow = {
@@ -134,7 +134,7 @@ function change(docId: number, edits: Edit[], more?: (doc: Y.Doc) => void) {
   const text = doc.getText("body");
   const before = Y.encodeStateVector(doc);
   doc.transact(() => {
-    for (const [a, b, next] of [...edits].sort((x, y) => y[0] - x[0])) {
+    for (const [a, b, next] of fromBack(edits)) {
       if (b > a) text.delete(a, b - a);
       if (next) text.insert(a, next);
     }

@@ -8,6 +8,7 @@ import CopyButton from "./CopyButton";
 import type { Drill } from "@/lib/drills";
 import { fitJosa } from "@/lib/josa";
 import { COVER, paperOf } from "@/lib/paper";
+import { teacherOf } from "@/lib/request";
 import { useDocText } from "@/lib/useDocText";
 import { sayTime, useSeconds } from "@/lib/useShow";
 import { speak, useVoice } from "@/lib/useVoice";
@@ -204,6 +205,15 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
           </ol>
           {!list.length && <p className="empty">없어요.</p>}
         </section>
+        {!readOnly && (
+          <section className="card">
+            <div className="card-head">
+              <h2>AI와 말로 연습하기</h2>
+              <CopyButton text={teacherOf({ kind, title, text, asks })} label="부탁글 복사" />
+            </div>
+            <p className="muted">챗GPT나 제미나이의 음성 대화에 붙여 넣으면 선생님처럼 하나씩 물어보고 되물어요.</p>
+          </section>
+        )}
         {(team || readOnly) && (
           <section className="card">
             <h2>말할 수 있는 질문</h2>

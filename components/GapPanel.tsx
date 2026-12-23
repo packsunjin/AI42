@@ -1,15 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SquareDashed } from "lucide-react";
 import Anthropic from "@anthropic-ai/sdk";
 import HeadIcon from "./HeadIcon";
+import OneByOne, { type Big } from "./OneByOne";
 import { askClaude } from "@/lib/claude";
 import { gapPrompt, type GapRequest, type QuestionsT, type WovenT } from "@/lib/gapAi";
 import { GROUPS, newNumbers, type Extra, type Gap } from "@/lib/gaps";
 import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
-import { clean, isNo, isUnsure } from "@/lib/tone";
+import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
 
 /** 빈 곳 하나를 채운 결과. 못 했으면 이유(string) */
 export type Filled = { undo: () => boolean; text: string } | string;
@@ -25,7 +27,7 @@ const SHOWN = 12;
  * 찾기와 넣기는 AI 없이 이 브라우저에서 한다. 내 키나 모둠 패스가 있으면 AI가 더 묻고, 답을 문장에 이어 준다.
  */
 export default function GapPanel({
-  docId, title, kind, gaps, kept, alone, serverAi, open, setOpen, active, setActive, getText, fill, keep, unkeep, addExtra,
+  docId, title, kind, gaps, kept, alone, serverAi, open, setOpen, one, setOne, active, setActive, getText, fill, keep, unkeep, addExtra, onAi,
 }: {
   docId: number;
   title: string;
@@ -36,6 +38,8 @@ export default function GapPanel({
   serverAi: boolean;
   open: boolean;
   setOpen: (v: boolean) => void;
+  one: boolean; // 한 문제씩 크게
+  setOne: (v: boolean) => void;
   active: string;
   setActive: (id: string) => void;
   getText: () => string;
@@ -43,6 +47,7 @@ export default function GapPanel({
   keep: (g: Gap) => () => boolean;
   unkeep: () => void;
   addExtra: (x: Extra[]) => void;
+  onAi?: () => void; // 모은 재료로 쓰던 AI에게 부탁하기. 이미 받은 글이 들어 있으면 없다
 }) {
   const store = `geuljari-answers:${docId}`;
   const [answers, setAnswers] = useState<Answers>({});
@@ -99,10 +104,13 @@ export default function GapPanel({
   }
 
   const said = (g: Gap) => answers[g.id] ?? "";
-  const has = (g: Gap) => Boolean(g.make && (clean(said(g)) || isNo(said(g))));
-  const ready = gaps.filter((g) => has(g) && !isNo(said(g)));
-  /** 안 한 일을 쓴 문장은 빼는 게 낫다. 숫자나 출처를 모르는 것뿐이면 그대로 두고 넘어간다 */
-  const drops = (g: Gap) => Boolean(g.quote) && (!isUnsure(said(g)) || g.group === 3);
+  /** AI가 보탠 것에 "맞아"라고 답했는지 */
+  const right = (g: Gap) => Boolean(g.sure) && isYes(said(g));
+  const has = (g: Gap) => Boolean(g.make && (clean(said(g)) || isNo(said(g)) || right(g)));
+  const fills = (g: Gap) => has(g) && !isNo(said(g)) && !right(g);
+  const ready = gaps.filter(fills);
+  /** 안 한 일이나 모르는 것을 AI가 쓴 문장은 빼는 게 낫다. 내가 쓴 숫자나 출처를 모르는 것뿐이면 그대로 두고 넘어간다 */
+  const drops = (g: Gap) => Boolean(g.quote) && (g.sure || !isUnsure(said(g)) || g.group === 3);
 
   /** 글에 넣고 기록한다 (AI 활용 내역, 기여도). 못 넣었으면 이유(string) */
   async function put(g: Gap) {
@@ -127,6 +135,7 @@ export default function GapPanel({
       setActive(next.id);
     }
     if (!has(g)) return; // 빈 채로 엔터: 넘어가기만
+    if (right(g)) return skip(g, "확인했어요.");
     if (isNo(said(g))) return drops(g) ? remove(g) : skip(g, "모르는 건 넘어갔어요.");
     const r = await put(g);
     if (typeof r === "string") setMsg(r);
@@ -219,6 +228,90 @@ export default function GapPanel({
       return fit.length ? `질문 ${fit.length}개를 더 받았어요.` : "더 물을 것이 없대요.";
     });
 
+  /** 질문 하나. big: 한 문제씩 크게 볼 때 (components/OneByOne.tsx) */
+  const item = (g: Gap, big?: Big) => (
+    <form
+      key={big ? "one" : g.id}
+      data-gap={g.id}
+      className={big ? "gap big" : g.id === active ? "gap on" : "gap"}
+      onFocus={(e) => e.target.tagName === "INPUT" && setActive(g.id)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(g);
+      }}
+    >
+      {!big && g.group !== gaps[gaps.indexOf(g) - 1]?.group && <h3>{GROUPS[g.group]}</h3>}
+      {(g.quote || g.place || g.hint) && (
+        <button type="button" className="gap-quote" onClick={() => setActive(g.id)}>
+          {g.quote ? `“${g.quote}”` : g.place ? `‘${g.place}’ 칸` : g.hint}
+        </button>
+      )}
+      <b>{g.ask}</b>
+      {g.why && <small>{g.why}</small>}
+      {g.cuts && (
+        <button type="button" className="btn-sm btn-primary" onClick={() => remove(g)}>한 번에 지우기</button>
+      )}
+      {g.sure && (
+        <button type="button" className="btn-sm btn-primary" onClick={() => skip(g, "확인했어요.")}>맞아요</button>
+      )}
+      {g.make && (
+        <div className="gap-in">
+          <input
+            aria-label={g.ask}
+            value={answers[g.id] ?? ""}
+            placeholder={g.hint || "짧게 답해도 돼요"}
+            maxLength={500}
+            autoComplete="off"
+            enterKeyHint="next"
+            onChange={(e) => answer(g.id, e.target.value)}
+          />
+          {big?.mic}
+          <button type="submit" className="btn-sm" disabled={!has(g)} onMouseDown={(e) => e.preventDefault()}>
+            {right(g) ? "맞아요" : !has(g) || !isNo(said(g)) ? "넣기" : drops(g) ? "빼기" : "넘기기"}
+          </button>
+        </div>
+      )}
+      {has(g) &&
+        (right(g) ? (
+          <small>맞으면 글은 그대로 둬요.</small>
+        ) : isNo(said(g)) ? (
+          <small>{drops(g) ? (isUnsure(said(g)) ? "모르는 내용이면 이 문장은 빼는 게 나아요." : "없는 일이면 이 문장은 빼는 게 나아요.") : "모르면 글은 그대로 두고 넘어가요."}</small>
+        ) : (
+          <div className="gap-new">
+            {g.note?.(said(g)) ? (
+              <small role="alert">⚠ {g.note(said(g))}</small>
+            ) : (
+              <small>{drafts[g.id]?.ai ? "답을 AI가 이은 문장이에요. 고쳐도 돼요." : "이렇게 들어가요. 고쳐도 돼요."}</small>
+            )}
+            <textarea
+              aria-label="들어갈 문장"
+              rows={2}
+              value={drafts[g.id]?.text ?? g.make!(answers[g.id]).trimStart()}
+              onChange={(e) => {
+                const text = e.target.value;
+                setDrafts((d) => ({ ...d, [g.id]: { text, ai: d[g.id]?.ai ?? false } }));
+              }}
+            />
+            {drafts[g.id]?.ai && newNumbers(g.quote + answers[g.id], drafts[g.id].text).length > 0 && (
+              <small role="alert">⚠ 답에 없던 숫자가 들어갔어요: {newNumbers(g.quote + answers[g.id], drafts[g.id].text).join(", ")}</small>
+            )}
+          </div>
+        ))}
+      {(big || (g.id === active && !g.cuts)) && (
+        <div className="row gap-more">
+          {big && <button type="button" className="btn-sm" onClick={big.later}>나중에</button>}
+          {g.quote && !g.cuts && <button type="button" className="btn-sm btn-ghost" onClick={() => remove(g)}>이 문장 빼기</button>}
+          {!alone && (
+            <button type="button" className="btn-sm btn-ghost" disabled={asked.includes(g.id)} onClick={() => askTeam(g)}>
+              {asked.includes(g.id) ? "물어봤어요" : "모둠에 묻기"}
+            </button>
+          )}
+          {!g.sure && <button type="button" className="btn-sm btn-ghost" onClick={() => skip(g, "이대로 뒀어요.")}>이대로 두기</button>}
+        </div>
+      )}
+    </form>
+  );
+
   const counts = GROUPS.map((name, i) => ({ name, n: gaps.filter((g) => g.group === i).length })).filter((c) => c.n);
   const canAi = serverAi || Boolean(key);
   const shown = all ? gaps : gaps.slice(0, SHOWN);
@@ -233,7 +326,10 @@ export default function GapPanel({
       ) : !open ? (
         <>
           <p className="muted">{counts.map((c) => `${c.name} ${c.n}`).join(", ")}</p>
-          <button type="button" className="btn-primary" onClick={() => setOpen(true)}>질문에 답하면서 채우기</button>
+          <div className="row">
+            <button type="button" className="btn-primary" onClick={() => setOpen(true)}>질문에 답하면서 채우기</button>
+            <button type="button" onClick={() => setOne(true)}>한 문제씩</button>
+          </div>
         </>
       ) : (
         <>
@@ -243,81 +339,7 @@ export default function GapPanel({
             {standardOf(kind).label} 기준({updatedLabel()}). AI 없이 이 기기에서 찾아요.
           </small>
           <div className="gap-list" ref={list}>
-            {shown.map((g, i) => (
-              <form
-                key={g.id}
-                data-gap={g.id}
-                className={g.id === active ? "gap on" : "gap"}
-                onFocus={(e) => e.target.tagName === "INPUT" && setActive(g.id)}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submit(g);
-                }}
-              >
-                {g.group !== shown[i - 1]?.group && <h3>{GROUPS[g.group]}</h3>}
-                {(g.quote || g.place || g.hint) && (
-                  <button type="button" className="gap-quote" onClick={() => setActive(g.id)}>
-                    {g.quote ? `“${g.quote}”` : g.place ? `‘${g.place}’ 칸` : g.hint}
-                  </button>
-                )}
-                <b>{g.ask}</b>
-                {g.why && <small>{g.why}</small>}
-                {g.cuts && (
-                  <button type="button" className="btn-sm btn-primary" onClick={() => remove(g)}>한 번에 지우기</button>
-                )}
-                {g.make && (
-                  <div className="gap-in">
-                    <input
-                      aria-label={g.ask}
-                      value={answers[g.id] ?? ""}
-                      placeholder={g.hint || "짧게 답해도 돼요"}
-                      maxLength={500}
-                      autoComplete="off"
-                      enterKeyHint="next"
-                      onChange={(e) => answer(g.id, e.target.value)}
-                    />
-                    <button type="submit" className="btn-sm" disabled={!has(g)}>
-                      {!has(g) || !isNo(said(g)) ? "넣기" : drops(g) ? "빼기" : "넘기기"}
-                    </button>
-                  </div>
-                )}
-                {has(g) &&
-                  (isNo(said(g)) ? (
-                    <small>{drops(g) ? "없는 일이면 이 문장은 빼는 게 나아요." : "모르면 글은 그대로 두고 넘어가요."}</small>
-                  ) : (
-                    <div className="gap-new">
-                      {g.note?.(said(g)) ? (
-                        <small role="alert">⚠ {g.note(said(g))}</small>
-                      ) : (
-                        <small>{drafts[g.id]?.ai ? "답을 AI가 이은 문장이에요. 고쳐도 돼요." : "이렇게 들어가요. 고쳐도 돼요."}</small>
-                      )}
-                      <textarea
-                        aria-label="들어갈 문장"
-                        rows={2}
-                        value={drafts[g.id]?.text ?? g.make!(answers[g.id]).trimStart()}
-                        onChange={(e) => {
-                          const text = e.target.value;
-                          setDrafts((d) => ({ ...d, [g.id]: { text, ai: d[g.id]?.ai ?? false } }));
-                        }}
-                      />
-                      {drafts[g.id]?.ai && newNumbers(g.quote + answers[g.id], drafts[g.id].text).length > 0 && (
-                        <small role="alert">⚠ 답에 없던 숫자가 들어갔어요: {newNumbers(g.quote + answers[g.id], drafts[g.id].text).join(", ")}</small>
-                      )}
-                    </div>
-                  ))}
-                {g.id === active && !g.cuts && (
-                  <div className="row gap-more">
-                    {g.quote && <button type="button" className="btn-sm btn-ghost" onClick={() => remove(g)}>이 문장 빼기</button>}
-                    {!alone && (
-                      <button type="button" className="btn-sm btn-ghost" disabled={asked.includes(g.id)} onClick={() => askTeam(g)}>
-                        {asked.includes(g.id) ? "물어봤어요" : "모둠에 묻기"}
-                      </button>
-                    )}
-                    <button type="button" className="btn-sm btn-ghost" onClick={() => skip(g, "이대로 뒀어요.")}>이대로 두기</button>
-                  </div>
-                )}
-              </form>
-            ))}
+            {shown.map((g) => item(g))}
             {!all && gaps.length > SHOWN && (
               <button type="button" className="btn-sm" onClick={() => setAll(true)}>{gaps.length - SHOWN}곳 더 보기</button>
             )}
@@ -339,8 +361,32 @@ export default function GapPanel({
         {kept > 0 && (
           <button type="button" className="btn-sm btn-ghost" onClick={unkeep}>이대로 둔 {kept}곳 다시 보기</button>
         )}
+        {open && gaps.length > 0 && <button type="button" className="btn-sm btn-ghost" onClick={() => setOne(true)}>한 문제씩</button>}
         {open && gaps.length > 0 && <button type="button" className="btn-sm btn-ghost" onClick={() => setOpen(false)}>접기</button>}
       </div>
+      {one && (
+        <OneByOne
+          gaps={gaps}
+          active={active}
+          count={steps.length}
+          said={said}
+          answer={answer}
+          item={item}
+          msg={msg}
+          undo={steps.length ? undo : undefined}
+          onClose={() => setOne(false)}
+          end={
+            <>
+              {onAi ? (
+                <button type="button" className="btn-primary" onClick={onAi}>이 재료로 쓰던 AI에게 초안 부탁하기</button>
+              ) : (
+                <Link href={`/docs/${docId}/paper`} className="btn btn-primary">완성본 보기</Link>
+              )}
+              <button type="button" onClick={() => setOne(false)}>글 보기</button>
+            </>
+          }
+        />
+      )}
     </section>
   );
 }

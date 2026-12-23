@@ -53,10 +53,18 @@ function known(facts: string): Set<string> {
   return out;
 }
 
+/** 곱해서 나온 개수. 10개씩 4개면 40개 */
+function timesOf(facts: string): Set<string> {
+  const nums = numbersIn(facts);
+  return new Set(nums.flatMap((a, i) => nums.slice(i + 1).map((b) => String(Number(a.value) * Number(b.value)))));
+}
+const COUNTED = ["개", "명", "번", "회", "마리", "그루", "장", "권"];
+
 /** facts: 학생이 적은 재료, draft: 받은 글이 들어간 뒤의 글 */
 export function addedIn(facts: string, draft: string, today = new Date()): Added[] {
   const text = proseOf(draft);
   const have = known(facts);
+  const times = timesOf(facts);
   const mine = flat(digits(facts));
   const out = new Set<Added>();
   const add = (kind: AddedKind, what: string) => {
@@ -72,7 +80,7 @@ export function addedIn(facts: string, draft: string, today = new Date()): Added
     });
   for (const m of rest.matchAll(NUMBER)) {
     const n = numbersIn(m[0])[0];
-    if (!n || (/[천만억]/.test(m[0]) ? facts.includes(m[0].trim()) : have.has(n.value)) || Number(n.value) === 1 || (!n.unit && Number(n.value) <= 3) || (n.unit === "년" && Number(n.value) === today.getFullYear())) continue;
+    if (!n || (/[천만억]/.test(m[0]) ? facts.includes(m[0].trim()) : have.has(n.value)) || Number(n.value) === 1 || (COUNTED.includes(n.unit) && times.has(n.value)) || (!n.unit && Number(n.value) <= 3) || (n.unit === "년" && Number(n.value) === today.getFullYear())) continue;
     add("수", m[0]);
   }
   for (const m of rest.matchAll(DID)) if (!ALSO[m[0]]?.test(facts)) add("활동", m[0]);

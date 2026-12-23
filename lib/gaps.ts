@@ -275,7 +275,7 @@ function blankAsk(label: string): [string, string, 1 | 2] {
 /* ---------- AI가 남긴 말과 기호 ---------- */
 
 const CHATTY =
-  /^(물론입니다|물론이죠|물론이에요|네,? 알겠습니다|알겠습니다|좋습니다[!.])|(요청|부탁|말씀)하신 .{0,40}(입니다|드립니다|드릴게요|했습니다|겠습니다)|(필요|원|궁금)하시면|(말씀해|알려) ?주(세요|시면)|(작성해|정리해|도와|만들어|다듬어|수정해) ?드(리|렸|릴)|^(아래는|다음은) .{0,40}(초안|보고서|예시|버전|글)(입니다|이에요|예요)|도움이 되(길|셨|었으면)|AI 언어 모델/;
+  /^(물론입니다|물론이죠|물론이에요|네,? 알겠습니다|알겠습니다|좋습니다[!.])|(요청|부탁|말씀)하신 .{0,40}(입니다|이에요|예요|드립니다|드릴게요|했습니다|겠습니다|했어요)|(필요|원|궁금)하시면|(말씀해|알려) ?주(세요|시면)|(작성해|정리해|도와|만들어|다듬어|수정해) ?드(리|렸|릴)|^(아래는|다음은) .{0,40}(초안|보고서|예시|버전|글)(입니다|이에요|예요)|도움이 되(길|셨|었으면)|AI 언어 모델|^(혹시 |더 |추가로 )?(필요|원|궁금)하(시)?면 .{0,60}(줘|줄게|줄까|주세요|드릴게요|드릴까요|말해|알려)|(고쳐|바꿔|줄여|늘려|다듬어|만들어|정리해|써) ?(줄게|줄까|드릴까요)|복사해(서)? (붙여|쓰면)/;
 const MARKS =
   /\*\*|^\s*(?:-{3,}|\*{3,}|_{3,})\s*$\n?|^#{1,4}\s+(?=\(?\d{1,2}[.)]\s)|(?:\d\uFE0F?\u20E3\s?|[\u{1F300}-\u{1FAFF}\u2705\u274C\u2728\u2B50\u27A1\u2714\u2716\u2757\u2753]\uFE0F?\s?)|【(?:\d|turn)[^가-힣】\n]{0,40}】|\uE200[^\uE201\n]*\uE201|(?<=[가-힣A-Za-z)]\.?)(?:\[\d{1,2}\])+(?!\()|:contentReference\[[^\]\n]*\]\{[^}\n]*\}|[?&]utm_source=(?:chatgpt\.com|openai)/gmu;
 
@@ -486,7 +486,7 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
   for (const { x, type, all } of fresh.values()) {
     const words = all.map((a) => partsOf(a)[1]);
     add({
-      id: "new:" + all.join(JOIN), group: 1, sure: true, why: "네가 적은 글에는 없던 거예요", quote: x.text, start: x.start,
+      id: "new:" + all.join(JOIN), group: 1, sure: true, why: "AI가 보탠 거예요. 받기 전 글에는 없었어요", quote: x.text, start: x.start,
       ask: `‘${words.join("’, ‘")}’, ${NEW[type].ask}`, hint: NEW[type].hint, note: type === "출처" ? weakSource : undefined,
       make: (y) => corrected(x.text, type, words, y, tone),
     });
@@ -518,8 +518,9 @@ function corrected(s: string, type: AddedKind, words: string[], answer: string, 
   }
   // 지어낸 문장이 짧으면 문장으로 한 답이 그 문장을 대신한다. 길면 우리 글이 섞여 있으니 그 낱말만 바꾼다
   const long = s.length > 40;
+  const item = !/[다요함음임됨]\.?$/.test(s.trim()); // "- 전자저울"처럼 이름만 적은 줄
   const name =
-    words.length > 1 ? "" : type === "수" ? (amountOf(answer) ?? nameOf(answer) ?? clean(answer)) : isPiece(answer) ? clean(answer) : long ? nameOf(answer)?.replace(/(으로만|로만|에서만|에만|만|에| 시간| 수업)$/, "") : "";
+    words.length > 1 ? "" : type === "수" ? (amountOf(answer) ?? nameOf(answer) ?? clean(answer)) : isPiece(answer) ? clean(answer) : long || item ? nameOf(answer)?.replace(/(으로만|로만|에서만|에만|만|에| 시간| 수업)$/, "") : "";
   return name ? swap(s, words[0], type === "수" ? withUnit(name, words[0]) : name) : (long ? s + " " : "") + toSentence(answer, tone);
 }
 
@@ -560,8 +561,10 @@ export function editsFor(text: string, kind: string, id: string, next: (g: Gap) 
   return [[a, b, s]];
 }
 
+/** 뒤에서부터 고쳐야 앞 자리가 안 밀린다. 같은 자리에 둘이면 적은 순서대로 놓이게 나중 것부터 */
+export const fromBack = (edits: Edit[]) => [...edits].reverse().sort((x, y) => y[0] - x[0]);
 export const applyEdits = (text: string, edits: Edit[]) =>
-  [...edits].sort((x, y) => y[0] - x[0]).reduce((t, [a, b, s]) => t.slice(0, a) + s + t.slice(b), text);
+  fromBack(edits).reduce((t, [a, b, s]) => t.slice(0, a) + s + t.slice(b), text);
 
 /** 서버에 보낼 바꾸기: 글에 한 번만 나오는 조각이 되도록 앞뒤를 넓힌다 */
 export function uniqueEdit(text: string, [from, to, next]: Edit) {

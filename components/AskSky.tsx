@@ -1,7 +1,8 @@
 import { placeSky, skyFor } from "@/lib/stars";
 
-/** 말할 수 있는 질문만큼 별이 켜지고, 다 말할 수 있으면 별자리가 이어진다 */
-export default function AskSky({ n, of }: { n: number; of: number }) {
+/** 말할 수 있는 질문만큼 별이 켜지고, 다 말할 수 있으면 별자리가 이어진다. say: 다 했을 때, 하는 중, 시작할 때 할 말 */
+const SAY = ["다 말할 수 있어요.", "개를 말할 수 있어요", "말할 수 있는 질문마다 별이 켜져요"];
+export default function AskSky({ n, of, say = SAY }: { n: number; of: number; say?: string[] }) {
   const sky = skyFor(of);
   const stars = placeSky(sky, 30, 36, 440, 148);
   const lit = n >= of ? stars.length : Math.min(stars.length - 1, Math.ceil((n * stars.length) / of));
@@ -12,7 +13,7 @@ export default function AskSky({ n, of }: { n: number; of: number }) {
           {n}
           <small> / {of}</small>
         </b>
-        <p>{n >= of ? `다 말할 수 있어요. ${sky.name} 완성!` : n ? "개를 말할 수 있어요" : "말할 수 있는 질문마다 별이 켜져요"}</p>
+        <p>{n >= of ? `${say[0]} ${sky.name} 완성!` : n ? say[1] : say[2]}</p>
       </div>
       <svg viewBox="0 0 500 220" aria-hidden>
         {sky.lines.map(([a, b], i) => (

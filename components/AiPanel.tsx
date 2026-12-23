@@ -20,12 +20,14 @@ export default function AiPanel({
   title,
   kind,
   getText,
+  onOther,
   serverAi = false,
 }: {
   docId: number;
   title: string;
   kind: string;
   getText: () => string;
+  onOther: () => void; // 쓰던 AI 창 열기 (components/OtherAi.tsx)
   serverAi?: boolean;
 }) {
   const [key, setKey] = useState("");
@@ -105,16 +107,19 @@ export default function AiPanel({
   return (
     <section className="card ai-panel">
       <h2><HeadIcon icon={Bot} color="#3d7bff" />AI에게 부탁하기</h2>
+      <p className="muted">쓰던 챗GPT나 제미나이에 붙여 넣을 부탁글을 만들어 줘요. 받은 글은 칸마다 나눠 넣고, AI가 보탠 것은 진짜인지 물어봐요.</p>
+      <button type="button" className={ready ? "" : "btn-primary"} onClick={onOther}>쓰던 AI로 쓰기</button>
       {!ready ? (
-        <form action={saveKey}>
-          <p className="muted">
-            내 Claude API 키를 넣으면 쓸 수 있어요. 키는 이 브라우저에만 저장돼요. 공용 컴퓨터에서는 넣지 마세요.
-          </p>
-          <div className="row" style={{ flexWrap: "nowrap" }}>
-            <input name="key" type="password" aria-label="Claude API 키" placeholder="sk-ant-..." required />
-            <button type="submit">저장</button>
-          </div>
-        </form>
+        <details>
+          <summary>내 Claude API 키로 여기서 바로 부탁하기</summary>
+          <form action={saveKey}>
+            <p className="muted">키는 이 브라우저에만 저장돼요. 공용 컴퓨터에서는 넣지 마세요.</p>
+            <div className="row" style={{ flexWrap: "nowrap" }}>
+              <input name="key" type="password" aria-label="Claude API 키" placeholder="sk-ant-..." required />
+              <button type="submit">저장</button>
+            </div>
+          </form>
+        </details>
       ) : (
         <form onSubmit={ask} className="stack" style={{ gap: 10 }}>
           <textarea

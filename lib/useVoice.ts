@@ -35,6 +35,9 @@ export function useVoice(text: string, setText: (s: string) => void) {
   const ear = useRef<Listener | null>(null);
   const now = useRef(text);
   now.current = text;
+  const put = useRef(setText);
+  put.current = setText;
+  const skip = useRef(false); // 다시 듣기 시작할 때까지 앞 질문에 하던 말은 버린다
 
   function stop() {
     const r = ear.current;
@@ -50,6 +53,7 @@ export function useVoice(text: string, setText: (s: string) => void) {
     const begin = () => {
       if (ear.current !== r) return;
       base = now.current.trim();
+      skip.current = false;
       try {
         r.start();
       } catch {
@@ -59,7 +63,7 @@ export function useVoice(text: string, setText: (s: string) => void) {
     r.lang = "ko-KR";
     r.interimResults = true;
     r.continuous = !/Android/i.test(navigator.userAgent); // 안드로이드는 이어 듣기를 켜면 같은 말이 두 번 적힌다
-    r.onresult = (e) => ear.current === r && setText([base, ...Array.from(e.results, (x) => x[0].transcript.trim())].filter(Boolean).join(" "));
+    r.onresult = (e) => ear.current === r && !skip.current && put.current([base, ...Array.from(e.results, (x) => x[0].transcript.trim())].filter(Boolean).join(" "));
     r.onerror = (e) => {
       if (!FAIL[e.error]) return; // 잠깐 조용한 것은 괜찮다
       setError(FAIL[e.error]);
@@ -77,7 +81,13 @@ export function useVoice(text: string, setText: (s: string) => void) {
       ear.current = null;
     };
   }, []);
-  return { can, on, error, stop, toggle: () => (on ? stop() : start()) };
+  /** 질문이 바뀌었을 때: 계속 듣되 새 칸에 처음부터 적는다 */
+  function again() {
+    if (!ear.current) return;
+    skip.current = true;
+    ear.current.abort(); // 끊기면 onend 에서 다시 듣는다
+  }
+  return { can, on, error, stop, again, toggle: () => (on ? stop() : start()) };
 }
 
 /** 소리 내어 읽기 */
