@@ -1,7 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import { all, db, get } from "./db";
-import { patchDeck, readDeck, type Deck, type Patch } from "./deck";
+import { isEdited, patchDeck, readDeck, stamp, type Deck, type Patch } from "./deck";
 import { getDoc, type DocRow } from "./docs";
 import { publish } from "./events";
 import { listMembers } from "./teams";
@@ -26,12 +26,22 @@ export function changeDeck(doc: DocRow, patch: Patch, from: string): Deck | null
 /** 발표할 사람 이름, 가나다순 */
 export const speakers = (teamId: number) => listMembers(teamId).filter((m) => m.role !== "teacher").map((m) => m.name).sort((a, b) => a.localeCompare(b, "ko"));
 
+/** 표지와 끝 장의 이름 목록도 같이: "김민수, 박서준" → "김민서, 박서준". 탈퇴면 목록에서 뺀다 */
+const swapName = (t: string, from: string, to: string) =>
+  !t.includes(from) ? t : to ? t.split(from).join(to) : t.split(`${from}, `).join("").split(`, ${from}`).join("").split(from).join("");
+
 /** 말할 사람은 이름으로 적혀 있어서, 이름을 바꾸거나 탈퇴하면(to = "") 같이 고친다 */
 export function renameSpeaker(userId: number, from: string, to: string) {
+  if (!from) return;
   const docs = all<DocRow>("SELECT d.* FROM docs d JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? WHERE d.deck != ''", userId);
   for (const doc of docs) {
     const deck = deckOfDoc(doc.id);
-    if (deck?.slides.some((s) => s.who === from)) save(doc, { ...deck, slides: deck.slides.map((s) => (s.who === from ? { ...s, who: to } : s)) }, "");
+    if (!deck || !JSON.stringify(deck.slides).includes(from)) continue;
+    const slides = deck.slides.map((s) => {
+      const t = { ...s, title: swapName(s.title, from, to), lines: s.lines.map((l) => swapName(l, from, to)).filter((l, i) => l || !s.lines[i]), script: swapName(s.script, from, to) };
+      return { ...t, who: s.who === from ? to : s.who, base: s.base && !isEdited(s) ? stamp(t) : s.base }; // 이름만 바뀐 장은 고친 장으로 치지 않는다
+    });
+    save(doc, { ...deck, slides }, "");
   }
 }
 

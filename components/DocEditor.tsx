@@ -100,7 +100,7 @@ export default function DocEditor({
     people: {},
   });
   // 빈 곳 찾기 (lib/gaps.ts). kept: 모둠에서 "이대로 두기" 한 것. 문서와 같이 저장돼서 모두에게 같다
-  const [calm, setCalm] = useState("");
+  const [calm, setCalm] = useState(first); // 빈 곳은 열 때의 글로 먼저 센다
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const [extra, setExtra] = useState<Extra[]>([]);
   const [gapsOpen, setGapsOpen] = useState(false);
