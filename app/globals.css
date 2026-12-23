@@ -2275,6 +2275,7 @@ tr:last-child td {
   .deeds th, .deeds td { padding: 4px 8px 10px; text-align: center; color: var(--ink); font-size: 14px; }
   .deeds thead th { padding: 8px; font-size: 15px; white-space: nowrap; }
   .deeds thead .avatar { display: inline-grid; margin-right: 4px; vertical-align: middle; }
+  .deeds thead td { background: none; border: 0; }
   .deeds tbody th { width: 104px; padding: 4px 8px 4px 0; text-align: left; color: var(--ink-2); }
   .deeds tbody tr:hover td { background: none; }
   .deeds svg { display: block; width: 52px; height: 52px; margin: 0 auto -6px; overflow: visible; }
@@ -3631,8 +3632,47 @@ html.still .galaxy .g-flow, html.still .galaxy .g-pulse, html.still .galaxy .g-f
   .try-ok svg { flex: none; margin-top: 3px; color: #4fe0b0; }
   .try .try-side button.try-undo:not(#x) { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: auto; padding: 10px 0 0; border: 0; background: none; color: #b4bde6; font-size: 14px; font-weight: 600; }
   .try .try-side button.try-undo:not(#x):hover { background: none; color: #fff; }
+  /* AI 초안에 답해 보기: 왼쪽 글은 크기가 안 바뀌고 안에서만 움직인다 */
+  .polish { grid-template-columns: minmax(0, 1fr) 420px; }
+  .polish .try-main { gap: 14px; }
+  .polish .try-main .row { gap: 8px 10px; }
+  .polish .try-main small { color: #929cc9; font-size: 13.5px; }
+  .polish-paper { position: relative; height: 620px; overflow-y: auto; overscroll-behavior: contain; padding: 22px 24px; border-radius: 12px; background: #090b20; box-shadow: inset 0 0 0 1px rgb(157 180 255 / 0.16); font-size: 16px; line-height: 1.85; }
+  textarea.polish-paper { width: 100%; resize: none; }
+  .polish-paper p { margin: 0; max-width: none; min-height: 1.85em; font-size: inherit; color: #cdd6fb; word-break: keep-all; overflow-wrap: anywhere; }
+  .polish-paper p.head { font-weight: 750; color: #fff; }
+  .polish-paper mark { border-radius: 4px; background: none; color: inherit; }
+  .polish-paper mark.here { background: rgb(157 180 255 / 0.2); box-shadow: 0 2px 0 var(--star); color: #fff; }
+  .polish-paper mark.slot { display: inline-block; width: 5em; height: 1.2em; margin-left: 6px; vertical-align: -0.24em; border: 1.5px dashed var(--star); box-shadow: none; }
+  .polish-paper mark.ours { padding: 1px 4px; background: #dfe6ff; color: #10132e; font-weight: 700; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .polish .gap-one { flex: 1; grid-template-rows: auto auto 1fr; min-height: 0; }
+  .polish .gap-one .ask-sky { min-height: 210px; }
+  .polish .gap-one .ask-sky svg { width: min(330px, 84%); }
+  .polish .gap-one .gap { min-height: 262px; align-content: start; }
+  .polish .gap-one .gap small { font-size: 14.5px; color: #b4bde6; }
+  .polish-say { display: flex; flex-wrap: wrap; gap: 8px; }
+  .try .polish-say button.try-fix:not(#x) { padding: 10px 14px; text-align: left; white-space: normal; word-break: keep-all; line-height: 1.45; }
+  .polish-last { display: grid; align-content: end; justify-items: start; gap: 8px; }
+  .polish-last p { margin: 0; font-size: 15px; line-height: 1.6; color: #dfe6ff; word-break: keep-all; }
+  .made { padding: 96px 0 40px; scroll-margin-top: 20px; }
+  .made-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 28px; align-items: start; min-height: 660px; }
+  .made-deck { display: grid; gap: 14px; }
+  .made-deck > .slide { border-radius: 10px; }
+  .made .a4 { box-shadow: none; }
+  .made-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; }
+  .made-list button { min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; }
+  .made-list button .slide { outline: 1px solid rgb(157 180 255 / 0.22); }
+  .made-list button[aria-current] .slide { outline: 3px solid var(--star); }
+  .made-say { margin: 0; max-width: none; font-size: 16px; line-height: 1.7; color: var(--ink-2); }
   @media (max-width: 900px) {
-      .try { grid-template-columns: minmax(0, 1fr); }
+    .polish-paper { height: 300px; padding: 16px; font-size: 15.5px; }
+    .polish .gap-one .ask-sky { min-height: 112px; }
+    .polish .gap-one .ask-sky svg { width: min(220px, 60%); }
+    .polish .gap-one .gap { min-height: 304px; }
+    .polish-last { min-height: 118px; align-content: start; }
+    .made { padding: 64px 0 24px; }
+    .made-in { grid-template-columns: minmax(0, 1fr); }
+      .try, .polish { grid-template-columns: minmax(0, 1fr); }
     .try-main { padding: 18px; }
     .try-side { padding: 22px 18px; }
     .try-back, .try-paper textarea { font-size: 17px; padding: 16px; }

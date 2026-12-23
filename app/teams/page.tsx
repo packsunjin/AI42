@@ -6,6 +6,7 @@ import { hasPass } from "@/lib/plan";
 import { dday, myTasks, taskStats } from "@/lib/tasks";
 import { teamProgress, todosOf } from "@/lib/next";
 import ActionForm from "@/components/ActionForm";
+import Carry from "@/components/Carry";
 import Dday from "@/components/Dday";
 import Now from "@/components/Now";
 import Logo from "@/components/Logo";
@@ -38,6 +39,7 @@ export default async function TeamsPage() {
         </div>
       </div>
 
+      <Carry />
       <Now todos={todos} />
       <div className="workspace">
         <div className="stack">

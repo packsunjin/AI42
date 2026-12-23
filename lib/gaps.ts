@@ -186,7 +186,7 @@ const RULES: Rule[] = [
   },
   {
     id: "degree", not: /\d/, next: /\d/, group: 1, why: "얼마나인지 숫자가 없어요",
-    re: /(크게|많이|훨씬|상당히|급격히|급격하게|눈에 띄게|뚜렷하게|현저히|확연히|확연하게|다소|약간|매우|빠르게) ?(증가|감소|상승|하락|높|낮|늘|줄|커졌|커지|작아|빨|느렸|느려|많|적었|차이|향상|개선|달라|먹|자랐|자라)/,
+    re: /(크게|많이|훨씬|상당히|급격히|급격하게|눈에 띄게|뚜렷하게|현저히|확연히|확연하게|다소|약간|매우|빠르게) ?(증가|감소|상승|하락|높|낮|늘|줄|커졌|커지|작아|빨|느렸|느려|길어|짧아|많|적었|차이|향상|개선|달라|먹|자랐|자라)/,
     ask: "얼마에서 얼마로 바뀌었어?", hint: "예: 12cm에서 18cm로",
     put: number((s, m, a) => {
       const w = /^\S*\d\S*에서 \S*\d[^\s로]*$/.test(a) ? fillFrame("{}으로/로", a) : a;
@@ -207,7 +207,7 @@ const RULES: Rule[] = [
   },
   {
     id: "effect", not: /\d/, next: /\d/, prev: /\d/, group: 1, why: "결과에 숫자가 없어요",
-    re: /(차이|변화|효과|상관관계)(가|를|을|도)? ?(나타났|있었|보였|확인하|확인했|확인함|컸|뚜렷)/,
+    re: /(차이|변화|효과|상관관계)(가|를|을|도)? ?(나타났|있었|보였|확인하|확인했|확인함|컸|뚜렷)|(크게|많이|확연히|확연하게|뚜렷하게|상당히|서로|모두|각각) 달랐/,
     ask: "그게 숫자로 얼마였어?", hint: "예: 3.2℃ 차이", put: number((s, _m, a) => paren(s, a)),
   },
   {
@@ -563,6 +563,17 @@ export function editsFor(text: string, kind: string, id: string, next: (g: Gap) 
   }
   return [[a, b, s]];
 }
+
+/** 답을 넣은 자리가 같은 규칙에 또 걸리면 다시 묻지 않는다. after: 넣은 뒤의 글, 돌려주는 것은 묻지 않을 id */
+export function againIn(after: string, kind: string, g: Gap, [from, , text]: Edit, hidden: ReadonlySet<string>, extra: Extra[] = [], added: readonly string[] = []): string[] {
+  if (g.cuts) return [];
+  return findGaps(after, kind, hidden, extra, added)
+    .filter((x) => ruleOf(x.id) === ruleOf(g.id) && (!g.sure || wordsOf(x.id).every((w) => wordsOf(g.id).includes(w))) && (x.quote ? x.start >= from - 1 && x.start <= from + text.length : x.id === g.id))
+    .map((x) => x.id);
+}
+
+/** 새로 넣는 자리는 앞 글과 이어지게 띄어쓰기나 줄바꿈을 붙인다 */
+export const spaced = (next: (g: Gap) => string) => (g: Gap) => (g.quote || !g.make ? next(g) : (g.make("").match(/^\s*/)?.[0] ?? "") + next(g).trimStart());
 
 /** 뒤에서부터 고쳐야 앞 자리가 안 밀린다. 같은 자리에 둘이면 적은 순서대로 놓이게 나중 것부터 */
 export const fromBack = (edits: Edit[]) => [...edits].reverse().sort((x, y) => y[0] - x[0]);

@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
 import { Contrib, Playground, Suggest, Teacher } from "@/components/landing/Demos";
 import { Button } from "@/components/ui/button";
+import Draft from "@/components/landing/Draft";
 import SkyDemo from "@/components/landing/SkyDemo";
 import Film from "@/components/landing/Film";
 import { Card } from "@/components/ui/card";
@@ -23,12 +24,32 @@ const ITEMS: [string, string][] = [
 
 const FAQ = [
   [
-    "과제형 수행평가를 수업 시간에만 해야 한다던데요?",
-    "선생님이 '수업' 메뉴에서 수업을 만들고 코드를 주면, 팀장이 모둠을 연결해요. 선생님이 수업 시작~끝을 누른 사이에 쓴 글자는 '수업 중 작성'으로 따로 세서 기여도 보고서와 선생님 화면에 보여요. 선생님은 돈을 내지 않아요.",
+    "AI로 쓴 글을 내도 되나요?",
+    "어디까지 되는지는 선생님이 정해요. 꼭 먼저 확인하세요. 글자리는 AI가 보탠 내용을 하나씩 물어봐서 겪은 일만 남기게 하고, 어디에 AI를 썼는지 'AI 활용 내역'으로 정리해 줘요. 숨기지 말고 보고서와 같이 내세요.",
   ],
   [
-    "AI가 쓴 글이 생기부 재료에 들어가도 되나요?",
-    "AI는 문서를 직접 고칠 수 없고 제안만 해요. 수락된 글자는 기여도 보고서에 'AI 제안'으로 따로 표시되니, 누가 직접 썼는지 감출 수 없어요. 선생님이 AI 사용을 어디까지 허용하는지는 꼭 먼저 확인하세요.",
+    "쓰던 챗GPT나 제미나이를 계속 써도 되나요?",
+    "네. 문서에서 'AI'를 누르면 우리 모둠의 재료를 넣은 부탁글이 나와요. 복사해서 쓰던 AI에 붙여 넣고, 받은 글을 다시 가져오면 칸마다 나눠 넣고 AI가 보탠 것을 물어봐요. 제안만 하는 AI를 문서에 바로 연결할 수도 있어요.",
+  ],
+  [
+    "한글 파일로 낼 수 있어요?",
+    "문서의 '완성본'에서 A4 모양을 보고 한글(.hwpx), 워드, PDF로 받아요. 표지, 제목 번호, 표와 그림 번호, 쪽 번호는 알아서 붙어요.",
+  ],
+  [
+    "발표 자료도 만들어 줘요?",
+    "문서의 '발표'에서 3분, 5분, 10분을 고르면 장을 나누고 대본과 말할 사람을 정해 줘요. PPT 파일로 받아서 파워포인트나 캔바에서 고칠 수 있고, 발표할 때는 폰이 리모컨이 돼요.",
+  ],
+  [
+    "선생님이 내용을 물어보면 어떡해요?",
+    "'질문 연습'이 우리 글에서 나올 만한 질문을 뽑아 줘요. 말로 답하면 글에 적은 숫자나 까닭 가운데 빠뜨린 것을 알려 줘요.",
+  ],
+  [
+    "글을 적게 쓴 사람은 어떻게 보여요?",
+    "글자 수가 아니라 한 일로 모아요. 쓴 칸, 모은 자료, 발표는 저절로 세고, 실험이나 촬영처럼 앱 밖에서 한 일은 직접 적어요. 다른 모둠원이 맞다고 눌러 주면 그 이름이 같이 남아요.",
+  ],
+  [
+    "과제형 수행평가를 수업 시간에만 해야 한다던데요?",
+    "선생님이 '수업' 메뉴에서 수업을 만들고 코드를 주면, 팀장이 모둠을 연결해요. 선생님이 수업 시작~끝을 누른 사이에 쓴 글자는 '수업 중 작성'으로 따로 세서 기여도 보고서와 선생님 화면에 보여요. 선생님은 돈을 내지 않아요.",
   ],
   [
     "바이트 수는 NEIS와 똑같나요?",
@@ -50,18 +71,21 @@ const SAMPLE = `수업에서 먹이사슬을 배우고 바다 속 미세플라�
 
 const COMPARE: [string, string, string][] = [
   ["같이 쓰기", "됨", "됨 (모둠 채팅, 댓글, 파일 같이)"],
-  ["누가 몇 자 썼는지", "버전 기록을 하나씩 열어 봐야 함", "사람별로 자동으로 세서 표로 뽑아 줌"],
-  ["AI가 쓴 글", "사람이 쓴 것과 구분 안 됨", "AI 제안은 따로 세고, AI 활용 내역을 만들어 줌"],
+  ["초안에 빠진 것", "직접 찾거나 AI에게 따로 물어봐야 함", "빈 곳마다 물어보고, 답을 문장에 넣어 줌"],
+  ["누가 무엇을 했는지", "버전 기록을 하나씩 열어 봐야 함", "쓴 칸, 모은 자료, 앱 밖에서 한 일까지 사람별로 모아 줌"],
+  ["AI가 쓴 글", "붙여 넣은 사람이 쓴 것으로 남음", "따로 표시하고, AI 활용 내역을 만들어 줌"],
+  ["한글 파일", "바로 받을 수 없음", "표지와 쪽 번호까지 맞춘 .hwpx로 받음"],
+  ["발표 자료", "슬라이드에서 따로 만들기", "글에서 바로 만들고, 대본과 말할 사람까지 나눔"],
   ["NEIS 바이트", "직접 계산", "항목별 한도에 맞춰 바로 셈"],
   ["생기부에 못 쓰는 말", "없음", "교외 대회, 어학 점수 등을 빨간 줄로"],
-  ["수업 시간 안에 쓴 글", "알 수 없음", "선생님이 수업 시작~끝을 누르면 따로 셈"],
-  ["보고서 틀", "직접 만들기", "주제 탐구, 실험, 독서, 세특 자기평가서"],
+  ["수업 시간 안에 쓴 글", "버전 기록의 시각을 맞춰 봐야 함", "선생님이 수업 시작~끝을 누르면 따로 셈"],
+  ["학교 보고서 틀", "직접 만들기", "주제 탐구, 실험, 독서, 수행평가, 세특 자기평가서"],
 ];
 
 export default async function Home() {
   if (await currentUser()) redirect("/teams");
-  const free = [`문서 ${LIMITS.free.docs}개`, `공동 문서, 채팅, 자료실 (파일 ${LIMITS.free.fileMB}MB)`, "바이트 계산, 기재 주의 검사", "내 API 키로 AI 쓰기", "기여도 보고서 화면 보기"];
-  const pass = ["문서 제한 없음", `파일 ${LIMITS.pass.fileMB}MB까지`, "기여도 보고서 인쇄, 엑셀로 받기", "선생님 초대 (읽기 전용)", ...(serverAiEnabled() ? ["API 키 없이 AI 쓰기"] : [])];
+  const free = [`문서 ${LIMITS.free.docs}개`, `같이 쓰기, 채팅, 자료실 (파일 ${LIMITS.free.fileMB}MB)`, "빈 곳 찾기, 질문 연습, 쓰던 AI로 쓰기", "한글, 워드, PDF, PPT로 받기", "바이트 계산, 기재 주의 검사", "기여도 보고서 화면 보기"];
+  const pass = ["문서 제한 없음", `파일 ${LIMITS.pass.fileMB}MB까지`, "기여도 보고서 인쇄, 엑셀로 받기", "선생님 초대 (읽기 전용)", "발표 끝 장에 글자리 표시 없음", ...(serverAiEnabled() ? ["API 키 없이 AI 쓰기"] : [])];
 
   return (
     <main className="m-0 max-w-none p-0">
@@ -78,8 +102,8 @@ export default async function Home() {
             별자리가 된다
           </h1>
           <p className="hero-lede">
-            같이 쓰는 문서에서 누가 몇 글자를 썼는지, 누구의 AI가 무엇을 고쳤는지 그대로 남아요. 생기부 바이트는 쓰는 동안
-            세어 줘요.
+            AI가 써 준 초안을 넣으면 우리만 아는 것을 물어봐요. 답한 말이 문장이 되고, 한글 파일과 발표 자료까지 나와요. 누가
+            무엇을 했는지도 그대로 남아요.
           </p>
           <div className="hero-cta">
             <Button asChild variant="highlight" size="lg">
@@ -92,15 +116,12 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="border-y border-border bg-white">
-        <div className={`${wrap} flex flex-wrap items-center gap-x-6 gap-y-2 py-5 text-sm`}>
-          <span className="font-bold text-ink">2026학년도 기재요령 한도</span>
-          {ITEMS.map(([k, v]) => (
-            <span key={k} className="whitespace-nowrap">
-              <b>{k}</b> <span className="text-muted-foreground">{v}</span>
-            </span>
-          ))}
-        </div>
+      <section className={`${wrap} pt-28 pb-10 sm:pt-36`} id="draft">
+        <h2 className="big-h2">AI 초안에는 우리가 없어요</h2>
+        <p className="big-lede">
+          몇 번 쟀는지, 누가 무엇을 했는지는 우리만 알아요. 빈 곳마다 물어볼 테니 짧게 답해 보세요. 답을 누르면 왼쪽 글이 바뀌어요.
+        </p>
+        <Draft />
       </section>
 
       <section className={`${wrap} grid items-center gap-14 py-28 sm:py-36 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
@@ -134,14 +155,20 @@ export default async function Home() {
           짚어 줘요.
         </p>
         <Playground />
+        <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <span className="font-bold text-ink">2026학년도 기재요령 한도</span>
+          {ITEMS.map(([k, v]) => (
+            <span key={k} className="whitespace-nowrap">
+              <b>{k}</b> <span className="text-muted-foreground">{v}</span>
+            </span>
+          ))}
+        </p>
       </section>
 
       <section className="bg-secondary/70 py-28 sm:py-36">
         <div className={wrap}>
           <h2 className="big-h2">&quot;나도 했어&quot; 대신 기록이 남아요</h2>
-          <p className="big-lede">
-            숫자는 앱이 자동으로 센 거라 누구도 손댈 수 없어요. 과제가 끝나면 그대로 뽑아 선생님께 내요.
-          </p>
+          <p className="big-lede">글자 수로 줄 세우지 않고 무엇을 했는지로 모아요. 과제가 끝나면 그대로 뽑아 선생님께 내요.</p>
           <div className="grid gap-5 lg:grid-cols-2">
             <Contrib />
             <Suggest />

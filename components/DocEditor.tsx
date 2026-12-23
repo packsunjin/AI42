@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { Bot, ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
-import { applyEdits, editsFor, findGaps, fromBack, ruleOf, uniqueEdit, wordsOf, type Edit, type Extra, type Gap } from "@/lib/gaps";
+import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
 import OtherAi, { type ToPut } from "./OtherAi";
 import TableDialog from "./TableDialog";
@@ -465,17 +465,10 @@ export default function DocEditor({
   /** 빈 곳을 채운다. ai 가 있으면 AI가 이은 문장이라서, 수정 제안으로 올리고 바로 수락해 AI가 쓴 글로 남긴다 */
   async function fillGap(g: Gap, next: (fresh: Gap) => string, ai?: { answer: string }): Promise<Filled> {
     const now = ta.current?.value ?? "";
-    // 새로 넣는 자리는 앞 글과 이어지게 띄어쓰기나 줄바꿈을 붙인다
-    const edits = editsFor(now, kind, g.id, (f) => (f.quote || !f.make ? next(f) : (f.make("").match(/^\s*/)?.[0] ?? "") + next(f).trimStart()), extra, added);
+    const edits = editsFor(now, kind, g.id, spaced(next), extra, added);
     if (!edits || !gapEdit.current) return "그새 문장이 바뀌었어요. 다시 봐 주세요.";
-    const [from, , text] = edits[0];
-    // 답을 넣은 자리가 같은 규칙에 또 걸리면 다시 묻지 않는다
-    const after = applyEdits(now, edits);
-    const again = g.cuts
-      ? []
-      : findGaps(after, kind, kept, extra, added)
-          .filter((x) => ruleOf(x.id) === ruleOf(g.id) && (!g.sure || wordsOf(x.id).every((w) => wordsOf(g.id).includes(w))) && (x.quote ? x.start >= from - 1 && x.start <= from + text.length : x.id === g.id))
-          .map((x) => x.id);
+    const text = edits[0][2];
+    const again = againIn(applyEdits(now, edits), kind, g, edits[0], kept, extra, added);
     if (!ai) return { undo: gapEdit.current.edit(edits, again), text: text.trim() };
 
     const u = uniqueEdit(now, edits[0]);

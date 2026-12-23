@@ -19,7 +19,7 @@ import ScrollTop from "@/components/ScrollTop";
 export const metadata: Metadata = {
   title: "글자리 — 무임승차 없는 모둠 과제",
   description:
-    "같이 쓰는 문서, 모둠 채팅, 자료실, 모둠원 각자의 AI. 누가 무엇을 썼는지는 글자 단위로 기록되고, 생기부 바이트도 바로 세어 줘요.",
+    "AI가 써 준 초안에서 빈 곳을 찾아 물어봐요. 답하면 우리 보고서가 되고, 한글 파일과 발표 자료까지 나와요. 누가 무엇을 했는지도 남아요.",
   applicationName: "글자리",
   appleWebApp: { capable: true, title: "글자리", statusBarStyle: "default" },
 };

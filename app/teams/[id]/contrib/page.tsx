@@ -8,12 +8,11 @@ import { COLUMNS, DEEDS, docShares, partName, summarySentence, teamReport } from
 import { addDeed, seeTask } from "@/app/actions";
 import ActionForm from "@/components/ActionForm";
 import CopyButton from "@/components/CopyButton";
+import Deeds from "@/components/Deeds";
 import PrintButton from "@/components/PrintButton";
 import Avatar, { memberColor } from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
-
-const paint = (style: Record<string, string | number>) => style as React.CSSProperties;
 
 export default async function ContribPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -54,39 +53,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
 
       <section className="card deeds">
         <h2>누가 무엇을 했나</h2>
-        <div className="deeds-wrap">
-          <table>
-            <thead>
-              <tr>
-                <td />
-                {report.map((r) => (
-                  <th key={r.id} scope="col">
-                    <Avatar name={r.name} /> {r.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {DEEDS.map((d) => {
-                const max = Math.max(1, ...report.map(d.n));
-                return (
-                  <tr key={d.name}>
-                    <th scope="row">{d.name}</th>
-                    {report.map((r) => (
-                      <td key={r.id} className={d.n(r) ? undefined : "none"}>
-                        {/* 많이 했을수록 큰 별 */}
-                        <svg viewBox="-16 -16 32 32" aria-hidden style={paint({ "--c": memberColor(r.name), "--k": 0.45 + 0.55 * Math.sqrt(d.n(r) / max) })}>
-                          {d.n(r) ? <path d="M0-15 1.8-1.8 15 0 1.8 1.8 0 15-1.8 1.8-15 0-1.8-1.8Z" /> : <circle r="2" />}
-                        </svg>
-                        <span>{d.n(r) ? d.say(r) : <i className="sr-only">없음</i>}</span>
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Deeds people={report.map((r) => r.name)} rows={DEEDS.map((d) => ({ name: d.name, cells: report.map((r) => ({ n: d.n(r), say: d.say(r) })) }))} />
       </section>
 
       <section className="card" id="did">

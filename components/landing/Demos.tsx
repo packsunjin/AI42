@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { Check, Eye, Lock, Undo2, X } from "lucide-react";
 import { checkRecord, countText, dropSentence, replaceFlag, safeWord, type Flag } from "@/lib/neis";
+import Deeds from "@/components/Deeds";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -148,56 +149,23 @@ export function Playground() {
 }
 
 /* ---------- 기여도 ---------- */
-const MEMBERS = [
-  { name: "지은", own: 1530, ai: 0, c: "#ff4d8d" },
-  { name: "민수", own: 1284, ai: 96, c: "#14c38e" },
-  { name: "서준", own: 842, ai: 210, c: "#3d7bff" },
-  { name: "도윤", own: 12, ai: 0, c: "#ffb020" },
+const PEOPLE = ["지은", "민수", "서준", "도윤"];
+const DID: [string, string[]][] = [
+  ["쓴 칸", ["4칸", "2칸", "2칸", ""]],
+  ["모은 자료", ["2개", "6개", "1개", ""]],
+  ["맡은 일", ["2개", "3개", "1개", "1개"]],
+  ["발표", ["", "", "3분 10초", ""]],
+  ["말로 설명", ["질문 5개", "질문 3개", "질문 4개", ""]],
 ];
-const MAX = 1600;
 
 export function Contrib() {
-  const ref = useRef(null);
-  const seen = useInView(ref, { once: true, amount: 0.5 });
-  const still = useReducedMotion();
-  const show = seen || still;
   return (
-    <Card className="lg:col-span-2">
+    <Card className="deeds lg:col-span-2">
       <div>
-        <CardTitle>누가 몇 글자를 썼는지</CardTitle>
-        <CardDescription>직접 쓴 글자와 AI 제안으로 들어간 글자를 따로 세요. 보고서는 인쇄하거나 엑셀로 받아요.</CardDescription>
+        <CardTitle>누가 무엇을 했는지</CardTitle>
+        <CardDescription>실험, 사진, 발표처럼 앱 밖에서 한 일도 적어요. 다른 모둠원이 맞다고 눌러 주면 이름이 같이 남아요.</CardDescription>
       </div>
-      <div ref={ref} className="flex flex-col gap-3">
-        {MEMBERS.map((m, i) => (
-          <div key={m.name} className="grid grid-cols-[44px_minmax(0,1fr)_64px] items-center gap-3 text-sm">
-            <span className="font-semibold">{m.name}</span>
-            <div className="flex h-7 overflow-hidden rounded-lg bg-secondary">
-              <motion.div
-                className="h-full"
-                style={{ background: m.c }}
-                initial={{ width: 0 }}
-                animate={{ width: show ? `${(m.own / MAX) * 100}%` : 0 }}
-                transition={{ duration: still ? 0 : 0.9, delay: still ? 0 : i * 0.12, ease: [0.22, 1, 0.36, 1] }}
-              />
-              <motion.div
-                className="h-full bg-ai"
-                initial={{ width: 0 }}
-                animate={{ width: show ? `${(m.ai / MAX) * 100}%` : 0 }}
-                transition={{ duration: still ? 0 : 0.6, delay: still ? 0 : 0.5 + i * 0.12 }}
-              />
-            </div>
-            <span className="text-right tabular-nums text-muted-foreground">{(m.own + m.ai).toLocaleString()}자</span>
-          </div>
-        ))}
-        <div className="flex gap-4 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <i className="inline-block h-2.5 w-5 rounded-sm bg-[linear-gradient(90deg,#ff4d8d,#14c38e,#3d7bff)]" /> 직접 쓴 글자 (사람마다 색)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <i className="inline-block size-2.5 rounded-sm bg-ai" /> AI 제안 반영
-          </span>
-        </div>
-      </div>
+      <Deeds people={PEOPLE} rows={DID.map(([name, says]) => ({ name, cells: says.map((say) => ({ n: parseFloat(say.replace(/\D*/, "")) || 0, say })) }))} />
     </Card>
   );
 }

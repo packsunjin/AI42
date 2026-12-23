@@ -13,6 +13,7 @@ import { progressOf, todosOf } from "@/lib/next";
 import { classOfTeam, liveSession } from "@/lib/classes";
 import { IMPORT_ACCEPT } from "@/lib/importDoc";
 import ActionForm from "@/components/ActionForm";
+import Carry from "@/components/Carry";
 import Chat from "@/components/Chat";
 import FilePanel from "@/components/FilePanel";
 import CopyButton from "@/components/CopyButton";
@@ -155,6 +156,7 @@ export default async function TeamPage({
         <a href="#activity">활동 기록</a>
       </nav>
 
+      {!teacher && <Carry teamId={team.id} />}
       {!teacher && <Now todos={todosOf(team.id, user.id)} />}
       {!teacher && docs.length === 0 && steps.some((x) => !x.done) && (
         <section className="card onboard" aria-label="시작하기">
