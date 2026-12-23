@@ -1,6 +1,7 @@
 # 학습: python -I train.py 짝.tsv 결과폴더 [걸음 수] — 결과폴더에 last.pt 가 있으면 거기서 이어서 한다
 # 답에 없는 글자는 "더해도 되는 글자"(조사·말끝 같은 것) 안에서만 고르게 하고 배운다. 쓸 때도 똑같이 막는다.
-import sys, os, time, math, random, json
+import sys, os, time, math, random, json, gc
+from array import array
 from collections import Counter
 import torch
 import torch.nn.functional as F
@@ -10,6 +11,7 @@ from model import Polish, encode, decode, PAD, BOS, EOS, V
 torch.set_num_threads(int(os.environ.get('THREADS', '4')))
 data_path, out = sys.argv[1], sys.argv[2]
 TOTAL = int(sys.argv[3]) if len(sys.argv) > 3 else 3600
+STOP = int(os.environ.get('STOP', '0'))  # 이만큼 하고 저장한 뒤 나간다 (메모리를 비우려고). 이어서는 run.sh 가 한다
 os.makedirs(out, exist_ok=True)
 resume = os.path.join(out, 'last.pt') if os.path.exists(os.path.join(out, 'last.pt')) else ''
 random.seed(0); torch.manual_seed(0)
@@ -18,7 +20,7 @@ MAXLEN = 78
 pairs = []
 for line in open(data_path):
     p = line.rstrip('\n').split('\t')
-    if len(p) == 2: pairs.append((encode(p[0]), encode(p[1])))
+    if len(p) == 2: pairs.append((array('H', encode(p[0])), array('H', encode(p[1]))))  # 글자 하나에 2바이트
 added = Counter()
 for r, t in pairs:
     added.update(set(t) - set(r))
@@ -30,6 +32,7 @@ else:
     json.dump(sorted(WL), open(wl_path, 'w'))
 keep = [(r, t) for r, t in pairs if len(r) <= MAXLEN and len(t) < MAXLEN and set(t) <= set(r) | WL and 3 not in t]
 print(f'짝 {len(pairs)} → 쓸 것 {len(keep)}, 더해도 되는 글자 {len(WL)}', flush=True)
+del pairs, added; gc.collect()
 random.shuffle(keep)
 test, train = keep[:2000], keep[2000:]
 WLT = torch.tensor(sorted(WL))
@@ -52,12 +55,12 @@ def batches(data, tokens=14000):
 
 def pad(seqs, extra=0):
     L = max(len(s) for s in seqs) + extra
-    return torch.tensor([s + [PAD] * (L - len(s)) for s in seqs])
+    return torch.tensor([list(s) + [PAD] * (L - len(s)) for s in seqs])
 
 def step_loss(model, batch):
     src = pad([r for r, t in batch])
-    tin = pad([[BOS] + t for r, t in batch])
-    tout = pad([t + [EOS] for r, t in batch])
+    tin = pad([[BOS] + list(t) for r, t in batch])
+    tout = pad([list(t) + [EOS] for r, t in batch])
     cand = torch.unique(torch.cat([src.flatten(), tout.flatten(), WLT, torch.tensor([EOS])]))
     cand = cand[cand != PAD]
     pos = torch.searchsorted(cand, tout.clamp(min=1))
@@ -121,7 +124,7 @@ t0 = time.time(); step = start_step; total = 0; seen = 0
 warm, peak = 800, 1e-3
 gen = batches(train)
 model.train()
-while step < TOTAL:
+while step < TOTAL and not (STOP and step - start_step >= STOP):
     b = next(gen)
     frac = step / TOTAL  # 걸음으로 센다: 멈췄다 이어도 같은 곳에서
     lr = peak * min(1, (step + 1) / warm) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * frac)))
@@ -139,6 +142,7 @@ while step < TOTAL:
         print(f'== {step}: 시험 짝 정확 {em:.3f}, 손으로 쓴 시험 {ce:.3f}', flush=True)
         print('\n'.join(l for l in lines if l.startswith('✗')), flush=True)
 save()
+if step < TOTAL: sys.exit(3)  # 아직 남았다
 em, ce, lines = evaluate(1000)
 print(f'== 끝 {step}: 시험 짝 정확 {em:.3f}, 손으로 쓴 시험 {ce:.3f}', flush=True)
 print('\n'.join(lines), flush=True)

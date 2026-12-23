@@ -164,10 +164,10 @@ const addTo = (x: F32, y: F32) => {
   for (let i = 0; i < x.length; i++) x[i] += y[i];
 };
 
-/** 다듬기. 못 하면 빈 문자열 */
-export function run(m: Model, text: string): string {
+/** 다듬기. 못 하면 out 이 빈 문자열. low: 고른 글자 가운데 가장 자신 없던 것의 확률 */
+export function run(m: Model, text: string): { out: string; low: number } {
   const src = toIds(text.replace(/\s+/g, " ").trim()).slice(0, MAXLEN);
-  if (!src.length || src.includes(UNK)) return ""; // 모르는 글자(한자, ㎖ 같은 것)는 다시 쓸 수 없으니 손대지 않는다
+  if (!src.length || src.includes(UNK)) return { out: "", low: 0 }; // 모르는 글자(한자, ㎖ 같은 것)는 다시 쓸 수 없으니 손대지 않는다
   const { d, h } = m, T = src.length;
   let x = new Float32Array(T * d);
   src.forEach((id, t) => {
@@ -188,8 +188,8 @@ export function run(m: Model, text: string): string {
   pick.forEach((id, a) => embed(m, id, W, a * d));
 
   const cache = m.dec.map(() => ({ k: new Float32Array(MAXLEN * d), v: new Float32Array(MAXLEN * d) }));
-  const out: number[] = [];
-  let prev = BOS;
+  const out: number[] = [], sc = new Float32Array(pick.length);
+  let prev = BOS, low = 1;
   const most = Math.min(MAXLEN - 1, T * 2 + 12);
   for (let step = 0; step < most; step++) {
     let y: F32 = new Float32Array(d);
@@ -210,14 +210,30 @@ export function run(m: Model, text: string): string {
     for (let a = 0; a < pick.length; a++) {
       let s = m.bias[pick[a]];
       for (let i = 0; i < d; i++) s += y[i] * W[a * d + i];
-      if (s > top) (top = s), (best = pick[a]);
+      if ((sc[a] = s) > top) (top = s), (best = pick[a]);
     }
-    if (best === EOS) return toText(out).trim();
+    let sum = 0;
+    for (let a = 0; a < pick.length; a++) sum += Math.exp(sc[a] - top);
+    low = Math.min(low, 1 / sum);
+    if (best === EOS) return { out: toText(out).trim(), low };
     out.push(best);
     prev = best;
   }
-  return ""; // 끝을 못 냈으면 믿지 않는다
+  return { out: "", low: 0 }; // 끝을 못 냈으면 믿지 않는다
 }
+
+/* ---------- 모델에 넣기 전에 ---------- */
+const FULL: Record<string, string> = {
+  통과: "통합과학", 통사: "통합사회", 생명: "생명과학", 생과: "생명과학", 지과: "지구과학",
+  사문: "사회·문화", 생윤: "생활과 윤리", 기가: "기술·가정", 확통: "확률과 통계", 미적: "미적분",
+};
+/** 규칙으로 먼저 고칠 것: 과목 줄임말("통과 시간"), 욕, 자주 틀리는 맞춤법 */
+export const prep = (s: string) =>
+  s.replace(/(통과|통사|생명|생과|지과|사문|생윤|기가|확통|미적)(?=\s?(?:시간|수업|과목|교과|단원|선생님|쌤|수행|숙제|책))/g, (w) => FULL[w])
+    .replace(/존나|졸라|존내|ㅈㄴ/g, "매우")
+    .replace(/되서/g, "돼서").replace(/됬/g, "됐").replace(/되요/g, "돼요");
+/** 이보다 자신 없게 고른 글자가 있으면 쓰지 않는다 (cases.tsv 로 맞춤) */
+export const SURE = 0.3;
 
 /* ---------- 믿어도 되는지 ---------- */
 const nums = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, "")).sort().join(" ");
@@ -253,6 +269,9 @@ function strange(answer: string, out: string, added: Set<string>) {
 /** 받침을 뗀 글자: 오타 고친 것("어쨋든" → "어쨌든")은 같은 글자로 본다 */
 const bare = (s: string) => s.replace(/[가-힣]/g, (c) => String.fromCharCode(c.charCodeAt(0) - ((c.charCodeAt(0) - 0xac00) % 28)));
 
+const LONE = /(?<=^|\s)(?:에|을|를|은|는|의|로|와|과|에서|으로)(?=\s|$)/g;
+const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
+
 /** 다듬은 말을 써도 되는지: 숫자·영어는 그대로, 늘어난 것은 조금, 빠진 내용은 거의 없이, 글자 순서는 그대로 */
 export function trust(answer: string, out: string, added?: Set<string>): boolean {
   if (!out.trim()) return false;
@@ -262,6 +281,8 @@ export function trust(answer: string, out: string, added?: Set<string>): boolean
   for (const w of latin(out)) if (!ok.has(w)) return false;
   if (out.length > answer.length * 1.6 + 12) return false; // 같은 말을 되풀이했다
   if (added && strange(answer, out, added)) return false; // 글자를 맞바꿨다
+  if (count(out, LONE) > count(answer, LONE)) return false; // 조사를 떼어 썼다 ("10번 중 에")
+  if (count(out, /,/g) > count(answer, /,/g) && !/랑|하고|그리고|및|이나|[,·/]/.test(answer)) return false; // 없던 쉼표: 한 말을 둘로 나눴다
   const [a, b] = [ko(core(answer)), ko(out)];
   if (a.length >= 5 && b.length < a.length * 0.6) return false; // 내용이 빠졌다
   const end = a.slice(-2), tail = b.slice(-6);

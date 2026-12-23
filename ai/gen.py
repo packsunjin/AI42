@@ -46,12 +46,21 @@ def J(ms):
 STRAY = re.compile('[\u1100-\u11ff\u3131-\u318e]')
 
 PAST = ('었', '았', '였')
+def acts(head):
+    """끝 낱말이 한 일(동사)인지: 붙이다·하다·고치다·같게 하다는 그렇고, 있다·크다·이다·해야 하다는 아니다"""
+    k = [i for i, m in enumerate(head) if m[1][0] == 'V' or m[1] in ('XSV', 'XSA')]
+    if not k: return False
+    i = k[-1]; f, t = head[i][0], head[i][1]
+    if t.startswith('VV') or t == 'XSV': return True
+    return t == 'VX' and f not in ('있', '없') and not (i > 0 and head[i - 1][1] == 'EC' and head[i - 1][0].endswith('야'))
+
 def casual_end(ms):
-    """마지막 '-다'를 편한 말끝으로. 학생 말투에서 자주 보는 것 위주"""
+    """마지막 '-다'를 편한 말끝으로. 학생 말투에서 자주 보는 것 위주.
+    돌려주는 것: (대충 쪽, 다듬은 쪽을 지난 일로 바꿀지). 학생은 한 일을 "붙임", "고침"처럼 써서, 다듬으면 "붙였다", "고쳤다"가 된다"""
     while ms and ms[-1][1] in ('SF', 'SP', 'SE', 'SS'):
         ms = ms[:-1]
     if not ms or ms[-1][1] != 'EF':
-        return ms
+        return ms, False
     head = ms[:-1]
     past = bool(head) and head[-1][1] == 'EP' and head[-1][0] in PAST
     stem = next((t for f, t, s in reversed(head) if t[0] == 'V' or t in ('XSV', 'XSA')), '')
@@ -60,29 +69,34 @@ def casual_end(ms):
     r = R.random()
     if cop and not past:
         end = [('야', 'EF', False)] if r < .35 else [('ᆷ', 'ETN', False)] if r < .8 else [('에요', 'EF', False)] if r < .9 else [('다', 'EF', False)]
-        return head + [list(x) for x in end]
+        return head + [list(x) for x in end], False
     if r < .15:
-        return ms
+        return ms, False
     if r < .42:
-        return head + [['어', 'EF', False]]
+        return head + [['어', 'EF', False]], False
     if r < .74:
-        return head + [['음', 'ETN', False]]
+        act = acts(head)
+        if act and past and chance(.6):  # 붙였다 → 붙임
+            return head[:-1] + [['음', 'ETN', False]], False
+        if act and not past and ms[-1][0] in ('ᆫ다', '는다', '다', 'ᆸ니다', '습니다') and chance(.8):  # 붙인다 → 붙임 → 붙였다
+            return head + [['음', 'ETN', False]], True
+        return head + [['음', 'ETN', False]], False
     if r < .80:
-        return head + [['어요', 'EF', False]]
+        return head + [['어요', 'EF', False]], False
     if r < .83:
-        return head + [['습니다', 'EF', False]]
+        return head + [['습니다', 'EF', False]], False
     if r < .87 and (past or verb):
-        return head + [['는데', 'EF', False]]
+        return head + [['는데', 'EF', False]], False
     if r < .90:
-        return head + [['지', 'EF', False]]
+        return head + [['지', 'EF', False]], False
     if r < .97:  # 한 거 같음, 하는 거 같아, 좋았던 거 같음
         h = head[:-1] if past and verb else head
         etm = '던' if past and not verb else 'ᆫ' if past or not verb else '는'
         tail = pick([['음', 'ETN'], ['아', 'EF'], ['음', 'ETN']])
-        return h + [[etm, 'ETM', False], ['거', 'NNB', True], ['같', 'VA', True], [tail[0], tail[1], False]]
+        return h + [[etm, 'ETM', False], ['거', 'NNB', True], ['같', 'VA', True], [tail[0], tail[1], False]], False
     if past:
-        return head + [[pick(['더라', '거든']), 'EF', False]]
-    return ms
+        return head + [[pick(['더라', '거든']), 'EF', False]], False
+    return ms, False
 
 DROP = {'JKS': ({'이', '가'}, .55), 'JKO': ({'을', '를'}, .65), 'JX': ({'은', '는'}, .45), 'JKG': ({'의'}, .3), 'JKB': ({'에'}, .12)}
 STRONG = ('매우', '아주', '굉장히', '몹시', '무척', '상당히', '정말')
@@ -104,7 +118,7 @@ def roughen_ms(ms):
             out.append(['거', t, s]); i += 1; continue
         if t == 'MAG' and f in STRONG and chance(.5):
             tgt[i][0] = '정말' if f == '정말' else '매우'
-            out.append([pick(['엄청', '완전', '진짜', '되게', '겁나', '개', '진짜']), 'MAG', s]); i += 1; continue
+            out.append([pick(['엄청', '완전', '진짜', '되게', '겁나', '개', '진짜', '존나', '졸라']), 'MAG', s]); i += 1; continue
         if t == 'MAG' and f == '조금' and chance(.6):
             out.append([pick(['좀', '좀', '쫌']), 'MAG', s]); i += 1; continue
         if t in ('JKB', 'JC') and f in ('와', '과') and chance(.45):
@@ -370,7 +384,10 @@ def nps(ms):
 def wiki_pair(ms):
     tgt, rough = roughen_ms(ms)
     while tgt and tgt[-1][1] in ('SF', 'SP'): tgt.pop()
-    rough = casual_end(rough)
+    rough, to_past = casual_end(rough)
+    if to_past:
+        if not tgt or tgt[-1][1] != 'EF': return None
+        tgt = tgt[:-1] + [['었', 'EP', False], ['다', 'EF', False]]
     t, r = J(tgt), J(rough)
     if not t or not r or STRAY.search(t) or STRAY.search(r): return None
     return noise_text(r), t
