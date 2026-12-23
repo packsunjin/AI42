@@ -16,6 +16,7 @@ import ActionForm from "@/components/ActionForm";
 import Carry from "@/components/Carry";
 import Chat from "@/components/Chat";
 import FilePanel from "@/components/FilePanel";
+import InviteLink from "@/components/InviteLink";
 import CopyButton from "@/components/CopyButton";
 import Time from "@/components/Time";
 import Avatar from "@/components/Avatar";
@@ -33,6 +34,9 @@ export const dynamic = "force-dynamic";
 const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "team.create": (d) => `모둠 "${d}"을(를) 만들었어요`,
   "team.join": () => "모둠에 참여했어요",
+  "team.leave": () => "모둠에서 나갔어요",
+  "team.kick": (d) => `${d}님을 내보냈어요`,
+  "team.owner": (d) => `${d}님에게 팀장을 넘겼어요`,
   "file.upload": (d) => `파일 "${d}"을(를) 올렸어요`,
   "file.delete": (d) => `파일 "${d}"을(를) 삭제했어요`,
   "doc.create": (d) => `문서 "${d}"을(를) 만들었어요`,
@@ -74,7 +78,9 @@ export default async function TeamPage({
   const docs = listDocs(team.id);
   const messages = recentMessages(team.id);
   const activity = all<{ id: number; kind: string; detail: string; created_at: string; user_name: string }>(
-    `SELECT a.id, a.kind, a.detail, a.created_at, u.name AS user_name FROM activity a
+    `SELECT a.id, a.kind, a.created_at, u.name AS user_name,
+            CASE WHEN a.kind IN ('team.kick', 'team.owner') THEN (SELECT name FROM users WHERE id = a.detail) ELSE a.detail END detail
+     FROM activity a
      JOIN users u ON u.id = a.user_id WHERE a.team_id = ? ORDER BY a.id DESC LIMIT 30`,
     team.id,
   );
@@ -92,7 +98,7 @@ export default async function TeamPage({
   const openTasks = tasks.filter((t) => !t.done).length;
   const students = members.filter((m) => m.role !== "teacher").length;
   const steps = [
-    { label: "친구 초대하기", done: students > 1, href: "#members", hint: "아래 친구 초대 코드를 단톡방에 보내세요." },
+    { label: "친구 초대하기", done: students > 1, href: "#members", hint: "아래 초대 링크를 단톡방에 보내세요. 누르면 바로 들어와요." },
     { label: "할 일 나누기", done: tasks.length > 0, href: "#tasks", hint: "누가 무엇을 언제까지 할지 적어요. 맡은 사람에게 알림이 가요." },
     { label: "첫 문서 만들기", done: docs.length > 0, href: "#docs", hint: "탐구 보고서를 고르면 쓸 칸이 미리 들어가요." },
     { label: "채팅으로 인사하기", done: messages.length > 0, href: "#chat", hint: "@이름으로 부르면 그 친구에게 알림이 가요." },
@@ -335,7 +341,10 @@ export default async function TeamPage({
           </div>
 
           <section className="card" id="members">
-            <h2><HeadIcon icon={Users} color="#ff7a3d" />모둠원 {members.length}명</h2>
+            <div className="card-head">
+              <h2><HeadIcon icon={Users} color="#ff7a3d" />모둠원 {members.length}명</h2>
+              <Link href={`/teams/${team.id}/manage`}>{isOwner ? "모둠 관리" : "나가기"}</Link>
+            </div>
             <ul className="list">
               {members.map((m) => (
                 <li key={m.id}>
@@ -351,6 +360,9 @@ export default async function TeamPage({
             </ul>
             {!teacher && (
               <div style={{ marginTop: 14 }}>
+                <p className="row">
+                  <InviteLink code={team.invite_code} team={team.name} />
+                </p>
                 <p className="muted" style={{ marginBottom: 6 }}>
                   친구 초대 코드
                 </p>

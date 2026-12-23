@@ -52,6 +52,13 @@ export function listMembers(teamId: number): Member[] {
   );
 }
 
+/** 초대 코드의 모둠. 학생 초대 코드면 팀원, 선생님 초대 코드면 읽기 전용 선생님 */
+export function teamByCode(raw: string): { id: number; name: string; role: "member" | "teacher" } | null {
+  const code = raw.trim().toUpperCase();
+  const t = code ? get<Team>("SELECT * FROM teams WHERE invite_code = ? OR teacher_code = ?", code, code) : undefined;
+  return t ? { id: t.id, name: t.name, role: t.invite_code === code ? "member" : "teacher" } : null;
+}
+
 /** 팀에서의 역할: 'owner' | 'member' | 'teacher', 팀원이 아니면 null */
 export function roleIn(teamId: number, userId: number): string | null {
   return get<{ role: string }>("SELECT role FROM team_members WHERE team_id = ? AND user_id = ?", teamId, userId)?.role ?? null;

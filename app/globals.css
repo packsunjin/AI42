@@ -2076,9 +2076,7 @@ tr:last-child td {
     .nav > a:not(.btn) { padding: 8px; }
     .nav-ic { display: inline-block; }
     .nav-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-    .nav form { margin-left: 2px; gap: 0; }
-    .nav form button { padding: 0 8px; }
-    .nav .me { display: none; }
+    .nav form { display: none; } /* 휴대폰에서는 내 계정 화면에서 로그아웃 */
     /* 한 줄 폼은 휴대폰에서 칸마다 한 줄 */
     .form-inline { flex-direction: column; align-items: stretch; }
     .form-inline p { flex: none; }
@@ -2211,7 +2209,6 @@ tr:last-child td {
   .card .form-inline select { background-color: var(--paper); }
 
   /* 위쪽 */
-  .nav form .me { margin-right: 2px; }
 
   /* 키 표시 (초대 코드) */
   .rail code { font-size: 16px; }
@@ -4163,6 +4160,20 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   .ask-sky line.on { stroke-dasharray: 1; animation: star-line 0.6s 0.4s both; }
   .ask-mic[aria-pressed="true"] svg { animation: ask-hear 1.2s ease-in-out infinite alternate; }
   @keyframes ask-hear { to { scale: 1.25; } }
+}
+
+/* ---------- 내 계정, 초대 ---------- */
+@layer components {
+  .my-number { display: grid; justify-items: start; gap: 12px; margin-top: 14px; }
+  .my-number strong { font-size: clamp(44px, 14vw, 64px); font-weight: 800; line-height: 1.1; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: #fff; }
+  .my-number p { margin: 0; }
+  .auth-card .banner { margin-bottom: 18px; }
+  [role="alert"] { color: #ffb3c4; }
+  /* 누르면 바로 되지만 으뜸 단추는 아닌 것 */
+  button.btn-quiet:not([data-slot])[type="submit"] { background: rgb(255 255 255 / 0.05); border-color: rgb(255 255 255 / 0.14); color: #fff; box-shadow: none; }
+  button.btn-quiet:not([data-slot])[type="submit"]:hover { background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.3); transform: none; }
+  button.btn-quiet:not([data-slot])[type="submit"]::after { display: none; }
+  .form-inline [role="status"], .form-inline pre { flex: 1 0 100%; order: 3; margin: 0; }
 }
 
 /* ---------- 인쇄 ----------

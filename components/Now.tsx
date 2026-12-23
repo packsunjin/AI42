@@ -4,6 +4,7 @@ import type { Todo } from "@/lib/next";
 import ActionForm from "./ActionForm";
 import AskSky from "./AskSky";
 import Dday from "./Dday";
+import InviteLink from "./InviteLink";
 
 /** 지금 할 것: 제일 급한 것 하나만 크게, 그다음 것은 한 줄씩. 별자리는 그 문서에서 채운 칸이다 */
 export default function Now({ todos }: { todos: Todo[] }) {
@@ -20,9 +21,13 @@ export default function Now({ todos }: { todos: Todo[] }) {
           <strong>{top.from}</strong> {top.part && `칸 ${top.part.of}개 가운데 ${top.part.n}개를 채웠어요.`} {top.say}
         </p>
         <div className="row">
-          <Link href={top.href} className="btn btn-primary">
-            {top.go}
-          </Link>
+          {top.invite ? (
+            <InviteLink code={top.invite} team={top.from} />
+          ) : (
+            <Link href={top.href} className="btn btn-primary">
+              {top.go}
+            </Link>
+          )}
           {top.more.map(([label, href]) => (
             <Link key={href} href={href} className="btn">
               {label}

@@ -2,6 +2,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { box } from "./box";
 import { MODEL } from "./aiPrompt";
 import { Analysis, ANALYSIS_SYSTEM, analysisMessage, type AnalysisT } from "./galaxyAi";
 
@@ -18,7 +19,7 @@ const cacheKey = (target: string, text: string, career: string) => `ai42-galaxy:
 /** 같은 글이면 전에 받은 분석을 다시 쓴다 (AI 횟수와 돈을 아낀다) */
 export function cachedAnalysis(target: string, text: string, career: string): AnalysisT | null {
   try {
-    const raw = localStorage.getItem(cacheKey(target, text, career));
+    const raw = box().getItem(cacheKey(target, text, career));
     return raw ? (JSON.parse(raw) as AnalysisT) : null;
   } catch {
     return null;
@@ -49,7 +50,7 @@ export async function analyze(opts: {
     if (!r.ok) throw new Error(d.error ?? "AI 분석을 하지 못했어요.");
     out = d as AnalysisT;
   } else {
-    const key = localStorage.getItem(KEY_STORAGE);
+    const key = box().getItem(KEY_STORAGE);
     if (!key) throw new Error("문서 화면 오른쪽 'AI에게 부탁하기'에 내 Claude API 키를 넣거나, 모둠 패스가 있으면 키 없이 쓸 수 있어요.");
     try {
       const res = await new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true }).beta.messages.parse({
@@ -72,7 +73,7 @@ export async function analyze(opts: {
     }
   }
   try {
-    localStorage.setItem(cacheKey(tkey, text, career), JSON.stringify(out));
+    box().setItem(cacheKey(tkey, text, career), JSON.stringify(out));
   } catch {}
   return out;
 }

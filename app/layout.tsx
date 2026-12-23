@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   description:
     "AI가 써 준 초안에서 빈 곳을 찾아 물어봐요. 답하면 우리 보고서가 되고, 한글 파일과 발표 자료까지 나와요. 누가 무엇을 했는지도 남아요.",
   applicationName: "글자리",
+  // 단톡방에 링크를 붙이면 제목과 그림이 뜬다 (그림: app/opengraph-image.jpg). Render 가 우리 주소를 넣어 준다
+  metadataBase: new URL(process.env.RENDER_EXTERNAL_URL || "http://localhost:3000"),
+  openGraph: { siteName: "글자리", locale: "ko_KR", type: "website" },
   appleWebApp: { capable: true, title: "글자리", statusBarStyle: "default" },
 };
 
@@ -57,11 +60,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <span className="nav-t">AI 연결</span>
                   </Link>
                   <Bell initial={unreadCount(user.id)} />
+                  <Link href="/me" className="me" aria-label="내 계정">
+                    <Avatar name={user.name} />
+                    <span className="name">{user.name}</span>
+                  </Link>
                   <form action={logout}>
-                    <span className="me">
-                      <Avatar name={user.name} />
-                      <span className="name">{user.name}</span>
-                    </span>
                     <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground" aria-label="로그아웃">
                       <LogOut size={15} aria-hidden className="nav-ic" />
                       <span className="nav-t">로그아웃</span>

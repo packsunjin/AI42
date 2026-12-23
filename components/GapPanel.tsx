@@ -9,6 +9,7 @@ import OneByOne, { type Big } from "./OneByOne";
 import { askClaude } from "@/lib/claude";
 import { gapPrompt, type GapRequest, type QuestionsT, type WovenT } from "@/lib/gapAi";
 import { GROUPS, newNumbers, type Extra, type Gap } from "@/lib/gaps";
+import { box } from "@/lib/box";
 import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
 import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
@@ -62,10 +63,10 @@ export default function GapPanel({
 
   useEffect(() => {
     try {
-      setAnswers(JSON.parse(localStorage.getItem(store) ?? "{}"));
+      setAnswers(JSON.parse(box().getItem(store) ?? "{}"));
     } catch {}
   }, [store]);
-  useEffect(() => setKey(localStorage.getItem(KEY_STORAGE) ?? ""), [open]);
+  useEffect(() => setKey(box().getItem(KEY_STORAGE) ?? ""), [open]);
   // 고른 질문을 목록 맨 위로 올린다. 그래야 답을 적어서 미리 보기가 생겨도 입력칸이 움직이지 않는다
   const typing = Boolean(answers[active]?.trim());
   const last = useRef("");
@@ -87,7 +88,7 @@ export default function GapPanel({
 
   function save(next: Answers) {
     setAnswers(next);
-    localStorage.setItem(store, JSON.stringify(Object.fromEntries(Object.entries(next).filter(([, v]) => v.trim()))));
+    box().setItem(store, JSON.stringify(Object.fromEntries(Object.entries(next).filter(([, v]) => v.trim()))));
   }
   function answer(id: string, v: string) {
     save({ ...answers, [id]: v });

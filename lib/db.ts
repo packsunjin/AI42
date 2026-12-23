@@ -303,6 +303,7 @@ function migrate(db: DatabaseSync): DatabaseSync {
     done_at     TEXT,
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
+  addColumn(db, "sessions", "shared", "INTEGER NOT NULL DEFAULT 0"); // 1 이면 같이 쓰는 컴퓨터에서 한 로그인
   addColumn(db, "tasks", "seen_by", "INTEGER"); // 끝낸 일을 봤다고 확인해 준 모둠원
   addColumn(db, "docs", "due", "TEXT"); // 내는 날
   // 알림 (lib/notify.ts). dedup: 같은 알림을 두 번 만들지 않기 위한 키

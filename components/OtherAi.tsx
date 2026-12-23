@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { box } from "@/lib/box";
 import Sheet from "./Sheet";
 import { addedIn, partsOf } from "@/lib/added";
 import { lostNumbers, placeDraft, type Where } from "@/lib/draft";
@@ -62,7 +63,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, got, start, o
   useEffect(() => {
     setShare(!!navigator.share && matchMedia("(pointer: coarse)").matches);
     try {
-      const s = JSON.parse(localStorage.getItem(store) ?? "null") as Saved | null;
+      const s = JSON.parse(box().getItem(store) ?? "null") as Saved | null;
       if (!s) return;
       setVia(s.via);
       setJob(s.job);
@@ -71,7 +72,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, got, start, o
       if (s.went) setStep(1);
     } catch {}
   }, [store]);
-  const keep = (x: Partial<Saved>) => localStorage.setItem(store, JSON.stringify({ via, job, more, went, ...x }));
+  const keep = (x: Partial<Saved>) => box().setItem(store, JSON.stringify({ via, job, more, went, ...x }));
 
   const request = requestOf({ job, kind, title, text, more, bytes, chars });
   const none = !more.trim() && isBlank(text);
@@ -106,7 +107,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, got, start, o
     if (error) {
       setMsg(error);
       setBusy(false);
-    } else localStorage.removeItem(store);
+    } else box().removeItem(store);
   }
 
   return (

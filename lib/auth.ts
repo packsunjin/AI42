@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { db } from "./db";
 
 const COOKIE = "session";
-const SESSION_DAYS = 14;
+const SHARED = "shared"; // 같이 쓰는 컴퓨터라는 표시. 화면이 이걸 보고 글을 창을 닫으면 사라지는 곳에 둔다 (lib/box.ts)
+const DAYS = 60; // 쓰는 동안은 계속 늘어난다
+const SHARED_HOURS = 4;
 
 export type User = { id: number; email: string; name: string; career: string };
 
@@ -23,14 +25,10 @@ export function verifyPassword(password: string, stored: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-export async function createSession(userId: number) {
-  const token = randomBytes(32).toString("hex");
-  const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
-  db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)").run(
-    token,
-    userId,
-    expires.toISOString(),
-  );
+const after = (ms: number) => new Date(Date.now() + ms);
+
+/** expires 가 없으면 창을 닫을 때 사라지는 쿠키 */
+async function setCookie(token: string, expires?: Date) {
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -41,11 +39,31 @@ export async function createSession(userId: number) {
   });
 }
 
+/** shared: 학교 컴퓨터처럼 같이 쓰는 기기. 창을 닫거나 네 시간이 지나면 저절로 로그아웃된다 */
+export async function createSession(userId: number, shared = false) {
+  const token = randomBytes(32).toString("hex");
+  const expires = after(shared ? SHARED_HOURS * 3600_000 : DAYS * 86400_000);
+  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(after(0).toISOString());
+  db.prepare("INSERT INTO sessions (token, user_id, expires_at, shared) VALUES (?, ?, ?, ?)").run(token, userId, expires.toISOString(), Number(shared));
+  await setCookie(token, shared ? undefined : expires);
+  if (shared) (await cookies()).set(SHARED, "1", { sameSite: "lax", path: "/" });
+  else (await cookies()).delete(SHARED);
+}
+
+/** 쓰고 있는 동안은 로그인이 풀리지 않게 기간을 다시 늘린다 (같이 쓰는 컴퓨터는 빼고) */
+export async function keepSession() {
+  const token = (await cookies()).get(COOKIE)?.value;
+  const expires = after(DAYS * 86400_000);
+  if (token && db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ? AND shared = 0 AND expires_at < ?").run(expires.toISOString(), token, after((DAYS / 2) * 86400_000).toISOString()).changes)
+    await setCookie(token, expires);
+}
+
 export async function destroySession() {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
   if (token) db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
   store.delete(COOKIE);
+  store.delete(SHARED);
 }
 
 export async function currentUser(): Promise<User | null> {

@@ -23,6 +23,7 @@ export const NOTICE_LABEL: Record<string, string> = {
   due: "마감",
   join: "새 모둠원",
   suggest: "AI 제안",
+  login: "로그인",
 };
 
 /** 같은 dedup 키는 한 번만 들어간다 (마감 알림처럼 여러 번 계산되는 것). */

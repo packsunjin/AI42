@@ -1,11 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { hasPass, limitsFor, LIMITS, usePass } from "@/lib/plan";
+import { limitsFor, LIMITS, usePass } from "@/lib/plan";
 import { kindOf } from "@/lib/templates";
 import { getDoc, initDoc, removeDoc, restoreVersion, saveVersion } from "@/lib/docs";
 import { toB64 } from "@/lib/b64";
 import { headers } from "next/headers";
+import { clientIp, enterTeam, onward, SLOW_DOWN } from "@/lib/enter";
+import { fail, str, type FormState } from "@/lib/form";
 import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
 import { db, logActivity } from "@/lib/db";
@@ -14,28 +16,19 @@ import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
 import { saveNow } from "@/lib/cloud";
 import { getOrder, refund } from "@/lib/orders";
-import { ipOf, tooMany } from "@/lib/limit";
+import { tooMany } from "@/lib/limit";
 import { randomBytes } from "node:crypto";
 import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
 import { importText } from "@/lib/importDoc";
-import { markRead, onDeed, onJoin, onTaskAssigned, today } from "@/lib/notify";
+import { markRead, onDeed, onTaskAssigned, today } from "@/lib/notify";
 
-export type FormState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
+export type { FormState };
 
-/** Echo non-secret fields back so the form keeps what the user typed after an error. */
-const fail = (form: FormData, error: string, keys: string[]): FormState => ({
-  error,
-  values: Object.fromEntries(keys.map((k) => [k, String(form.get(k) ?? "")])),
-});
-
-const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !!Date.parse(s);
 
 type Account = { id: number; password_hash: string };
-const SLOW_DOWN = "너무 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요.";
-const clientIp = async () => ipOf(await headers());
 
-export async function signup(_: FormState, form: FormData): Promise<FormState> {
+export async function signup(next: string, _: FormState, form: FormData): Promise<FormState> {
   const name = str(form, "name");
   const email = str(form, "email").toLowerCase();
   const password = String(form.get("password") ?? "");
@@ -43,8 +36,9 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   if (!name || name.length > 30) return err("이름을 1~30자로 입력해 주세요.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("이메일 형식이 올바르지 않아요.");
   if (password.length < 8) return err("비밀번호는 8자 이상이어야 해요.");
-  if (tooMany(`signup:${await clientIp()}`, 30, 60)) return err("가입을 너무 많이 시도했어요. 한 시간 뒤에 다시 해 주세요.");
+  if (tooMany(`signup:${await clientIp()}`, 300, 60)) return err("가입을 너무 많이 시도했어요. 한 시간 뒤에 다시 해 주세요.");
   const old = db.prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as Account | undefined;
+  let id = old?.id ?? 0;
   if (old) {
     // 이미 가입한 걸 잊고 다시 가입하는 사람: 비밀번호가 맞으면 그냥 들여보낸다
     if (tooMany(`login:${await clientIp()}:${email}`, 10, 10)) return err(SLOW_DOWN);
@@ -54,10 +48,11 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
     const { lastInsertRowid } = db
       .prepare("INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)")
       .run(email, name, hashPassword(password));
-    await createSession(Number(lastInsertRowid));
+    id = Number(lastInsertRowid);
+    await createSession(id);
     await saveNow();
   }
-  redirect("/teams");
+  redirect(onward(id, next));
 }
 
 export async function login(next: string, _: FormState, form: FormData): Promise<FormState> {
@@ -67,8 +62,8 @@ export async function login(next: string, _: FormState, form: FormData): Promise
   const user = db.prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as Account | undefined;
   if (!user) return fail(form, "이 이메일로 가입한 계정이 없어요. 오타가 없는지 보고, 처음이면 아래 '회원가입'을 눌러 주세요.", ["email"]);
   if (!verifyPassword(password, user.password_hash)) return fail(form, "비밀번호가 틀렸어요. 한글로 입력되거나 Caps Lock이 켜져 있지 않은지 확인해 주세요.", ["email"]);
-  await createSession(user.id);
-  redirect(safeNext(next));
+  await createSession(user.id, form.has("shared"));
+  redirect(onward(user.id, next));
 }
 
 export async function changePassword(_: FormState, form: FormData): Promise<FormState> {
@@ -111,29 +106,13 @@ export async function createTeam(_: FormState, form: FormData): Promise<FormStat
   redirect(`/teams/${teamId}`);
 }
 
-export async function joinTeam(_: FormState, form: FormData): Promise<FormState> {
+/** link: 초대 링크의 코드. 비어 있으면 적은 코드를 본다 */
+export async function joinTeam(link: string, _: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
-  const code = str(form, "code").toUpperCase();
-  // 학생 초대 코드면 팀원, 선생님 초대 코드면 읽기 전용 선생님으로 들어간다
-  const team = db.prepare("SELECT id, invite_code FROM teams WHERE invite_code = ? OR teacher_code = ?").get(code, code) as
-    | { id: number; invite_code: string }
-    | undefined;
-  if (!team) return fail(form, "초대 코드를 찾을 수 없어요.", ["code"]);
-  const role = team.invite_code === code ? "member" : "teacher";
-  if (role === "teacher" && !hasPass(team.id))
-    return fail(form, "이 모둠의 모둠 패스가 끝나서 선생님 코드를 쓸 수 없어요. 팀장에게 알려 주세요.", ["code"]);
-
-  const res = db
-    .prepare("INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)")
-    .run(team.id, user.id, role);
-  if (res.changes > 0) {
-    logActivity(team.id, user.id, "team.join");
-    if (role === "teacher") usePass(team.id);
-    onJoin(team.id, user.id, role);
-    publish(team.id, { type: "members" });
-  }
+  const id = enterTeam(user.id, link || str(form, "code"));
+  if (typeof id === "string") return fail(form, id, ["code"]);
   revalidatePath("/teams");
-  redirect(`/teams/${team.id}`);
+  redirect(`/teams/${id}`);
 }
 
 /** 팀 페이지에서 createDoc.bind(null, teamId) 로 쓴다. */

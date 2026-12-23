@@ -12,6 +12,7 @@ type Field = {
   textarea?: boolean;
   options?: [string, string][]; // 고르기: [값, 보이는 글]
   accept?: string; // type="file" 일 때 받을 파일
+  mode?: "numeric"; // 휴대폰 자판
   auto?: string; // 브라우저 자동 완성 종류 (email, current-password 등)
   hint?: string;
   value?: string; // 처음 값
@@ -32,7 +33,12 @@ export default function ActionForm({
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <form action={formAction} className={inline ? "form form-inline" : "form"}>
-      {fields.map((f) => (
+      {fields.map((f) => f.type === "checkbox" ? (
+        <label key={f.name} className="pay-agree">
+          <input type="checkbox" name={f.name} defaultChecked={!!f.value} />
+          <span>{f.label}</span>
+        </label>
+      ) : (
         <p key={f.name}>
           <label>
             {f.label}
@@ -45,12 +51,13 @@ export default function ActionForm({
                 ))}
               </select>
             ) : f.textarea ? (
-              <textarea name={f.name} required={f.required} defaultValue={state?.values?.[f.name]} />
+              <textarea name={f.name} required={f.required} defaultValue={state?.values?.[f.name] ?? f.value} />
             ) : f.type === "password" ? (
               <Password name={f.name} auto={f.auto} />
             ) : (
               <input
                 autoComplete={f.auto}
+                inputMode={f.mode}
                 name={f.name}
                 type={f.type ?? "text"}
                 accept={f.accept}
@@ -63,7 +70,7 @@ export default function ActionForm({
         </p>
       ))}
       {state?.error && <p role="alert">⚠ {state.error}</p>}
-      {state?.message && <pre>{state.message}</pre>}
+      {state?.message && (state.message.includes("\n") ? <pre>{state.message}</pre> : <p role="status">{state.message}</p>)}
       <button type="submit" disabled={pending}>
         {pending ? "처리 중…" : submit}
       </button>

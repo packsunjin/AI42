@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { box } from "@/lib/box";
 import HeadIcon from "./HeadIcon";
 import { Bot } from "lucide-react";
 import Anthropic from "@anthropic-ai/sdk";
@@ -35,11 +36,11 @@ export default function AiPanel({
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => setKey(localStorage.getItem(KEY_STORAGE) ?? ""), []);
+  useEffect(() => setKey(box().getItem(KEY_STORAGE) ?? ""), []);
 
   function saveKey(form: FormData) {
     const k = String(form.get("key") ?? "").trim();
-    localStorage.setItem(KEY_STORAGE, k);
+    box().setItem(KEY_STORAGE, k);
     setKey(k);
   }
 
@@ -141,7 +142,7 @@ export default function AiPanel({
                 type="button"
                 className="btn-sm btn-ghost"
                 onClick={() => {
-                  localStorage.removeItem(KEY_STORAGE);
+                  box().removeItem(KEY_STORAGE);
                   setKey("");
                 }}
               >

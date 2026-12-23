@@ -152,7 +152,7 @@ export default async function TeamsPage() {
           </section>
           <section className="card">
             <h2>초대 코드로 들어가기</h2>
-            <ActionForm action={joinTeam} submit="참여하기" fields={[{ name: "code", label: "초대 코드", required: true }]} />
+            <ActionForm action={joinTeam.bind(null, "")} submit="참여하기" fields={[{ name: "code", label: "초대 코드", required: true }]} />
           </section>
         </aside>
       </div>

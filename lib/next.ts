@@ -49,6 +49,7 @@ export function teamProgress(teamId: number) {
   return {
     n: ps.reduce((s, p) => s + p.n, 0),
     of: ps.reduce((s, p) => s + p.of, 0),
+    gaps: ps.reduce((s, p) => s + p.gaps, 0),
     due: docs.flatMap((d) => (d.due && daysTo(d.due) >= -3 ? [d.due] : [])).sort()[0] ?? null,
   };
 }
@@ -64,6 +65,7 @@ export type Todo = {
   due: string | null;
   docId?: number;
   part?: { n: number; of: number }; // 별자리로 보여 줄 진행
+  invite?: string; // 단추를 누르면 바로 보낼 초대 코드
   order: number; // 작을수록 급하다
 };
 
@@ -73,7 +75,7 @@ const OLD = 21; // 이만큼(일) 안 고친 문서와 내는 날이 사흘 넘�
 export function todosOf(teamId: number, me: number, limit = 12): Todo[] {
   const out: Todo[] = [];
   const docs = listDocs(teamId);
-  const team = get<{ name: string }>("SELECT name FROM teams WHERE id = ?", teamId)!.name;
+  const { name: team, invite_code } = get<{ name: string; invite_code: string }>("SELECT name, invite_code FROM teams WHERE id = ?", teamId)!;
   const crew = get<{ n: number }>("SELECT COUNT(*) n FROM team_members WHERE team_id = ? AND role != 'teacher'", teamId)!.n;
   for (const d of docs.slice(0, limit)) {
     const left = d.due ? daysTo(d.due) : null;
@@ -107,6 +109,6 @@ export function todosOf(teamId: number, me: number, limit = 12): Todo[] {
   if (did.length)
     out.push({ id: `did:${teamId}`, head: `친구가 한 일 ${did.length}개 확인하기`, from: team, say: "맞으면 맞아요를 눌러 주세요.", go: "확인하기", href: `/teams/${teamId}/contrib#did`, more: [], due: null, order: 605 });
   if (docs.length && crew < 2)
-    out.push({ id: `invite:${teamId}`, head: "친구 초대하기", from: team, say: "아직 혼자예요. 초대 코드를 단톡방에 보내세요.", go: "코드 보기", href: `/teams/${teamId}#members`, more: [], due: null, order: 606 });
+    out.push({ id: `invite:${teamId}`, head: "친구 초대하기", from: team, say: "아직 혼자예요. 링크를 단톡방에 보내면 눌러서 바로 들어와요.", go: "초대하기", href: `/teams/${teamId}#members`, more: [], invite: invite_code, due: null, order: 606 });
   return out.sort((a, b) => a.order - b.order);
 }

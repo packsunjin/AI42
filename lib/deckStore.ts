@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { db, get } from "./db";
+import { all, db, get } from "./db";
 import { patchDeck, readDeck, type Deck, type Patch } from "./deck";
 import { getDoc, type DocRow } from "./docs";
 import { publish } from "./events";
@@ -25,6 +25,15 @@ export function changeDeck(doc: DocRow, patch: Patch, from: string): Deck | null
 
 /** 발표할 사람 이름, 가나다순 */
 export const speakers = (teamId: number) => listMembers(teamId).filter((m) => m.role !== "teacher").map((m) => m.name).sort((a, b) => a.localeCompare(b, "ko"));
+
+/** 말할 사람은 이름으로 적혀 있어서, 이름을 바꾸거나 탈퇴하면(to = "") 같이 고친다 */
+export function renameSpeaker(userId: number, from: string, to: string) {
+  const docs = all<DocRow>("SELECT d.* FROM docs d JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? WHERE d.deck != ''", userId);
+  for (const doc of docs) {
+    const deck = deckOfDoc(doc.id);
+    if (deck?.slides.some((s) => s.who === from)) save(doc, { ...deck, slides: deck.slides.map((s) => (s.who === from ? { ...s, who: to } : s)) }, "");
+  }
+}
 
 /* ---------- 넘기기 (리모컨과 화면이 같이 본다) ---------- */
 

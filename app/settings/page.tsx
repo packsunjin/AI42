@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { listTokens } from "@/lib/tokens";
 import ActionForm from "@/components/ActionForm";
 import Time from "@/components/Time";
-import { changePassword, newToken, removeToken } from "../actions";
+import { newToken, removeToken } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -65,18 +65,6 @@ export default async function SettingsPage() {
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="card">
-          <h2>비밀번호 바꾸기</h2>
-          <ActionForm
-            action={changePassword}
-            submit="비밀번호 바꾸기"
-            fields={[
-              { name: "password", label: "지금 비밀번호", type: "password", required: true, auto: "current-password" },
-              { name: "next", label: "새 비밀번호 (8자 이상)", type: "password", required: true, auto: "new-password" },
-            ]}
-          />
         </section>
       </div>
     </main>

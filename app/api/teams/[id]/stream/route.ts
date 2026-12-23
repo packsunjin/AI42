@@ -1,5 +1,6 @@
 import { teamContext } from "@/lib/api";
 import { join, subscribe } from "@/lib/events";
+import { isMember } from "@/lib/teams";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           cleanup();
         }
       };
-      const unsubscribe = subscribe(ctx.team.id, send);
+      const unsubscribe = subscribe(ctx.team.id, (e) => {
+        send(e);
+        if (e.type !== "members" || isMember(ctx.team.id, ctx.user.id)) return;
+        cleanup(); // 모둠에서 나갔으면 더 보내지 않는다
+        controller.close();
+      });
       const doc = Number(new URL(req.url).searchParams.get("doc")) || null;
       let leave = () => {};
       // Comment line every 25s keeps proxies from closing an idle connection.

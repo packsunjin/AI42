@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { classBoard, classFor, liveSession, sessions } from "@/lib/classes";
+import { teamProgress } from "@/lib/next";
 import { toggleClass } from "@/app/actions";
 import CopyButton from "@/components/CopyButton";
+import Dday from "@/components/Dday";
 import Time from "@/components/Time";
 import AutoRefresh from "@/components/AutoRefresh";
 
@@ -50,6 +52,45 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             <thead>
               <tr>
                 <th>모둠</th>
+                <th>어디까지</th>
+                <th>빈 곳</th>
+                <th>내는 날</th>
+                <th>지금 쓰는 사람</th>
+              </tr>
+            </thead>
+            <tbody>
+              {board.map((t) => {
+                const p = teamProgress(t.team_id);
+                return (
+                  <tr key={t.team_id}>
+                    <td>
+                      <Link href={`/teams/${t.team_id}`}>{t.team}</Link>
+                    </td>
+                    <td>
+                      {p.of ? `${p.of}칸 가운데 ${p.n}칸` : "아직 문서 없음"}
+                      <span className="bar" aria-hidden>
+                        <span style={{ width: `${p.of ? Math.round((p.n / p.of) * 100) : 0}%` }} />
+                      </span>
+                    </td>
+                    <td>{p.of ? `${p.gaps}개` : ""}</td>
+                    <td>{p.due && <Dday due={p.due} />}</td>
+                    <td>{t.members.filter((m) => m.recent).map((m) => m.name).join(", ")}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {board.length > 0 && (
+        <section className="card">
+          <h2>사람마다 쓴 글자</h2>
+          <p className="muted">글자 수가 많다고 기여가 큰 건 아니에요. 무엇을 했는지는 기여도 보고서에 있어요.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>모둠</th>
                 <th>이름</th>
                 <th>수업 중 쓴 글자</th>
                 <th>수업 밖에서 쓴 글자</th>
@@ -79,8 +120,8 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
               )}
             </tbody>
           </table>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="card">
         <h2>수업 기록</h2>
