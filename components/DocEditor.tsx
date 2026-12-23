@@ -212,6 +212,7 @@ export default function DocEditor({
         pending.unshift(update);
         setStatus(navigator.onLine ? "저장 실패, 다시 시도 중…" : "인터넷 끊김, 이 기기에 저장함");
         timer = setTimeout(flush, 2000);
+        return; // 2초 뒤에 다시. 바로 다시 보내면 끊긴 동안 0.2초마다 "저장 중…"과 번갈아 깜빡인다
       } finally {
         sending = false;
       }
@@ -410,6 +411,12 @@ export default function DocEditor({
       flush();
     };
     document.addEventListener("visibilitychange", onHide);
+    // 인터넷이 돌아오면 2초를 기다리지 않고 바로 보낸다
+    const onOnline = () => {
+      clearTimeout(timer);
+      flush();
+    };
+    window.addEventListener("online", onOnline);
 
     return () => {
       stopListening();
@@ -418,6 +425,7 @@ export default function DocEditor({
       keepCopy();
       flush();
       document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("online", onOnline);
       el.removeEventListener("input", onInput);
       el.removeEventListener("compositionstart", onStart);
       el.removeEventListener("compositionend", onEnd);

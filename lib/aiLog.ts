@@ -113,7 +113,7 @@ export function aiLines(log: ReturnType<typeof aiLog>): { uses: string[]; own: s
   const own = answers.length
     ? [
         `직접 채운 곳: 글자리의 빈 곳 찾기가 물은 질문에 모둠원이 답해서 ${answers.length}곳을 채웠습니다 (${[...who].map(([n, k]) => `${n} ${k}곳`).join(", ")}).` +
-          (tidied ? ` 그중 ${tidied}곳은 글자리 AI가 답의 띄어쓰기와 말끝만 다듬었습니다.` : ""),
+          (tidied ? ` 그중 ${tidied}곳은 글자리 AI가 답의 띄어쓰기·조사·말끝·줄임말만 다듬었습니다.` : ""),
       ]
     : [];
   if (!uses.length && !drafts.length) return { uses: [], own };

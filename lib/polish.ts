@@ -233,7 +233,7 @@ export const prep = (s: string) =>
     .replace(/존나|졸라|존내|ㅈㄴ/g, "매우")
     .replace(/되서/g, "돼서").replace(/됬/g, "됐").replace(/되요/g, "돼요");
 /** 이보다 자신 없게 고른 글자가 있으면 쓰지 않는다 (cases.tsv 로 맞춤) */
-export const SURE = 0.5;
+export const SURE = 0.6;
 
 /* ---------- 믿어도 되는지 ---------- */
 const nums = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, "")).sort().join(" ");
@@ -269,7 +269,17 @@ function strange(answer: string, out: string, added: Set<string>) {
 /** 받침을 뗀 글자: 오타 고친 것("어쨋든" → "어쨌든")은 같은 글자로 본다 */
 const bare = (s: string) => s.replace(/[가-힣]/g, (c) => String.fromCharCode(c.charCodeAt(0) - ((c.charCodeAt(0) - 0xac00) % 28)));
 
-const LONE = /(?<=^|\s)(?:에|을|를|은|는|의|로|와|과|에서|으로)(?=\s|$)/g;
+const LONE = /(?<=^|\s)(?:에|을|를|은|는|이|가|도|만|의|로|와|과|에서|으로)(?=\s|$)/g;
+/** 군말·ㅋㅋ·단위·"약"을 뺀 한글만 */
+const flat = (s: string) => ko(s.replace(NOISE, " ").replace(FILLER, " ").replace(UNITS, "").replace(/(?<=^|\s)약(?=\s)/g, " ")).join("");
+const last = (s: string) => s.replace(NOISE, " ").replace(FILLER, " ").replace(/[.!?~…,]+/g, " ").trim().split(/\s+/).pop() ?? "";
+const JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+/** 끝말이 풀이말(했다·배우다가·빠져서)인지. 아니면 이름(보고서·저녁으로)이다 */
+function verbal(w: string) {
+  if (/(?:다|다가|고|며|면|니까|는데|지만|려고|도록|게|요|음|함|됨|임|짐|았|었|였|했|됐|던|할|한|된|는)$/.test(w)) return true;
+  const c = w.at(-2) ?? "", k = c.charCodeAt(0) - 0xac00;
+  return w.endsWith("서") && k >= 0 && k < 11172 && k % 28 === 0 && "ㅏㅓㅕㅐㅘㅝㅙ".includes(JUNG[Math.floor(k / 28) % 21]);
+}
 const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
 
 /** 다듬은 말을 써도 되는지: 숫자·영어는 그대로, 늘어난 것은 조금, 빠진 내용은 거의 없이, 글자 순서는 그대로 */
@@ -282,6 +292,12 @@ export function trust(answer: string, out: string, added?: Set<string>): boolean
   if (out.length > answer.length * 1.6 + 12) return false; // 같은 말을 되풀이했다
   if (added && strange(answer, out, added)) return false; // 글자를 맞바꿨다
   if (count(out, LONE) > count(answer, LONE)) return false; // 조사를 떼어 썼다 ("10번 중 에")
+  if (last(out) === last(answer) && !verbal(last(answer)) && flat(out).length > flat(answer).length) return false; // 이름에 조사를 끼웠다 ("국립농업과학원을 보고서")
+  const ws = out.split(/\s+/);
+  for (let i = 1; i < ws.length; i++) {
+    const [x, y] = [ws[i - 1], ws[i]];
+    if (x !== y && x.endsWith(y) && /[가-힣]/.test(y) && !answer.includes(x + " " + y)) return false; // 말끝을 한 번 더 ("빠져서 서")
+  }
   const twice = out.match(/([가-힣]{2,})\s+\1/);
   if (twice && !answer.includes(twice[1] + " " + twice[1])) return false; // 같은 말을 두 번 ("있어서 있어서")
   for (const [x] of answer.matchAll(/([가-힣])\1/g)) if (!out.includes(x)) return false; // 겹친 글자가 줄었다 ("미리리터" → "미리터")
