@@ -233,7 +233,7 @@ export const prep = (s: string) =>
     .replace(/존나|졸라|존내|ㅈㄴ/g, "매우")
     .replace(/되서/g, "돼서").replace(/됬/g, "됐").replace(/되요/g, "돼요");
 /** 이보다 자신 없게 고른 글자가 있으면 쓰지 않는다 (cases.tsv 로 맞춤) */
-export const SURE = 0.3;
+export const SURE = 0.5;
 
 /* ---------- 믿어도 되는지 ---------- */
 const nums = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, "")).sort().join(" ");
@@ -282,6 +282,9 @@ export function trust(answer: string, out: string, added?: Set<string>): boolean
   if (out.length > answer.length * 1.6 + 12) return false; // 같은 말을 되풀이했다
   if (added && strange(answer, out, added)) return false; // 글자를 맞바꿨다
   if (count(out, LONE) > count(answer, LONE)) return false; // 조사를 떼어 썼다 ("10번 중 에")
+  const twice = out.match(/([가-힣]{2,})\s+\1/);
+  if (twice && !answer.includes(twice[1] + " " + twice[1])) return false; // 같은 말을 두 번 ("있어서 있어서")
+  for (const [x] of answer.matchAll(/([가-힣])\1/g)) if (!out.includes(x)) return false; // 겹친 글자가 줄었다 ("미리리터" → "미리터")
   if (count(out, /,/g) > count(answer, /,/g) && !/랑|하고|그리고|및|이나|[,·/]/.test(answer)) return false; // 없던 쉼표: 한 말을 둘로 나눴다
   const [a, b] = [ko(core(answer)), ko(out)];
   if (a.length >= 5 && b.length < a.length * 0.6) return false; // 내용이 빠졌다

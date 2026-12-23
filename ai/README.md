@@ -16,7 +16,7 @@
 pip install torch numpy kiwipiepy
 python -I wiki.py sents.txt 위키백과-*.tfrecord          # 문장 뽑기 (tfds wikipedia/20230601.ko)
 python -I gen.py sents.txt pairs.tsv 1200000 11 4       # 학습 짝 만들기
-PY=python bash run.sh pairs.tsv run 3600               # 학습 3600걸음. 800걸음마다 저장하고 새로 띄운다(메모리). 끊기면 같은 명령으로 이어서
+JEMALLOC=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 PY=python bash run.sh pairs.tsv run 3600               # 학습 3600걸음. 600걸음마다 저장하고 새로 띄운다(메모리). 끊기면 같은 명령으로 이어서
 python -I export.py run/last.pt run/wl.json ../public/ai/polish-2.bin
 ```
 
