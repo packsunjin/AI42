@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function CopyButton({ text }: { text: string }) {
+export default function CopyButton({ text, label = "복사" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -13,7 +13,7 @@ export default function CopyButton({ text }: { text: string }) {
         setDone(true);
       }}
     >
-      {done ? "복사됨" : "복사"}
+      {done ? "복사됨" : label}
     </button>
   );
 }

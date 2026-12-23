@@ -240,6 +240,19 @@ function migrate(db: DatabaseSync): DatabaseSync {
     user_id    INTEGER NOT NULL REFERENCES users(id),
     expires_at TEXT NOT NULL
   )`);
+  // 질문 연습 (lib/viva.ts). 답은 쓴 사람만 본다
+  db.exec(`CREATE TABLE IF NOT EXISTS drills (
+    doc_id   INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+    user_id  INTEGER NOT NULL REFERENCES users(id),
+    qid      TEXT NOT NULL,
+    question TEXT NOT NULL,
+    answer   TEXT NOT NULL,
+    ok       INTEGER NOT NULL,
+    seconds  INTEGER NOT NULL,
+    tries    INTEGER NOT NULL DEFAULT 1,
+    at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (doc_id, user_id, qid)
+  )`);
   addColumn(db, "teams", "ref_code", "TEXT");
   addColumn(db, "teams", "referred_by", "INTEGER");
   addColumn(db, "orders", "ref_team_id", "INTEGER");

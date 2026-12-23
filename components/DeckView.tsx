@@ -258,6 +258,9 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
             <button type="button" className="btn btn-sm" disabled={!slides.length} onClick={() => (setStep(0), setMode("practice"))}>
               시간 재면서 연습하기
             </button>
+            <Link href={`/docs/${docId}/practice`} className="btn btn-sm">
+              선생님 질문 연습
+            </Link>
             {names.length > 1 && !readOnly && (
               <button type="button" className="btn btn-sm" onClick={() => set({ slides: share(slides, names) })}>
                 말하는 시간 똑같이 나누기

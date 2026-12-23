@@ -231,6 +231,24 @@ export function asksOf(paper: Paper, o: { kind: string; team: boolean }): Ask[] 
   return out;
 }
 
+/* ---------- 누가 쓴 부분인지 ---------- */
+
+/** 이 문장들을 누가 썼는지. null: 직접 친 글이 아님(AI 제안, 가져온 파일). undefined: 모름 */
+export function writerOf(runs: { text: string; userId: number | null }[], quote: string[]): number | null | undefined {
+  const full = runs.map((r) => r.text).join("");
+  const n = new Map<number | null, number>();
+  for (const s of quote) {
+    const at = full.indexOf(s);
+    let from = 0;
+    for (const r of at < 0 ? [] : runs) {
+      const both = Math.min(from + r.text.length, at + s.length) - Math.max(from, at);
+      if (both > 0) n.set(r.userId, (n.get(r.userId) ?? 0) + both);
+      from += r.text.length;
+    }
+  }
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 /* ---------- 답 살펴보기 ---------- */
 
 const flat = (s: string) => digits(s).replace(/[\s'"‘’“”·,.!?()~-]/g, "").toLowerCase();

@@ -44,6 +44,9 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
               발표
             </Link>
           )}
+          <Link href={`/docs/${doc.id}/practice`} className="btn">
+            질문 연습
+          </Link>
           <Link href={`/docs/${doc.id}/history`} className="btn">
             버전 기록
           </Link>
