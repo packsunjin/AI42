@@ -18,7 +18,7 @@ def greedy(s):
     for _ in range(min(MAXLEN - 1, src.shape[1] * 2 + 12)):
         hid = m.decode(torch.tensor([out]), mem, mm)[:, -1]
         nxt = allowed[m.logits(hid, allowed).argmax(-1)].item()
-        if nxt == EOS: return decode(out[1:])
+        if nxt == EOS: return decode(out[1:]).strip()
         out.append(nxt)
     return ''
 for line in open(sys.argv[3]):

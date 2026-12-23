@@ -13,7 +13,7 @@ self.onmessage = async (e: MessageEvent<{ id: number; url: string; text: string 
     }).then(load);
     const m = await model;
     const out = text ? run(m, text) : "";
-    self.postMessage({ id, out: out && trust(text, out) ? out : null });
+    self.postMessage({ id, out: out && trust(text, out, m.added) ? out : null });
   } catch {
     model = null; // 다음에 다시 받아 본다
     self.postMessage({ id, out: null, failed: true });

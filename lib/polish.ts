@@ -13,6 +13,7 @@ export type Model = {
   d: number; h: number; maxlen: number; step: number;
   rows: Map<number, number>; table: F32; cho: F32; jung: F32; jong: F32; pe: F32; pd: F32; bias: F32;
   enc: Layer[]; dec: Layer[]; ne: Norm; nd: Norm; wl: number[];
+  added: Set<string>; // 더해도 되는 글자 (wl 을 글자로)
 };
 
 /* ---------- 글자 ↔ 번호 ---------- */
@@ -83,7 +84,7 @@ export function load(buf: ArrayBuffer): Model {
     cho: get("emb.cho"), jung: get("emb.jung"), jong: get("emb.jong"), pe: get("pe"), pd: get("pd"), bias: get("bias"),
     enc: Array.from({ length: count("enc.") }, (_, i) => layer(`enc.${i}`, false)),
     dec: Array.from({ length: count("dec.") }, (_, i) => layer(`dec.${i}`, true)),
-    ne: norm("ne"), nd: norm("nd"), wl: head.wl,
+    ne: norm("ne"), nd: norm("nd"), wl: head.wl, added: new Set(head.wl.map((i) => toText([i]))),
   };
 }
 
@@ -211,7 +212,7 @@ export function run(m: Model, text: string): string {
       for (let i = 0; i < d; i++) s += y[i] * W[a * d + i];
       if (s > top) (top = s), (best = pick[a]);
     }
-    if (best === EOS) return toText(out);
+    if (best === EOS) return toText(out).trim();
     out.push(best);
     prev = best;
   }
@@ -237,14 +238,30 @@ function core(s: string) {
 const ko = (s: string) => [...s].filter((c) => /[가-힣]/.test(c));
 const cho = (c: string) => Math.floor((c.charCodeAt(0) - 0xac00) / 588);
 
-/** 다듬은 말을 써도 되는지: 숫자·영어는 그대로, 늘어난 것은 조금, 빠진 내용은 거의 없이 */
-export function trust(answer: string, out: string): boolean {
+/** 답에 없던 두 글자 짝 (조사·말끝이 아닌 글자끼리). 글자를 맞바꾸거나("기사" → "사기") 엉뚱하게 이으면 생긴다 */
+function strange(answer: string, out: string, added: Set<string>) {
+  const flat = bare(answer.replace(/\s+/g, ""));
+  for (const w of out.split(/\s+/)) {
+    const k = [...w];
+    for (let i = 1; i < k.length; i++) {
+      const [x, y] = [k[i - 1], k[i]];
+      if (/^[가-힣]{2}$/.test(x + y) && !added.has(x) && !added.has(y) && !flat.includes(bare(x + y))) return true;
+    }
+  }
+  return false;
+}
+/** 받침을 뗀 글자: 오타 고친 것("어쨋든" → "어쨌든")은 같은 글자로 본다 */
+const bare = (s: string) => s.replace(/[가-힣]/g, (c) => String.fromCharCode(c.charCodeAt(0) - ((c.charCodeAt(0) - 0xac00) % 28)));
+
+/** 다듬은 말을 써도 되는지: 숫자·영어는 그대로, 늘어난 것은 조금, 빠진 내용은 거의 없이, 글자 순서는 그대로 */
+export function trust(answer: string, out: string, added?: Set<string>): boolean {
   if (!out.trim()) return false;
   if (nums(answer) !== nums(out)) return false;
   const ok = latin(answer);
   for (const [re, u] of UNIT_FIX) if (re.test(answer)) ok.add(u);
   for (const w of latin(out)) if (!ok.has(w)) return false;
   if (out.length > answer.length * 1.6 + 12) return false; // 같은 말을 되풀이했다
+  if (added && strange(answer, out, added)) return false; // 글자를 맞바꿨다
   const [a, b] = [ko(core(answer)), ko(out)];
   if (a.length >= 5 && b.length < a.length * 0.6) return false; // 내용이 빠졌다
   const end = a.slice(-2), tail = b.slice(-6);
