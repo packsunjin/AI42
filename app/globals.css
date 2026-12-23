@@ -3950,7 +3950,7 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   .deck-parts li > :last-child { flex: none; color: var(--ink-2); }
   .deck-themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .deck-themes button { display: grid; justify-items: stretch; gap: 5px; min-height: 0; padding: 4px; border: 0; background: none; box-shadow: none; font-size: 12.5px; font-weight: 600; }
-  .deck-themes i { display: grid; place-items: center; aspect-ratio: 1.25; border-radius: 8px; border: 1px solid rgb(0 0 0 / 0.1); font-style: normal; font-size: 19px; }
+  .deck-themes i { display: grid; place-items: center; width: 100%; aspect-ratio: 1.25; border-radius: 8px; border: 1px solid rgb(0 0 0 / 0.1); font-style: normal; font-size: 19px; }
   .deck-themes button[aria-checked="true"] i { outline: 3px solid var(--star); outline-offset: 2px; }
   .deck-new { max-width: 640px; }
   .deck-minutes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
@@ -3987,27 +3987,28 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   }
 
   /* 전체 화면 */
-  .show { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: #000; color: #fff; outline: 0; }
-  .show-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: size; }
-  .show-page { position: absolute; inset: 0; margin: auto; width: min(100cqw, 100cqh * 16 / 9); height: min(100cqh, 100cqw * 9 / 16); }
-  .show .slide { border-radius: 0; }
-  .show-warp { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .show-dark { position: absolute; inset: 0; background: #000; }
-  .show-bar { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; transition: opacity 0.3s; }
-  .show-bar button { background: rgb(16 18 47 / 0.86); }
-  .show-idle { cursor: none; }
-  .show-idle:not(.show-practice) .show-bar { opacity: 0; pointer-events: none; }
-  .show-script { flex: none; max-height: 40dvh; min-height: 24dvh; overflow-y: auto; padding: 14px clamp(16px, 6vw, 90px) 70px; background: #10122f; font-size: clamp(17px, 1.9vw, 26px); line-height: 1.7; word-break: keep-all; }
-  .show-script p { margin: 0; color: #fff; max-width: 60em; font-size: inherit; line-height: inherit; }
-  .show-script .show-time { display: flex; align-items: baseline; gap: 6px; font-size: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .show-time b { font-size: 24px; color: #fff; }
-  .show-time span { margin-left: auto; font-weight: 700; }
-  .show-report { width: min(720px, 100%); max-height: 100%; margin: auto; padding: 28px 20px; overflow-y: auto; }
-  .show-report ol { margin: 20px 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-  .show-report li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 72px; gap: 12px; align-items: center; }
-  .show-report li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .show-report li i { height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--star); }
-  .show-report li b { font-variant-numeric: tabular-nums; }
+  .talk { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: #000; color: #fff; outline: 0; }
+  .talk-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: size; }
+  .talk-page { position: absolute; inset: 0; margin: auto; width: min(100cqw, 100cqh * 16 / 9); height: min(100cqh, 100cqw * 9 / 16); }
+  .talk .slide { border-radius: 0; }
+  .talk-warp { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .talk-dark { position: absolute; inset: 0; background: #000; }
+  .talk-bar { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; transition: opacity 0.3s; }
+  .talk-bar button { background: rgb(16 18 47 / 0.86); }
+  .talk-idle { cursor: none; }
+  .talk-idle:not(.talk-practice) .talk-bar { opacity: 0; pointer-events: none; }
+  .talk-script { flex: none; max-height: 40dvh; min-height: 24dvh; overflow-y: auto; padding: 14px clamp(16px, 6vw, 90px) 70px; background: #10122f; font-size: clamp(17px, 1.9vw, 26px); line-height: 1.7; word-break: keep-all; }
+  .talk-script p { margin: 0; color: #fff; max-width: 60em; font-size: inherit; line-height: inherit; }
+  .talk-script .talk-time { display: flex; align-items: baseline; gap: 6px; font-size: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .talk-time b { font-size: 24px; color: #fff; }
+  .talk-time span { margin-left: auto; font-weight: 700; }
+  .talk-report { width: min(720px, 100%); max-height: 100%; margin: auto; padding: 28px 20px; overflow-y: auto; }
+  .talk-report h2 { margin: 0 0 10px; font-size: 34px; }
+  .talk-report ol { margin: 20px 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .talk-report li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 72px; gap: 12px; align-items: center; }
+  .talk-report li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .talk-report li i { height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--star); }
+  .talk-report li b { font-variant-numeric: tabular-nums; }
 
   @media (max-width: 980px) {
     .deck { grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -4022,12 +4023,12 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .show-out-next, .show-out-back { animation: show-out 0.45s ease-in both; }
-  .show-in-next, .show-in-back { animation: show-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .show-out-next, .show-in-back { --far: 1.5; }
-  .show-out-back, .show-in-next { --far: 0.72; }
-  @keyframes show-out { to { opacity: 0; scale: var(--far); } }
-  @keyframes show-in { from { opacity: 0; scale: var(--far); } }
+  .talk-out-next, .talk-out-back { animation: talk-out 0.45s ease-in both; }
+  .talk-in-next, .talk-in-back { animation: talk-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .talk-out-next, .talk-in-back { --far: 1.5; }
+  .talk-out-back, .talk-in-next { --far: 0.72; }
+  @keyframes talk-out { to { opacity: 0; scale: var(--far); } }
+  @keyframes talk-in { from { opacity: 0; scale: var(--far); } }
   .slide-live .slide-chart { animation: chart-in 1.1s 0.35s cubic-bezier(0.4, 0.1, 0.2, 1) both; }
   @keyframes chart-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
   .slide-live .slide-stars .new { animation: star-in 0.9s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }

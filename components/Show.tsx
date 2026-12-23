@@ -115,34 +115,34 @@ export default function Show({ of, n, go, close, practice, target = 0 }: { of: S
   const all = spent.reduce((a, b) => a + (b || 0), 0);
   const over = all - target;
   return createPortal(
-    <div ref={box} className={`show${idle ? " show-idle" : ""}${practice ? " show-practice" : ""}`} tabIndex={-1} role="dialog" aria-label="발표 화면">
+    <div ref={box} className={`talk${idle ? " talk-idle" : ""}${practice ? " talk-practice" : ""}`} tabIndex={-1} role="dialog" aria-label="발표 화면">
       {report ? (
         <Report of={of} spent={spent} all={all} over={over} target={target} close={() => leave.current()} />
       ) : (
         <>
-          <div className="show-stage" onClick={(e) => move.current(e.clientX < innerWidth / 3 ? -1 : 1)}>
+          <div className="talk-stage" onClick={(e) => move.current(e.clientX < innerWidth / 3 ? -1 : 1)}>
             {old && laid[old.i] && (
-              <div key={`old${old.i}`} className={`show-page show-out-${old.way}`} aria-hidden>
+              <div key={`old${old.i}`} className={`talk-page talk-out-${old.way}`} aria-hidden>
                 <SlideView of={of} laid={laid[old.i]} />
               </div>
             )}
-            <div key={at} className={`show-page${old ? ` show-in-${old.way}` : ""}`}>
+            <div key={at} className={`talk-page${old ? ` talk-in-${old.way}` : ""}`}>
               <SlideView of={of} laid={laid[at]} live />
             </div>
             {of.theme.id === "sky" && <Warp turn={at} />}
-            {dark && <div className="show-dark" />}
+            {dark && <div className="talk-dark" />}
           </div>
           <p className="sr-only" aria-live="polite">{`${at + 1}장, ${laid[at].slide.title}`}</p>
           {practice && (
-            <div className="show-script">
-              <p className="show-time">
+            <div className="talk-script">
+              <p className="talk-time">
                 <b>{clock(seconds)}</b> / {clock(target)}
                 {laid[at].slide.who && <span>{laid[at].slide.who}</span>}
               </p>
               <p>{laid[at].slide.script || "이 장에는 대본이 없어요."}</p>
             </div>
           )}
-          <div className="show-bar">
+          <div className="talk-bar">
             <button type="button" className="btn btn-sm" onClick={() => move.current(-1)} disabled={at === 0}>
               이전
             </button>
@@ -167,7 +167,7 @@ function Report({ of, spent, all, over, target, close }: { of: Slides; spent: nu
   const longest = Math.max(1, ...spent.map((s) => s || 0));
   const long = spent.map((s, i) => ({ i, more: (s || 0) - secondsOf(of.laid[i]?.slide.script ?? "") })).sort((a, b) => b.more - a.more)[0];
   return (
-    <div className="show-report">
+    <div className="talk-report">
       <h2>{sayTime(all)} 걸렸어요</h2>
       <p>
         {Math.abs(over) < target * 0.12 ? `목표 ${sayTime(target)}에 거의 맞아요.` : over > 0 ? `목표 ${sayTime(target)}보다 ${sayTime(over)} 길어요. 막대가 가장 긴 장의 대본부터 줄여 보세요.` : `목표 ${sayTime(target)}보다 ${sayTime(-over)} 짧아요. 숫자나 그래프를 보여 주는 장에서 한 문장씩 더 말해 보세요.`}
@@ -227,5 +227,5 @@ function Warp({ turn }: { turn: number }) {
       c.clearRect(0, 0, w, h);
     };
   }, [turn]);
-  return <canvas ref={ref} className="show-warp" aria-hidden />;
+  return <canvas ref={ref} className="talk-warp" aria-hidden />;
 }
