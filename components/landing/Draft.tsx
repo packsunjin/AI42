@@ -9,6 +9,7 @@ import { CARRY } from "@/components/Carry";
 import { headingLines } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, spaced, type Edit, type Gap } from "@/lib/gaps";
 import { clean, isNo } from "@/lib/tone";
+import { polish, warm } from "@/lib/polishClient";
 
 const Made = dynamic(() => import("./Made"), { ssr: false });
 
@@ -61,6 +62,8 @@ export default function Draft() {
   const [own, setOwn] = useState(false); // 내 초안을 넣었는지
   const [paste, setPaste] = useState<string | null>(null); // 붙여 넣는 중
   const [say, setSay] = useState("");
+  const [tidy, setTidy] = useState<Record<string, string>>({}); // 적은 답 → 글자리 AI가 다듬은 답
+  const [busy, setBusy] = useState(false);
   const now = steps[steps.length - 1];
   const hidden = useMemo(() => new Set(now.kept), [now]);
   const gaps = useMemo(() => findGaps(now.text, "report", hidden).filter((g) => g.make || g.cuts), [now, hidden]);
@@ -68,8 +71,28 @@ export default function Draft() {
   const g: Gap | undefined = gaps[0];
   const chips = own || !g ? [] : (Object.entries(SAY).find(([rule]) => g.id.startsWith(rule))?.[1] ?? []);
 
-  function answer(a: string) {
+  // 적다가 멈추면 글자리 AI가 이 기기에서 답을 다듬는다
+  useEffect(() => {
+    const a = say.trim();
+    if (!a || Object.hasOwn(tidy, a) || isNo(a)) return;
+    const t = setTimeout(() => polish(a).then((p) => p && setTidy((d) => ({ ...d, [a]: p }))), 300);
+    return () => clearTimeout(t);
+  }, [say, tidy]);
+  const better = (a: string) => {
+    const p = Object.hasOwn(tidy, a.trim()) ? tidy[a.trim()] : "";
+    return p && clean(p) !== clean(a) ? p : "";
+  };
+
+  /** typed: 직접 적은 답. 다듬은 답이 아직 없으면 잠깐 기다린다 */
+  async function answer(said: string, typed = false) {
     if (!g) return;
+    let a = said;
+    if (typed && !isNo(said)) {
+      setBusy(true);
+      const p = better(said) || (await Promise.race([polish(said), new Promise<null>((r) => setTimeout(() => r(null), 3000))]));
+      setBusy(false);
+      if (p) a = p;
+    }
     setSay("");
     const step = (x: Partial<Step>) => setSteps((s) => [...s, { ...now, n: now.n + 1, last: "", ...x }]);
     // 안 한 일이면 그 문장을 뺀다. 새로 넣는 자리였으면 그냥 넘어간다
@@ -165,7 +188,7 @@ export default function Draft() {
                 className="gap big"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (clean(say)) answer(say);
+                  if (clean(say) && !busy) answer(say, true);
                 }}
               >
                 <b>{g.ask}</b>
@@ -174,14 +197,15 @@ export default function Draft() {
                   <button type="button" className="btn-primary" onClick={() => answer("")}>한 번에 지우기</button>
                 ) : (
                   <div className="gap-in">
-                    <input aria-label={g.ask} value={say} placeholder={g.hint || "짧게 답해도 돼요"} maxLength={200} autoComplete="off" onChange={(e) => setSay(e.target.value)} />
-                    <button type="submit" className="btn-sm" disabled={!clean(say)}>{isNo(say) ? "빼기" : "넣기"}</button>
+                    <input aria-label={g.ask} value={say} placeholder={g.hint || "대충 적어도 돼요"} maxLength={200} autoComplete="off" onFocus={warm} onChange={(e) => setSay(e.target.value)} />
+                    <button type="submit" className="btn-sm" disabled={!clean(say) || busy}>{busy ? "다듬는 중…" : isNo(say) ? "빼기" : "넣기"}</button>
                   </div>
                 )}
+                {better(say) && <small aria-live="polite">글자리 AI가 다듬어서 넣어요: “{better(say)}”</small>}
                 {chips.length > 0 && (
                   <div className="polish-say">
                     {chips.map((a) => (
-                      <button key={a} type="button" className="try-fix" onClick={() => answer(a)}>{a}</button>
+                      <button key={a} type="button" className="try-fix" disabled={busy} onClick={() => answer(a)}>{a}</button>
                     ))}
                   </div>
                 )}

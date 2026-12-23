@@ -18,7 +18,7 @@ export async function PUT(req: Request, { params }: Params) {
   const d = await req.json().catch(() => null);
   const text = String(d?.text ?? "").trim();
   if (!text) return jsonError(400, "넣은 문장이 없어요.");
-  saveAnswer(ctx.doc.id, ctx.user.id, String(d?.question ?? ""), text, d?.ai === true);
+  saveAnswer(ctx.doc.id, ctx.user.id, String(d?.question ?? ""), text, d?.ai === true ? 1 : d?.ai === "local" ? 2 : 0);
   return NextResponse.json({ ok: true });
 }
 

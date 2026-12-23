@@ -12,6 +12,7 @@ import { later } from "@/lib/later";
 import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
 import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
+import { polish, warm } from "@/lib/polishClient";
 
 /** 빈 곳 하나를 채운 결과. 못 했으면 이유(string) */
 export type Filled = { undo: () => boolean; text: string } | string;
@@ -58,6 +59,9 @@ export default function GapPanel({
   const [busy, setBusy] = useState("");
   const [all, setAll] = useState(false);
   const [key, setKey] = useState("");
+  const [smooth, setSmooth] = useState<Record<string, string>>({}); // 답 → 글자리 AI가 다듬은 답
+  const [plain, setPlain] = useState<string[]>([]); // "내가 쓴 대로"를 누른 질문
+  const sent = useRef(new Set<string>());
   const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -66,6 +70,20 @@ export default function GapPanel({
     } catch {}
   }, [store]);
   useEffect(() => setKey(box().getItem(KEY_STORAGE) ?? ""), [open]);
+  // 글자리 AI(이 기기에서 돈다)가 답을 다듬는다. 적다가 멈추면 다듬고, 되면 미리 보기가 바뀐다
+  useEffect(() => {
+    if (open || one) warm();
+  }, [open, one]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      for (const a of Object.values(answers).map((x) => x.trim())) {
+        if (!a || sent.current.has(a) || isNo(a) || isYes(a)) continue;
+        sent.current.add(a);
+        void polish(a).then((p) => p && setSmooth((s) => ({ ...s, [a]: p })));
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [answers]);
   // 고른 질문을 목록 맨 위로 올린다. 그래야 답을 적어서 미리 보기가 생겨도 입력칸이 움직이지 않는다
   const typing = Boolean(answers[active]?.trim());
   const last = useRef("");
@@ -92,6 +110,7 @@ export default function GapPanel({
   function answer(id: string, v: string) {
     save({ ...answers, [id]: v });
     setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
+    setPlain((p) => p.filter((k) => k !== id));
   }
   /** 끝난 질문들의 답을 치우고, 되돌릴 수 있게 남긴다 */
   function done(gs: Gap[], undo: () => boolean, say: string) {
@@ -104,6 +123,13 @@ export default function GapPanel({
   }
 
   const said = (g: Gap) => answers[g.id] ?? "";
+  /** 넣을 답: 글자리 AI가 다듬었으면 그것 */
+  const use = (g: Gap) => {
+    const k = said(g).trim();
+    const p = Object.hasOwn(smooth, k) ? smooth[k] : ""; // 답이 "toString"이어도
+    return p && clean(p) !== clean(said(g)) && !plain.includes(g.id) ? p : said(g);
+  };
+  const tidy = (g: Gap) => use(g) !== said(g);
   /** AI가 보탠 것에 "맞아"라고 답했는지 */
   const right = (g: Gap) => Boolean(g.sure) && isYes(said(g));
   const has = (g: Gap) => Boolean(g.make && (clean(said(g)) || isNo(said(g)) || right(g)));
@@ -115,14 +141,14 @@ export default function GapPanel({
   /** 글에 넣고 기록한다 (AI 활용 내역, 기여도). 못 넣었으면 이유(string) */
   async function put(g: Gap) {
     const d = drafts[g.id];
-    const a = answers[g.id];
+    const a = use(g);
     // 같은 문장의 다른 빈칸을 먼저 채웠으면, 고쳐 둔 문장 대신 지금 문장에 답을 넣는다
     const r = await fill(g, (now) => (d && now.quote === g.quote ? d.text : now.make!(a)), d?.ai ? { answer: a } : undefined);
     if (typeof r === "string") return r;
     void fetch(`/api/docs/${docId}/gaps`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: g.ask, text: r.text, ai: d?.ai ?? false }),
+      body: JSON.stringify({ question: g.ask, text: r.text, ai: d?.ai ? true : tidy(g) ? "local" : false }),
     });
     return r.undo;
   }
@@ -213,7 +239,7 @@ export default function GapPanel({
     run("weave", async () => {
       const { sentences } = await ai<WovenT>({
         mode: "weave",
-        items: ready.map((g) => ({ quote: g.quote, place: g.place ?? "", ask: g.ask, answer: answers[g.id] })),
+        items: ready.map((g) => ({ quote: g.quote, place: g.place ?? "", ask: g.ask, answer: use(g) })),
       });
       const got = sentences.filter((s) => ready[s.n] && s.text.trim());
       setDrafts((d) => ({ ...d, ...Object.fromEntries(got.map((s) => [ready[s.n].id, { text: s.text.trim(), ai: true }])) }));
@@ -280,13 +306,22 @@ export default function GapPanel({
           <div className="gap-new">
             {g.note?.(said(g)) ? (
               <small role="alert">⚠ {g.note(said(g))}</small>
+            ) : drafts[g.id] ? (
+              <small>{drafts[g.id].ai ? "답을 AI가 이은 문장이에요. 고쳐도 돼요." : "이렇게 들어가요. 고쳐도 돼요."}</small>
+            ) : tidy(g) || plain.includes(g.id) ? (
+              <small>
+                {tidy(g) ? "글자리 AI가 답을 다듬었어요. 고쳐도 돼요. " : "적은 대로 넣어요. "}
+                <button type="button" className="btn-sm btn-ghost" onClick={() => setPlain((p) => (p.includes(g.id) ? p.filter((k) => k !== g.id) : [...p, g.id]))}>
+                  {tidy(g) ? "내가 쓴 대로" : "다듬은 대로"}
+                </button>
+              </small>
             ) : (
-              <small>{drafts[g.id]?.ai ? "답을 AI가 이은 문장이에요. 고쳐도 돼요." : "이렇게 들어가요. 고쳐도 돼요."}</small>
+              <small>이렇게 들어가요. 고쳐도 돼요.</small>
             )}
             <textarea
               aria-label="들어갈 문장"
               rows={2}
-              value={drafts[g.id]?.text ?? g.make!(answers[g.id]).trimStart()}
+              value={drafts[g.id]?.text ?? g.make!(use(g)).trimStart()}
               onChange={(e) => {
                 const text = e.target.value;
                 setDrafts((d) => ({ ...d, [g.id]: { text, ai: d[g.id]?.ai ?? false } }));
@@ -336,7 +371,7 @@ export default function GapPanel({
           <small>
             짧게 답하면 그 자리에 문장으로 들어가요. 답한 말만 넣어요.
             <br />
-            {standardOf(kind).label} 기준({updatedLabel()}). AI 없이 이 기기에서 찾아요.
+            {standardOf(kind).label} 기준({updatedLabel()}). 찾기와 다듬기는 이 기기에서 해요.
           </small>
           <div className="gap-list" ref={list}>
             {shown.map((g) => item(g))}

@@ -190,7 +190,9 @@ const RULES: Rule[] = [
     ask: "얼마에서 얼마로 바뀌었어?", hint: "예: 12cm에서 18cm로",
     put: number((s, m, a) => {
       const w = /^\S*\d\S*에서 \S*\d[^\s로]*$/.test(a) ? fillFrame("{}으로/로", a) : a;
-      return /로$/.test(w) ? s.slice(0, m.index) + w + s.slice(m.index! + m[1].length) : paren(s, a);
+      // "12cm에서 18cm로"나 "약 1.3배"는 "크게" 자리에 넣는다. 나머지는 괄호로
+      const by = /^(약 )?\d[\d.,]*\s?(배|%|℃|도|번|회|개|명|마리|초|분|시간|일|주|점|칸|[a-zA-Z/]+)$/.test(a);
+      return /로$/.test(w) || by ? s.slice(0, m.index) + w + s.slice(m.index! + m[1].length) : paren(s, a);
     }),
   },
   {

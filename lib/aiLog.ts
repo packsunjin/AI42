@@ -21,13 +21,15 @@ export type AiUse = {
   items: { find: string; replace: string; reason: string; status: string }[];
 };
 
-export function saveAnswer(docId: number, userId: number, question: string, text: string, ai: boolean) {
+/** ai: 0 직접, 1 답을 AI가 문장으로 이음, 2 글자리 AI가 답의 띄어쓰기·말끝을 다듬음 (이 기기에서) */
+export function saveAnswer(docId: number, userId: number, question: string, text: string, ai: 0 | 1 | 2) {
   db.prepare("INSERT INTO doc_answers (doc_id, user_id, question, text, ai) VALUES (?, ?, ?, ?, ?)").run(
-    docId, userId, question.slice(0, 300), text.slice(0, 2000), ai ? 1 : 0,
+    docId, userId, question.slice(0, 300), text.slice(0, 2000), ai,
   );
 }
 
 export type Answer = { user_id: number; name: string; question: string; text: string; ai: number; day: string };
+export const ANSWER_AI = ["", "답을 AI가 문장으로 이음", "글자리 AI가 답을 다듬음"];
 
 /** 질문에 답해서 채운 문장 중 지금 글에 남아 있는 것 (되돌리거나 지운 것은 빠진다) */
 export function answersOf(docId: number): Answer[] {
@@ -107,8 +109,12 @@ export function aiLines(log: ReturnType<typeof aiLog>): { uses: string[]; own: s
   const { uses, chars, answers, drafts, check } = log;
   const who = new Map<string, number>();
   for (const a of answers) who.set(a.name, (who.get(a.name) ?? 0) + 1);
+  const tidied = answers.filter((a) => a.ai === 2).length;
   const own = answers.length
-    ? [`직접 채운 곳: 글자리의 빈 곳 찾기가 물은 질문에 모둠원이 답해서 ${answers.length}곳을 채웠습니다 (${[...who].map(([n, k]) => `${n} ${k}곳`).join(", ")}).`]
+    ? [
+        `직접 채운 곳: 글자리의 빈 곳 찾기가 물은 질문에 모둠원이 답해서 ${answers.length}곳을 채웠습니다 (${[...who].map(([n, k]) => `${n} ${k}곳`).join(", ")}).` +
+          (tidied ? ` 그중 ${tidied}곳은 글자리 AI가 답의 띄어쓰기와 말끝만 다듬었습니다.` : ""),
+      ]
     : [];
   if (!uses.length && !drafts.length) return { uses: [], own };
   const kinds = [...new Set([...drafts, ...uses].map((u) => u.via))].join(", ");

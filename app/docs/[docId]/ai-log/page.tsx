@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { roleIn } from "@/lib/teams";
 import { getDoc } from "@/lib/docs";
-import { aiLog, aiLogText, JOB_SAID, placed } from "@/lib/aiLog";
+import { aiLog, aiLogText, ANSWER_AI, JOB_SAID, placed } from "@/lib/aiLog";
 import { partsOf } from "@/lib/added";
 import type { Job } from "@/lib/request";
 import CopyButton from "@/components/CopyButton";
@@ -93,7 +93,7 @@ export default async function AiLogPage({ params }: { params: Promise<{ docId: s
           <ol className="timeline">
             {log.answers.map((a, i) => (
               <li key={i}>
-                <b>{a.name}</b> <span className="muted">{a.day}{a.ai ? ", 답을 AI가 문장으로 이음" : ""}</span>
+                <b>{a.name}</b> <span className="muted">{a.day}{a.ai ? `, ${ANSWER_AI[a.ai]}` : ""}</span>
                 <blockquote>{a.question}</blockquote>
                 <div>{a.text}</div>
               </li>
