@@ -58,7 +58,7 @@ const weakSource = (a: string) =>
       ? "제목이나 쪽수까지 적어야 선생님이 찾아볼 수 있어요."
       : "";
 /** 언제, 무엇을 보고: 문장 앞에 붙인다 */
-const LINK = /^(이에|이를 통해|이로 인해|이로써|이런 과정에서|이 과정에서|이러한 과정을 통해|이 활동을 통해|이 경험을 통해|또한|그리고|그래서|따라서|나아가),?\s+/;
+const LINK = /^(이에|이를 통해|이로 인해|이로써|(이번|이|본|이런|이러한) (탐구|실험|활동|경험|과정|조사|연구|수업|발표|과제|프로젝트|기회)( ?(활동|과정))?(에서|(을|를) 통해서?|(을|를) 하면서)|또한|그리고|그래서|따라서|나아가),?\s+/;
 const lead: Put = (s, _m, a, tone) => {
   if (parse(a).kind === "clause") return `${toSentence(a, tone)} ${s}`;
   const w = clean(a);
@@ -182,7 +182,7 @@ const RULES: Rule[] = [
     re: /(일정한?|적당한?|충분한|소량의|적절한) ?(시간|기간|간격|양|농도|온도|거리|크기|비율|속도)(?!하)/,
     ask: (m) => `${fillFrame("{}이/가", m[2])} 정확히 얼마였어?`,
     hint: (m) => `예: ${{ 시간: "10분", 기간: "2주", 간격: "30분", 양: "5mL", 농도: "2%", 온도: "25℃", 거리: "10cm", 크기: "2cm", 비율: "1대 3", 속도: "초속 2m" }[m[2]]}`,
-    put: number((s, m, a) => (/시간|기간|양/.test(m[2]) ? splice(s, m.index!, m[0].length, a) : s.slice(0, m.index) + `${a} ${m[2]}` + s.slice(m.index! + m[0].length))),
+    put: number((s, m, a) => (/^간격(으로|을 두고)/.test(m[2] + s.slice(m.index! + m[0].length)) && /(마다|번)(씩)?$/.test(a) ? s.slice(0, m.index) + a + s.slice(m.index! + m[0].length).replace(/^(으로|을 두고)/, "") : /시간|기간|양/.test(m[2]) ? splice(s, m.index!, m[0].length, a) : s.slice(0, m.index) + `${a} ${m[2]}` + s.slice(m.index! + m[0].length))),
   },
   {
     id: "degree", not: /\d/, next: /\d/, group: 1, why: "얼마나인지 숫자가 없어요",
@@ -197,7 +197,7 @@ const RULES: Rule[] = [
     id: "survey", not: /\d/, next: /\d/, group: 1, why: "몇 명인지 없어요",
     re: /(설문|인터뷰|면담)( ?조사)?(를|을)? ?.{0,8}(하였|했|진행|실시|함)/,
     ask: "몇 명한테, 언제 물어봤어?", hint: "예: 5월에 우리 반 28명한테",
-    put: number((s, m, a) => `${s.slice(0, m.index)}${a}${/[에게서]$/.test(a) ? "" : "에게"} ${s.slice(m.index)}`),
+    put: number((s, m, a) => `${s.slice(0, m.index).replace(/\S+(에게|한테|[을를] 대상으로) *$/, "")}${a}${/[에게서]$/.test(a) ? "" : "에게"} ${s.slice(m.index)}`),
   },
   {
     id: "measure", not: /\d|매일|매주|매시간/, next: /\d/, unless: COUNTED, group: 1, why: "몇 번, 얼마 동안인지 없어요",
@@ -216,7 +216,7 @@ const RULES: Rule[] = [
     ask: "왜 그걸로 정했어?", hint: "예: 잎이 커서 전극을 꽂기 쉬웠어", put: (s, _m, a, tone) => `${s} ${toReason(a, tone)}`,
   },
   {
-    id: "hard", not: /때문|느라|[가-힣]서 .{0,14}(어려|힘들|문제|오류)/, next: /때문|느라|해결|고쳤|바꾸|바꿨|붙|그래서|다시|[아어여해와워려져]서 /, prev: SCENE, group: 1, why: "무엇이 어려웠는지 없어요",
+    id: "hard", not: /때문|느라|[가-힣](?<!에)서 .{0,14}(어려|힘들|문제|오류)/, next: /때문|느라|해결|고쳤|바꾸|바꿨|붙|그래서|다시|[아어여해와워려져]서 /, prev: SCENE, group: 1, why: "무엇이 어려웠는지 없어요",
     re: /(어려움|시행착오|문제점?|오류)(이|가|을|를|도)? ?(있었|겪|발생|생겼|거쳤|거치|많았)|힘들었|어려웠/,
     ask: "뭐가 어려웠고, 어떻게 풀었어?", hint: "예: 전극이 자꾸 빠져서 테이프로 붙였어", put: after("{}이/가 어려웠다"),
   },
@@ -248,7 +248,8 @@ const RULES: Rule[] = [
   {
     id: "important", group: 3, why: "까닭이 없어요",
     re: /중요하다고? ?(생각|느|할 수|본다)|(중요한|핵심적인|필수적인) (역할|요소|의미)/, not: /때문|왜냐|면 /, next: /때문|왜냐|면 /, prev: SCENE,
-    ask: "그게 없으면 어떻게 돼?", hint: "예: 온도가 다르면 뭐 때문에 달라졌는지 모르게 돼", put: after(),
+    ask: "그게 없으면 어떻게 돼?", hint: "예: 온도가 다르면 뭐 때문에 달라졌는지 모르게 돼",
+    put: (s, _m, a, tone) => `${s} ${toSentence(a.replace(/함$/, "해").replace(/됨$/, "돼").replace(/짐$/, "져"), tone)}`, // 못 함 → 못 한다
   },
   {
     id: "expect", next: /쓸 수 있/, group: 3, why: "누구에게 어디에 쓰이는지 없어요",

@@ -28,6 +28,7 @@ const respace = (s: string) =>
     .replace(/(?<![가-힣])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|몇|여러)(번|명|개|마리|장|그루|시간|달|잔|컵|병|가지|차례|배)(?=[가-힣]{0,2}(?:[\s,.?]|$))/g, "$1 $2")
     .replace(/(?<![가-힣])안(?=[했하한할함남날재좋]|나[누눔눴눠]|돼|됐|되|된|될|됨|됩|맞|줬|주[었지]|나[와왔오]|났|봤|가[고지서]|갔|왔|먹|썼|넣|잤|쟀|자라|자랐|커|컸|빠|생|들어|걸|끝|졌|찾|읽|배[웠워]|골|켜|켰|잡|뽑|꽂|바[꾸꿨꿔뀌]|놓|붙)/g, "안 ")
     .replace(/(?<![가-힣])못(?=해[봤봄보]|맞|쟀|재[고지서]|봤|보[고지]|줬|주[었지]|찾|읽|넣|먹|갔|가[고지서]|왔|오[고지]|끝|잡|뽑|꽂|들었|잤|썼|바[꾸꿨꿔]|놓|붙|구[했해하])/g, "못 ")
+    .replace(/(번|회|명|개|일|주|달|분|시간|초|도|%|배|살)정도/g, "$1 정도")
     .replace(/([가-힣])때(?=[에까부마는도가의]?[가-힣]?(?:[\s,.]|$))/g, afterL("때"))
     .replace(/([는던은을할볼될갈올줄쓸잴낼난간본한인된런])거(?=[\s,.]|$)/g, "$1 거")
     .replace(/([는던은한인된본간난런])([게걸건])(?=[\s,.]|$)/g, "$1 $2")
@@ -79,7 +80,7 @@ export function clean(answer: string): string {
     .replace(/(^|\s)거(?=[\s.]|$)/g, "$1것")
     .replace(/(?<=\s)걸(?=\s)/g, "것을")
     .replace(/(?<=\s)건(?=\s)/g, "것은")
-    .replace(/(?<=[는던은한인된본간난런]\s)게(?=\s)/g, "것이")
+    .replace(/(?<=[는던은한인된본간난런할볼될갈올]\s)게(?=\s)/g, "것이")
     .replace(/\s+/g, " ")
     .replace(/[\s.!?…,]+$/, "")
     .trim();
@@ -145,9 +146,11 @@ const PAST: Record<string, string> = { 옴: "왔", 씀: "썼", 짐: "졌", 남: 
 function mStem(a: string): Parsed | null {
   if (/[가-힣]봄$/.test(a) && !/(새|올|늦)봄$/.test(a)) return clause(a.slice(0, -1), "봤");
   if (BIEUP_UM.test(a)) return bieup(a); // 구하기 쉬움 → 쉽
-  if (/[을를] 그림$/.test(a)) return clause(a.slice(0, -1), "렸");
+  if (/([을를도]|다|직접|까지|같이|혼자) 그림$/.test(a)) return clause(a.slice(0, -1), "렸");
+  if (/[을를] (느낌|배움)$/.test(a)) return clause(a.slice(0, -1), a.endsWith("낌") ? "꼈" : "웠"); // 중요하다는 것을 느낌
+  if (/(안|못|자꾸|계속|잘) 움직임$/.test(a)) return clause(a.slice(0, -1), "였");
   // "소금이 많으면 늦게 남"처럼 늘 그렇다는 말은 지금 꼴로: 늦게 난다
-  if (/(면|수록) /.test(a) && jong(a[a.length - 1]) === 16 && !HADA_ADJ.test(a.slice(0, -1)) && !/[음임]$/.test(a) && !NOUN_M.test(a.replace(/ (?=\S$)/, "")))
+  if (/(면|수록) /.test(a) && jong(a[a.length - 1]) === 16 && !HADA_ADJ.test(a.slice(0, -1)) && !/([음임]|(생각|예상|예측|추측|짐작)함)$/.test(a) && !NOUN_M.test(a.replace(/ (?=\S$)/, "")))
     return clause(a.slice(0, -1), String.fromCharCode(a.charCodeAt(a.length - 1) - 16), true);
   if (/ 남$/.test(a)) return clause(a.slice(0, -1), /(안|못|게|빨리|거의|싹이|잘|먼저|리가|새가|차이가?|열이|오류가|고장이?) 남$/.test(a) ? "났" : "남았");
   if (/( |^)[줌뀜둠]$|[을를이가에로씩번도] [튐뜸셈잼뺌삼탐깸옴감]$/.test(a)) return clause(a.slice(0, -1), PAST[a[a.length - 1]]); // 많이 줌 → 많이 줬
@@ -180,15 +183,19 @@ export function parse(answer: string): Parsed {
   for (const e of AFTER_PAST) {
     if (a.endsWith(e) && [18, 20].includes(jong(a[a.length - e.length - 1]))) return clause("", a.slice(0, -e.length));
   }
-  const will = a.match(/^(.*[가-힣]) ?(것이?야|거야|거임|것임|거다|것이다|거예|건데|게|예정(?:이야|임|이다)?|계획(?:이야|임|이다)?)$/);
+  const will = !/(빨|달)래$/.test(a) && a.match(/^(.*[가-힣]) ?(것이?야|거야|거임|것임|거다|것이다|거예|건데|게|래|예정(?:이야|임|이다)?|계획(?:이야|임|이다)?)$/);
   if (will && jong(will[1][will[1].length - 1]) === 8) return clause(`${will[1]} ${/^(예정|계획)/.exec(will[2])?.[0] ?? "것"}`, "이");
   const like = a.match(/^(.*[가-힣]) ?듯(함|해|하다|싶어|싶음|싶다)?$/); // 느릴듯 → 느릴 것 같다
   if (like && [4, 8].includes(jong(like[1][like[1].length - 1]))) return clause(`${like[1]} 것 `, "같");
+  const told = a.match(/^(.*(?:[가-힣](?:으|하|쓰|이|리|지|보|주|추|오|내)|(?:^|\s)(?:하|쓰|내|보)))래$/); // 표 꼭 넣으래 → 넣으라고 했다
+  if (told) return clause(`${told[1]}라고 `, "했");
+  if (/(한|된|는|좋|많|싫|같)대$/.test(a) || (/대$/.test(a) && jong(a[a.length - 2]) === 20)) return clause(`${a.slice(0, -1)}다고 `, "했"); // 선생님이 잘했대 → 잘했다고 했다
+  if (/(마다|바다|소다|사이다|캐나다|수다|판다)$/.test(a)) return { kind: "noun", head: a };
   if (/길래[요\s.!?~ㅋㅎ]*$/.test(answer)) return { kind: "reason", head: a };
   if (/(때문|때문에|(?<!보고|설명|독|순|질|용|부|각|유|문|에)서|려고|려구|니까|느라고?|위해)$/.test(a) && !/에서$/.test(a)) return { kind: "reason", head: a };
   const be = a.match(/^(.*?)(이거든|입니다|인데|이지|이야|이다|이에|이예|예)$/);
   if (be && be[1]) return clause(be[1].replace(/\s?거$/, " 것").trim(), "이");
-  if (/[^해어아여돼되]야$/.test(a) && jong(a[a.length - 2]) === 0) return clause(a.slice(0, -1).replace(/\s?거$/, " 것").trim(), "이");
+  if (/[^해어아여돼되]야$/.test(a) && jong(a[a.length - 2]) < 1) return clause(a.slice(0, -1).replace(/\s?거$/, " 것").trim(), "이");
   if (/(한다|합니다)$/.test(a)) return clause(a.replace(/(한다|합니다)$/, ""), "하", true);
   if (/(된다|됩니다)$/.test(a)) return clause(a.replace(/(된다|됩니다)$/, ""), "되", true);
   if (/다$/.test(a) && a.length > 1) {
@@ -235,7 +242,23 @@ const DO = /[서고로] (실험|조사|비교|측정|관찰|분석|정리|탐구
 
 /** 틀(했다 꼴로 써 둔 것)에 답을 넣고 말끝을 맞춘다 */
 function framed(frame: string, word: string, tone: Tone): string {
-  if (frame === "{}이/가 맡았다" && ROLE.test(word)) frame = "{}을/를 맡았다";
+  if (frame === "{}이/가 맡았다") {
+    // "민수 실험 지은 표" → "민수는 실험, 지은은 표"
+    const w = word.split(/[,\s]+/);
+    if (w.length > 3 && w.length % 2 === 0 && w.every((x, i) => (i % 2 ? ROLE.test(x) : /^[가-힣]{2,3}$/.test(x) && !ROLE.test(x))))
+      word = w.map((x, i) => (i % 2 ? x + (i < w.length - 1 ? "," : "") : fillFrame("{}은/는", x))).join(" ");
+    if (ROLE.test(word)) frame = "{}을/를 맡았다";
+  }
+  if (frame === "{}을/를 직접 했다" && /([가-힣]{2}자|장|담당|역할)$/.test(word)) frame = "{}을/를 맡았다"; // 사회자
+  if (frame === "{}이/가 잘했다" && ROLE.test(word)) frame = "{}을/를 잘했다"; // 서준이 발표
+  if (/알아보았다$/.test(frame) && /(실험|조사|탐구)$/.test(word)) frame = "{}을/를 했다";
+  if (/ 것은 /.test(word)) frame = "{}이다"; // 바꾼 것은 농도, 같게 둔 것은 온도
+  if (/궁금/.test(frame) && /(적|많|빠르|느리|높|낮|길|짧|늦|크|작|같|다르|비슷하)게$/.test(word)) return `${word} 나올 것 ${conj("같았", tone)}`; // 가설: 3%에서 제일 적게
+  if (/수업$/.test(word)) frame = frame.replace("{} 수업에서", "{}에서");
+  else if (/시간$/.test(word)) frame = frame.replace("{} 수업에서", "{}에");
+  else if (WHEN.test(word)) frame = frame.replace("{} 수업에서 시작되었다", "{} 떠올랐다"); // 먹이그물 배우다가 떠올랐다
+  if (/[가-힣]까$/.test(word) && /궁금/.test(frame)) return `${word}?`; // 왜 늦을까 → 왜 늦을까?
+  if (/지$/.test(word)) frame = frame.replace("{}이/가 궁금", "{} 궁금"); // 왜 늦는지 궁금했다
   // "상추로 해보기" → "먼저 상추로 해볼 것이다"
   if (/것이다$/.test(frame) && (/ \S*[하보]기$/.test(word) || DO.test(word))) {
     const w = DO.test(word) ? word + "할" : word.slice(0, -2) + put(word[word.length - 2], 8);
@@ -243,34 +266,45 @@ function framed(frame: string, word: string, tone: Tone): string {
   }
   if (/[같하크작]게$/.test(word)) return `${word} ${conj("했", tone)}`; // 나머지는 같게 → 같게 했다
   if (frame.startsWith("{}과/와")) word = word.replace(/(이?랑|하고)$/, "");
-  if (/(많이|자세히|오래|다시|또|같이|더|제대로|꼼꼼히)$/.test(word)) frame = frame.replace("{}을/를", "{}");
-  const s = fillFrame(WHEN.test(word) && !/기억에/.test(frame) ? frame.replace(/\{\}(?:[가-힣]+\/[가-힣]+| 때문에)/, "{}") : frame, word);
+  if (/(많이|자세히|오래|다시|또|같이|더|제대로|꼼꼼히)$/.test(word)) frame = frame.replace("{}을/를", "{}").replace("{}부터 할", "{} 해 볼");
+  const s = fillFrame(WHEN.test(word) && !/기억에/.test(frame) ? frame.replace(/\{\}(?:[가-힣]+\/[가-힣]+| 때문에|에(?= ))/, "{}") : frame, word);
   const p = parse(s);
   return p.kind === "clause" ? end(p, tone) : s;
 }
+
+/** 이름만 말한 답이면 그 이름: "수학 시간이었" → "수학 시간". "값이 15%였"처럼 무엇이 어떻다는 말이면 없다 */
+const nameIn = (said: string) => {
+  const m = said.match(/^(.{1,30}?)(이었|였|이)$/);
+  return m && !/[은는이가도을를] |것$/.test(m[1]) && !/(보|붙|쓰|먹|끓|높|줄|녹|모|기|비|직|꼬|섞|놓|쌓)$/.test(m[1]) ? m[1] : null;
+};
 
 /** 답 → 글에 넣을 문장. frame 은 답이 낱말뿐일 때 쓰는 틀 */
 export function toSentence(answer: string, tone: Tone, frame = "{}이다"): string {
   const parts = answer.split(/(?<=[^\d\s])[.!]+\s+|\n+|(?<=\?)\s+/).filter((s) => clean(s));
   return parts
-    .map((s) => {
+    .map((s, i) => {
       if (/\?\s*$/.test(s)) return s.trim();
       const p = parse(s);
+      const name = p.kind === "clause" && parts.length === 1 && frame !== "{}이다" && nameIn(p.head + p.stem);
+      if (name) return framed(frame, name, tone) + "."; // 수학 시간이었어 → 수학 시간
       if (p.kind === "clause") return end(p, tone) + ".";
       if (p.kind === "reason") {
         const h = p.head;
+        if (/\?\s*$/.test(parts[i - 1] ?? "") && !/때문에?$/.test(h)) return `${h} 그렇게 ${conj("했", tone)}.`; // 왜 3번만 쟀나요? 하루뿐이라서
+        if (/것이다$/.test(frame) && /서$/.test(h)) return framed(frame.replace(/\{\}[가-힣/]+/, "{}"), h, tone) + "."; // 온도 바꿔서 → 온도 바꿔서 해 볼 것이다
         if (/때문에?$/.test(h)) return h.replace(/에$/, "") + conj("이", tone) + ".";
         // "봐서" + "{} 때문에 궁금해졌다" → 봐서 궁금해졌다
         const did = parts.length === 1 && frame.match(/^\{\} 때문에 (.+)$/)?.[1];
         if (did) return framed(`{} ${did}`, h, tone) + ".";
-        if (/려[고구]$/.test(h)) return `${h.replace(/구$/, "고")} ${conj("했", tone)}.`;
+        if (/려[고구]$/.test(h)) return `${h.replace(/구$/, "고")} ${/것이다$/.test(frame) ? conj("하", tone, true) : conj("했", tone)}.`;
         const is = !/[달몰빨골올잘놀말날갈]라서$|(^|\s)자라서$/.test(h) && h.match(/^(.*?)이?라서$/); // 꿈이 개발자라서 → 꿈이 개발자이다
         if (is) return is[1] + conj("이", tone) + ".";
         // 햇빛이 달라서 → 햇빛이 달랐다
         if (/서$/.test(h) && jong(h[h.length - 2]) === 0) return h.slice(0, -2) + conj(put(h[h.length - 2], 20), tone) + ".";
         return `${h} 그렇게 ${conj("했", tone)}.`;
       }
-      return framed(parts.length > 1 ? "{}이다" : frame, p.head, tone) + ".";
+      const s2 = framed(parts.length > 1 ? "{}이다" : frame, p.head, tone);
+      return /\?$/.test(s2) ? s2 : s2 + ".";
     })
     .join(" ");
 }
@@ -297,7 +331,7 @@ export function amountOf(answer: string): string | null {
   const m =
     clean(answer).match(
       /^(.*(?:번|회|명|개|분|시간|일|주|달|초|차례|씩|동안|정도|도|℃|%|[a-zA-Z]|에게|부터|까지))\s?(?:측정|관찰|반복|실험|조사|기록|사용|진행)?(?:했|쟀|봤|돌렸|걸렸|물어봤|썼|넣었|키웠|이었|였)[가-힣]*$/,
-    ) ?? clean(answer).match(/^(.*\d\S*로)\s?(?:떨어|줄|늘|커|작아|올|내려|바뀌|변|증가|감소|됐|되)[가-힣]*$/);
+    ) ?? clean(answer).match(/^(.*\d\S*로)\s?(?:떨어|줄|늘|커|작아|올|내려|바뀌|변|증가|감소|됐|되|빨라|느려|높아|낮아|많아|길어|짧아|달라)[가-힣]*$/);
   return m && m[1].length <= 30 && !/는데|지만|아서|어서/.test(m[1]) ? m[1] : null;
 }
 
