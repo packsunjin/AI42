@@ -63,11 +63,9 @@ export default function DocEditor({
   const [status, setStatus] = useState("저장됨");
   const [stop, setStop] = useState<"" | "login" | "gone">(""); // 더 저장할 수 없는 까닭
   const [count, setCount] = useState({ chars: 0, noSpace: 0, bytes: 0 });
-  const [preset, setPreset] = useState(() => {
-    const k = kindOf(kind).id;
-    const i = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(k === "selfeval" ? "setuk" : k);
-    return i >= 0 ? i : BYTE_PRESETS.length - 1;
-  });
+  const place = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(kind === "selfeval" ? "setuk" : kindOf(kind).id);
+  const record = place >= 0; // 생기부에 옮겨 적는 글: 글자 수 한도가 있고 표나 사진은 못 넣는다
+  const [preset, setPreset] = useState(record ? place : BYTE_PRESETS.length - 1);
   const limit = BYTE_PRESETS[preset].bytes;
   const [flags, setFlags] = useState<Flag[]>([]);
   const [plain, setPlain] = useState("");
@@ -596,16 +594,16 @@ export default function DocEditor({
             )}
             {!readOnly && (
               <>
-                <button type="button" className="btn-sm" onClick={() => openBlock("table")}>
-                  <Table2 size={14} /> 표
+                <button type="button" className={record ? "btn-sm hide-sm" : "btn-sm"} aria-label="표 넣기" onClick={() => openBlock("table")}>
+                  <Table2 size={14} /> <span className="hide-sm">표</span>
                 </button>
-                <button type="button" className="btn-sm" onClick={() => openBlock("photo")}>
-                  <ImageIcon size={14} /> 사진
+                <button type="button" className={record ? "btn-sm hide-sm" : "btn-sm"} aria-label="사진 넣기" onClick={() => openBlock("photo")}>
+                  <ImageIcon size={14} /> <span className="hide-sm">사진</span>
                 </button>
               </>
             )}
             <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
-              <Sparkles size={14} /> 키워드 우주
+              <Sparkles size={14} /> <span className="hide-sm">키워드</span> 우주
             </button>
             <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
               <Palette size={14} /> <span className="hide-sm">쓴 사람 색</span>
@@ -620,7 +618,7 @@ export default function DocEditor({
                 기재 주의 {flags.length}곳
               </button>
             )}
-            <select aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
+            <select className={record ? undefined : "hide-sm"} aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
               {BYTE_PRESETS.map((p, i) => (
                 <option key={p.label} value={i}>
                   {p.label}

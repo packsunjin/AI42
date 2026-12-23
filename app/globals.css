@@ -3804,7 +3804,7 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
     .paper-tools { gap: 6px; }
     .paper-tools .btn-sm { padding-inline: 9px; }
     .gap-btn { min-width: 84px; }
-    .paper-tools select { width: 94px; }
+    .paper-tools select { width: 88px; }
   }
 }
 
