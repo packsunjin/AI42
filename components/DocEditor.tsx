@@ -30,6 +30,13 @@ import { BYTE_PRESETS, kindOf } from "@/lib/templates";
 type Pasted = { text: string; old: string };
 const OPENING = "여는 중…";
 
+/** 화면이 준비되기 전에 누른 자리. React가 이어받으면서 커서를 맨 앞으로 보내기 때문에, 그 전에 읽어 둔다 */
+function tapped(): [number, number] | null {
+  if (typeof document === "undefined") return null; // 서버에는 화면이 없다
+  const t = document.activeElement;
+  return t instanceof HTMLTextAreaElement && t.matches(".ink textarea") ? [t.selectionStart, t.selectionEnd] : null;
+}
+
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
  * - 내가 쓴 것: textarea → Y.Text → 서버로 POST
@@ -69,6 +76,7 @@ export default function DocEditor({
   blank?: boolean; // 열었을 때 아직 아무것도 안 쓴 문서
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
+  const [early] = useState(tapped);
   const [status, setStatus] = useState(OPENING);
   const ready = status !== OPENING; // 그 전에 친 글자는 저장되지 않으므로 막아 둔다
   const [stop, setStop] = useState<"" | "login" | "gone">(""); // 더 저장할 수 없는 까닭
@@ -173,11 +181,7 @@ export default function DocEditor({
     recount();
     setCalm(el.value);
     setStatus((s) => (s === OPENING ? "저장됨" : s));
-    // 준비되기 전에 이미 글을 누르고 있었으면 React가 모른다. 다시 알려 줘야 인용과 표 넣을 자리가 커서를 따라온다
-    if (document.activeElement === el) {
-      el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-      document.dispatchEvent(new Event("selectionchange"));
-    }
+    if (early && document.activeElement === el) el.setSelectionRange(...early);
 
     // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
     let pending: Uint8Array[] = [];
@@ -422,7 +426,26 @@ export default function DocEditor({
       history.destroy();
       doc.destroy();
     };
-  }, [docId, teamId, initialState, meId, created, readOnly]);
+  }, [docId, teamId, initialState, meId, created, readOnly, early]);
+
+  // 커서를 따라간다: 인용할 글, 표 넣을 자리, 누른 빈 곳.
+  // React의 onSelect는 휴대폰에서 손잡이로 고른 글과, 화면이 준비되기 전에 누른 자리를 놓친다
+  const follow = useRef(() => {});
+  follow.current = () => {
+    const t = ta.current;
+    if (!t || document.activeElement !== t) return;
+    const [a, b] = [t.selectionStart, t.selectionEnd];
+    caret.current = a;
+    setQuote(t.value.slice(a, b).slice(0, 300));
+    const g = gapsOpen && a === b ? gaps.find((x) => x.quote && x.start <= a && x.start + x.quote.length >= a) : undefined;
+    if (g) setGapOn(g.id);
+  };
+  useEffect(() => {
+    const on = () => follow.current();
+    on();
+    document.addEventListener("selectionchange", on);
+    return () => document.removeEventListener("selectionchange", on);
+  }, [ready]);
 
   // 처음 한 번, 그리고 모르는 사람의 글이 보이면 (15초에 한 번까지) 쓴 사람 목록을 다시 받는다
   useEffect(() => {
@@ -829,17 +852,6 @@ export default function DocEditor({
               ? ""
               : "여기에 쓰기 시작하세요. 모둠원이 쓰는 내용도 실시간으로 보여요."
           }
-          onSelect={(e) => {
-            const t = e.currentTarget;
-            if (document.activeElement === t) caret.current = t.selectionStart;
-            setQuote(
-              t.value.slice(t.selectionStart, t.selectionEnd).slice(0, 300),
-            );
-            const g = gapsOpen && t.selectionStart === t.selectionEnd && document.activeElement === t
-              ? gaps.find((x) => x.quote && x.start <= t.selectionStart && x.start + x.quote.length >= t.selectionStart)
-              : undefined;
-            if (g) setGapOn(g.id);
-          }}
         />
         </div>
         {pasted && (
