@@ -10,7 +10,7 @@ import Carry from "@/components/Carry";
 import Dday from "@/components/Dday";
 import Now from "@/components/Now";
 import Logo from "@/components/Logo";
-import Avatar, { memberColor } from "@/components/Avatar";
+import Avatar, { memberColor, teamColors } from "@/components/Avatar";
 import Time from "@/components/Time";
 import { createTeam, joinTeam, toggleTask } from "../actions";
 
@@ -31,7 +31,7 @@ export default async function TeamsPage() {
           <p>
             {user.name}님,{" "}
             {teams.length === 0
-              ? "아직 모둠이 없어요. 모둠을 만들거나 초대 코드로 들어가세요."
+              ? "아직 모둠이 없어요. 모둠을 만들거나, 받은 초대 링크를 누르세요."
               : mine.length === 0
                 ? `모둠 ${teams.length}개를 하고 있어요.`
                 : `맡은 할 일이 ${mine.length}개 남았어요${soon ? `. 가장 가까운 마감은 ${dday(soon.due!)}예요` : ""}.`}
@@ -73,7 +73,7 @@ export default async function TeamsPage() {
               <Logo size={72} word={false} />
               <h2>참여한 모둠이 없어요</h2>
               <p className="muted">
-                팀장이라면 오른쪽에서 모둠을 만들고 초대 코드를 단톡방에 보내세요. 코드를 받았다면 아래 칸에 넣으면 돼요.
+                모둠을 만들고 초대 링크를 단톡방에 보내면 친구들이 눌러서 바로 들어와요. 초대 코드를 받았다면 아래 칸에 넣으세요.
               </p>
             </section>
           ) : (
@@ -84,7 +84,7 @@ export default async function TeamsPage() {
                 const p = teamProgress(t.id);
                 const due = [s.next, p.due].filter(Boolean).sort()[0];
                 return (
-                  <li key={t.id}>
+                  <li key={t.id} style={teamColors(members.map((m) => m.name))}>
                     <Link href={`/teams/${t.id}`} className="card team-card">
                       <span className="team-stripe" aria-hidden>
                         {members.slice(0, 6).map((m) => (

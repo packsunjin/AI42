@@ -31,7 +31,7 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
   return (
     <main className="narrow">
       <Link href={`/teams/${team.id}`} className="crumb">
-        {team.name}(으)로 돌아가기
+        {team.name}
       </Link>
       <div className="page-head">
         <div>
@@ -77,6 +77,11 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
               <td>선생님 초대 (읽기 전용)</td>
               <td>-</td>
               <td>가능</td>
+            </tr>
+            <tr>
+              <td>발표 끝 장의 &quot;글자리로 만들었어요&quot;</td>
+              <td>있음</td>
+              <td>없음</td>
             </tr>
             {serverAiEnabled() && (
               <tr>

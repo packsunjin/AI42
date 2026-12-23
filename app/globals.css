@@ -769,6 +769,7 @@ main {
 .composer button[type="submit"] {
   border-radius: 22px;
   min-height: 44px;
+  flex: none;
 }
 
 /* ---------- 문서: 원고지 ---------- */
@@ -1300,9 +1301,6 @@ tr:last-child td {
 }
 
 /* ---------- 결제 ---------- */
-.pass-box {
-  max-width: 560px;
-}
 .pass-box .price {
   font-size: 40px;
   font-weight: 700;
@@ -1358,6 +1356,11 @@ tr:last-child td {
   }
   .card {
     padding: 14px;
+  }
+  .card > table :is(th, td) {
+    padding: 10px 7px;
+    white-space: normal; /* 옆으로 밀지 않아도 다 보이게 */
+    overflow-wrap: break-word;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2311,7 +2314,6 @@ tr:last-child td {
 }
 
 @layer components {
-  .pass-box { max-width: 640px; }
   .pass-box .price { font-size: 52px; font-weight: 850; letter-spacing: -0.05em; line-height: 1.1; margin-bottom: 6px; }
   .pass-box th:last-child, .pass-box td:last-child { background: var(--hl-soft); color: var(--ink); font-weight: 750; }
   .pass-box thead th:last-child { border-radius: 12px 12px 0 0; color: var(--ink); }
@@ -2348,6 +2350,7 @@ tr:last-child td {
     position: relative;
     background: transparent;
     overflow: hidden;
+    field-sizing: content; /* 준비되기 전에도 글 길이만큼 */
   }
   .bd-h {
     position: relative;
@@ -3081,7 +3084,7 @@ tr:last-child td {
   .btn:not(.btn-primary):hover, button.btn-sm:not([type="submit"]):hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.22); }
   .icon-btn { color: var(--ink-2); }
   .icon-btn:hover { color: #fff; background: rgb(255 255 255 / 0.08); }
-  .badge-brand { background: var(--rainbow); color: #fff; }
+  .badge-brand { background: var(--rainbow); color: #10122f; }
   .paper-bar button.who-btn[aria-pressed="true"],
   .paper-bar button.who-btn[aria-pressed="true"]:hover { background: #fff; color: #12122a; border-color: #fff; }
 

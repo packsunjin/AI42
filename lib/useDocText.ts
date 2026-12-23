@@ -5,9 +5,9 @@ import * as Y from "yjs";
 import { fromB64 } from "./b64";
 import { listen, streamUrl } from "./stream";
 
-/** 읽기만 하는 화면(완성본, 발표)에서 문서 글을 실시간으로 받는다 */
-export function useDocText(docId: number, teamId: number, state: string): string {
-  const [text, setText] = useState("");
+/** 읽기만 하는 화면(완성본, 발표)에서 문서 글을 실시간으로 받는다. 아직 못 읽었으면 null (빈 글과 다르다) */
+export function useDocText(docId: number, teamId: number, state: string): string | null {
+  const [text, setText] = useState<string | null>(null);
   useEffect(() => {
     const doc = new Y.Doc();
     const add = (update: string) => {

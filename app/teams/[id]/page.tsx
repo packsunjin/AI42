@@ -27,19 +27,20 @@ import Dday from "@/components/Dday";
 import Now from "@/components/Now";
 import Stars from "@/components/Stars";
 import HeadIcon from "@/components/HeadIcon";
+import { quoted } from "@/lib/josa";
 import { Activity, Check, FileText, ListChecks, Orbit, BarChart3, Users, X } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
-  "team.create": (d) => `모둠 "${d}"을(를) 만들었어요`,
+  "team.create": (d) => `모둠 ${quoted(d, "을")} 만들었어요`,
   "team.join": () => "모둠에 참여했어요",
   "team.leave": () => "모둠에서 나갔어요",
   "team.kick": (d) => `${d}님을 내보냈어요`,
   "team.owner": (d) => `${d}님에게 팀장을 넘겼어요`,
-  "file.upload": (d) => `파일 "${d}"을(를) 올렸어요`,
-  "file.delete": (d) => `파일 "${d}"을(를) 삭제했어요`,
-  "doc.create": (d) => `문서 "${d}"을(를) 만들었어요`,
+  "file.upload": (d) => `파일 ${quoted(d, "을")} 올렸어요`,
+  "file.delete": (d) => `파일 ${quoted(d, "을")} 삭제했어요`,
+  "doc.create": (d) => `문서 ${quoted(d, "을")} 만들었어요`,
   comment: (d) => `문서 "${d}"에 댓글을 달았어요`,
   "ai.comment": (d) => `(AI) 문서 "${d}"에 댓글을 달았어요`,
   "ai.suggest": (d) => `(AI) 문서 "${d}"에 수정을 제안했어요`,
@@ -49,12 +50,12 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "class.link": (d) => `수업 "${d}"에 연결했어요`,
   "teacher.comment": (d) => `(선생님) 문서 "${d}"에 피드백을 남겼어요`,
   "deck.make": (d) => `"${d}" 발표를 만들었어요`,
-  "doc.rename": (d) => `문서 이름을 "${d}"(으)로 바꿨어요`,
-  "doc.delete": (d) => `문서 "${d}"을(를) 지웠어요`,
+  "doc.rename": (d) => `문서 이름을 ${quoted(d, "으로")} 바꿨어요`,
+  "doc.delete": (d) => `문서 ${quoted(d, "을")} 지웠어요`,
   "doc.draft": (d) => `문서 "${d}"에 다른 AI가 써 준 글을 넣었어요`,
-  "doc.restore": (d) => `문서 "${d}"을(를) 예전 버전으로 되돌렸어요`,
-  "task.add": (d) => `할 일 "${d}"을(를) 만들었어요`,
-  "task.done": (d) => `할 일 "${d}"을(를) 끝냈어요`,
+  "doc.restore": (d) => `문서 ${quoted(d, "을")} 예전 버전으로 되돌렸어요`,
+  "task.add": (d) => `할 일 ${quoted(d, "을")} 만들었어요`,
+  "task.done": (d) => `할 일 ${quoted(d, "을")} 끝냈어요`,
   "task.did": (d) => `앱 밖에서 한 일을 적었어요: ${d}`,
 };
 
@@ -372,14 +373,17 @@ export default async function TeamPage({
               </div>
             )}
             {tcode && (
-              <p style={{ marginTop: 6 }}>
-                <span className="muted" style={{ display: "block", marginBottom: 6 }}>
-                  선생님 초대 코드 (선생님은 읽기만 가능):
-                </span>
-                <span className="row">
+              <div style={{ marginTop: 14 }}>
+                <p className="row">
+                  <InviteLink code={tcode} team={team.name} teacher />
+                </p>
+                <p className="muted" style={{ marginBottom: 6 }}>
+                  선생님 초대 코드 (읽고 댓글만 남길 수 있어요)
+                </p>
+                <p className="row">
                   <code>{tcode}</code> <CopyButton text={tcode} />
-                </span>
-              </p>
+                </p>
+              </div>
             )}
             {klass ? (
               <p className="muted" style={{ marginTop: 10 }}>

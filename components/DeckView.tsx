@@ -9,6 +9,7 @@ import Show from "./Show";
 import SlideView from "./SlideView";
 import { secondsOf } from "@/lib/brief";
 import { deckOf, diffDeck, isEdited, MINUTES, patchDeck, share, syncDeck, type Deck, type Slide, type SlideLook, type SlidePic } from "@/lib/deck";
+import { later } from "@/lib/later";
 import { paperOf, type Cover } from "@/lib/paper";
 import { fileName, saveFile } from "@/lib/saveFile";
 import { THEMES } from "@/lib/slideLayout";
@@ -45,7 +46,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
 
   const paper = useMemo(() => {
     const lines = [...ai.uses, ...(cover.otherAi.trim() ? [`글자리 밖에서 쓴 AI: ${cover.otherAi.trim()}`] : [])];
-    return paperOf(text, { kind, title, cover: { ...cover, ai: true }, ai: lines.join("\n") });
+    return paperOf(text ?? "", { kind, title, cover: { ...cover, ai: true }, ai: lines.join("\n") });
   }, [text, kind, title, cover, ai]);
   const blank = !paper.sections.some((s) => s.blocks.length);
   const make = useCallback((minutes: number) => deckOf(paper, { kind, minutes, subject: cover.subject, team: cover.team, names }), [paper, kind, cover, names]);
@@ -150,7 +151,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
     setBusy(true);
     setMsg("");
     try {
-      const { deckFile } = await import("@/lib/deckFile");
+      const { deckFile } = await later(import("@/lib/deckFile"));
       const name = fileName(`${cover.file || paper.title} 발표`, "pptx");
       await saveFile(await deckFile(of, { title: slides[0]?.title || paper.title, author: names.join(", ") }), name);
       setMsg(`"${name}" 저장했어요.`);
@@ -170,6 +171,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
     return out;
   }, [paper]);
 
+  if (!deck && text === null) return <p className="empty">글을 여는 중…</p>;
   if (!deck)
     return (
       <section className="card deck-new">

@@ -1,5 +1,6 @@
 "use client";
 
+import { later } from "./later";
 import { sectionText, type Cover, type Paper, type PaperBlock, type Pics } from "./paper";
 import { flowOf, looksOf, pagesOf } from "./pages";
 import type { Fonts, PdfImage } from "./pdf";
@@ -17,10 +18,10 @@ export async function makeFile(kind: FileKind, paper: Paper, cover: Cover, loade
     pics.set(b, l.pic);
     if (kind === "pdf") images.set(b, await pdfImage(l));
   }
-  if (kind === "hwpx") return (await import("./hwpx")).makeHwpx(paper, cover, pics, [paper.title, ...paper.sections.map((s) => `${s.title}\n${sectionText(s)}`)].join("\n\n"));
-  if (kind === "docx") return (await import("./docx")).makeDocx(paper, cover, pics);
+  if (kind === "hwpx") return (await later(import("./hwpx"))).makeHwpx(paper, cover, pics, [paper.title, ...paper.sections.map((s) => `${s.title}\n${sectionText(s)}`)].join("\n\n"));
+  if (kind === "docx") return (await later(import("./docx"))).makeDocx(paper, cover, pics);
 
-  const { makePdf, widthsOf } = await import("./pdf");
+  const { makePdf, widthsOf } = await later(import("./pdf"));
   const dotum = cover.font === "dotum";
   const looks = looksOf(cover);
   const flow = flowOf(paper, cover, (b) => pics.get(b));

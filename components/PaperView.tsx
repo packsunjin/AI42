@@ -6,6 +6,7 @@ import { FileText } from "lucide-react";
 import A4 from "./A4";
 import CopyButton from "./CopyButton";
 import { chartHeight } from "@/lib/chartDraw";
+import { later } from "@/lib/later";
 import { flowOf, looksOf, pagesOf, roughly } from "@/lib/pages";
 import { paperOf, sectionText, type Cover } from "@/lib/paper";
 import type { FileKind } from "@/lib/paperFiles";
@@ -48,7 +49,7 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
   const paper = useMemo(() => {
     const other = cover.otherAi.trim();
     const lines = [...ai.uses, ...(other ? [`글자리 밖에서 쓴 AI: ${other}`] : []), ...(ai.uses.length || other ? ai.own : [])];
-    return paperOf(text, { kind, title, cover, ai: lines.join("\n") });
+    return paperOf(text ?? "", { kind, title, cover, ai: lines.join("\n") });
   }, [text, kind, title, cover, ai]);
   const blocks = useMemo(() => paper.sections.flatMap((s) => s.blocks), [paper]);
   const pics = usePics(blocks, docId);
@@ -69,7 +70,7 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
     setBusy(f);
     setMsg("");
     try {
-      const { makeFile } = await import("@/lib/paperFiles");
+      const { makeFile } = await later(import("@/lib/paperFiles"));
       const name = fileName(cover.file || paper.title, f);
       await saveFile(await makeFile(f, paper, cover, pics.of), name);
       setMsg(`"${name}" 저장했어요.`);
@@ -104,6 +105,7 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
     </label>
   );
 
+  if (text === null) return <p className="empty">글을 여는 중…</p>;
   if (!blocks.length)
     return (
       <section className="card">

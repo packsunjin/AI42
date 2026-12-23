@@ -32,6 +32,9 @@ export function fitJosa(word: string, rest: string): string {
   return rest;
 }
 
+/** 따옴표로 감싼 이름과 조사: ("물벼룩 보고서", "을") → "물벼룩 보고서"를 */
+export const quoted = (name: string, josa: string) => `"${name}"${fitJosa(name, josa)}`;
+
 /** 틀에 낱말 넣기: ("{}이/가 맡았다", "민수") → "민수가 맡았다" */
 export const fillFrame = (frame: string, word: string) =>
   frame.replace(/\{\}(?:([가-힣]+)\/[가-힣]+)?/g, (_, j?: string) => word + (j ? fitJosa(word, j) : ""));

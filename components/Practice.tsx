@@ -34,7 +34,7 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
 }) {
   const text = useDeferredValue(useDocText(docId, teamId, state));
   const team = Object.keys(people).length > 1;
-  const asks = useMemo(() => asksOf(paperOf(text, { kind, title, cover: { ...COVER, ai: false }, ai: "" }), { kind, team }), [text, kind, title, team]);
+  const asks = useMemo(() => asksOf(paperOf(text ?? "", { kind, title, cover: { ...COVER, ai: false }, ai: "" }), { kind, team }), [text, kind, title, team]);
   const [done, setDone] = useState<Record<string, Drill>>(() => Object.fromEntries(start.map((d) => [d.qid, d])));
   const [counts, setCounts] = useState(saved);
   const [pick, setPick] = useState(""); // 고른 질문
@@ -79,6 +79,7 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
     speak(list[0].q);
   }
 
+  if (text === null) return <p className="empty">글을 여는 중…</p>;
   if (!asks.length)
     return (
       <section className="card">

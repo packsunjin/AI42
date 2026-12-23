@@ -40,7 +40,7 @@ export default async function HistoryPage({
   return (
     <main>
       <Link href={`/docs/${doc.id}`} className="crumb">
-        {doc.title}(으)로 돌아가기
+        {doc.title}
       </Link>
       <div className="page-head">
         <div>
@@ -117,7 +117,7 @@ export default async function HistoryPage({
                 </small>
                 {!teacher && text !== now && (
                   <form action={restoreDoc.bind(null, doc.id, v)}>
-                    <ConfirmSubmit label="이 버전으로 되돌리기" question="지금 글을 이 버전으로 바꿀까요? 지금 글도 기록에 남아요." />
+                    <ConfirmSubmit label="이 버전으로 되돌리기" question="지금 글을 이 버전으로 바꿀까요? 지금 글도 기록에 남아요." className="btn-sm btn-quiet" />
                   </form>
                 )}
               </div>

@@ -64,7 +64,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <ActionForm action={setDue.bind(null, doc.id)} submit="저장" inline fields={[{ name: "day", label: "내는 날", type: "date", value: doc.due ?? "" }]} />
           {(doc.creator_id === user.id || role === "owner") && (
             <form action={deleteDoc.bind(null, doc.id)} style={{ marginTop: 10 }}>
-              <ConfirmSubmit label="문서 지우기" question="문서를 지울까요? 목록에서 사라지지만 쓴 사람의 기여 기록은 남아요." className="btn btn-sm" />
+              <ConfirmSubmit label="문서 지우기" question="문서를 지울까요? 목록에서 사라지지만 쓴 사람의 기여 기록은 남아요." className="btn-sm btn-quiet" />
             </form>
           )}
         </details>
@@ -76,6 +76,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         title={doc.title}
         created={doc.created_at}
         initialState={toB64(docState(doc.id))}
+        text={text}
         meId={user.id}
         kind={doc.kind}
         serverAi={serverAiEnabled() && hasPass(doc.team_id)}

@@ -68,9 +68,6 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                     </td>
                     <td>
                       {p.of ? `${p.of}칸 가운데 ${p.n}칸` : "아직 문서 없음"}
-                      <span className="bar" aria-hidden>
-                        <span style={{ width: `${p.of ? Math.round((p.n / p.of) * 100) : 0}%` }} />
-                      </span>
                     </td>
                     <td>{p.of ? `${p.gaps}개` : ""}</td>
                     <td>{p.due && <Dday due={p.due} />}</td>

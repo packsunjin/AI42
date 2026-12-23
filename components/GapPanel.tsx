@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SquareDashed } from "lucide-react";
-import Anthropic from "@anthropic-ai/sdk";
 import HeadIcon from "./HeadIcon";
 import OneByOne, { type Big } from "./OneByOne";
-import { askClaude } from "@/lib/claude";
-import { gapPrompt, type GapRequest, type QuestionsT, type WovenT } from "@/lib/gapAi";
+import type { GapRequest, QuestionsT, WovenT } from "@/lib/gapAi";
 import { GROUPS, newNumbers, type Extra, type Gap } from "@/lib/gaps";
 import { box } from "@/lib/box";
+import { later } from "@/lib/later";
 import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
 import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
@@ -186,8 +185,8 @@ export default function GapPanel({
 
   async function ai<T>(r: GapRequest): Promise<T> {
     if (!serverAi) {
-      const p = gapPrompt(kind, title, getText(), r);
-      return (await askClaude(new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true }), p.schema, p.system, p.content)) as T;
+      const { askGaps } = await later(import("@/lib/myClaude"));
+      return (await askGaps(key, kind, title, getText(), r)) as T;
     }
     const res = await fetch(`/api/docs/${docId}/gaps`, {
       method: "POST",

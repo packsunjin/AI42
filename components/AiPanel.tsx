@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { box } from "@/lib/box";
+import { later } from "@/lib/later";
+import { KEY_STORAGE } from "@/lib/galaxyClient";
 import HeadIcon from "./HeadIcon";
 import { Bot } from "lucide-react";
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { MODEL, Output, systemFor, userMessage } from "@/lib/aiPrompt";
 import { standardOf, updatedLabel } from "@/lib/standards";
 
 /*
@@ -14,7 +13,6 @@ import { standardOf, updatedLabel } from "@/lib/standards";
  * - 모둠 패스 + 운영자 키가 있으면: 서버가 대신 부른다 (키 필요 없음)
  * - 아니면: 내 Claude API 키로 이 브라우저에서 바로 부른다 (키는 서버로 가지 않음)
  */
-const KEY_STORAGE = "ai42-anthropic-key";
 
 export default function AiPanel({
   docId,
@@ -46,21 +44,8 @@ export default function AiPanel({
 
   /** 내 키로: 브라우저에서 Claude를 부르고, 제안을 하나씩 서버에 올린다 */
   async function askWithKey(): Promise<string> {
-    const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
-    const res = await client.beta.messages.parse({
-      model: MODEL,
-      max_tokens: 16000,
-      // 안전 문제로 거절되면 다른 모델로 다시 시도한다
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(Output) },
-      system: systemFor(kind),
-      messages: [{ role: "user", content: userMessage(title, getText(), request) }],
-    });
-    if (res.stop_reason === "refusal") return "AI가 이 요청을 거절했어요.";
-    if (res.stop_reason === "max_tokens") return "답이 너무 길어서 잘렸어요. 요청을 더 작게 나눠 주세요.";
-    const out = res.parsed_output;
-    if (!out) return "AI 답을 읽지 못했어요. 다시 시도해 주세요.";
+    const { askEdits } = await later(import("@/lib/myClaude"));
+    const out = await askEdits(key, kind, title, getText(), request);
     if (out.suggestions.length === 0) return "AI가 고칠 곳을 찾지 못했어요.";
     const failed: string[] = [];
     for (const s of out.suggestions) {
@@ -94,11 +79,7 @@ export default function AiPanel({
       setStatus(await (serverAi ? askServer() : askWithKey()));
       setRequest("");
     } catch (err) {
-      if (err instanceof Anthropic.AuthenticationError) setStatus("API 키가 틀렸어요. 키를 지우고 다시 넣어 주세요.");
-      else if (err instanceof Anthropic.RateLimitError) setStatus("요청이 너무 많아요. 잠시 뒤에 다시 해 주세요.");
-      else if (err instanceof Anthropic.APIConnectionError) setStatus("Claude에 연결하지 못했어요. 인터넷을 확인해 주세요.");
-      else if (err instanceof Anthropic.APIError) setStatus(`Claude 오류 (${err.status}): ${err.message}`);
-      else setStatus(err instanceof Error ? err.message : "알 수 없는 오류가 났어요.");
+      setStatus(err instanceof Error ? err.message : "알 수 없는 오류가 났어요.");
     } finally {
       setBusy(false);
     }

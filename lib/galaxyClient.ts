@@ -1,10 +1,8 @@
 "use client";
 
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { box } from "./box";
-import { MODEL } from "./aiPrompt";
-import { Analysis, ANALYSIS_SYSTEM, analysisMessage, type AnalysisT } from "./galaxyAi";
+import { later } from "./later";
+import type { AnalysisT } from "./galaxyAi";
 
 export const KEY_STORAGE = "ai42-anthropic-key";
 
@@ -52,25 +50,8 @@ export async function analyze(opts: {
   } else {
     const key = box().getItem(KEY_STORAGE);
     if (!key) throw new Error("문서 화면 오른쪽 'AI에게 부탁하기'에 내 Claude API 키를 넣거나, 모둠 패스가 있으면 키 없이 쓸 수 있어요.");
-    try {
-      const res = await new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true }).beta.messages.parse({
-        model: MODEL,
-        max_tokens: 16000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: { effort: "medium", format: betaZodOutputFormat(Analysis) },
-        system: ANALYSIS_SYSTEM,
-        messages: [{ role: "user", content: analysisMessage(title, text, career) }],
-      });
-      if (res.stop_reason === "refusal") throw new Error("AI가 이 글의 분석을 거절했어요.");
-      if (!res.parsed_output) throw new Error("AI 답을 읽지 못했어요. 다시 시도해 주세요.");
-      out = res.parsed_output;
-    } catch (err) {
-      if (err instanceof Anthropic.AuthenticationError) throw new Error("API 키가 틀렸어요. 문서 화면에서 키를 다시 넣어 주세요.");
-      if (err instanceof Anthropic.RateLimitError) throw new Error("요청이 너무 많아요. 잠시 뒤에 다시 해 주세요.");
-      if (err instanceof Anthropic.APIConnectionError) throw new Error("Claude에 연결하지 못했어요. 인터넷을 확인해 주세요.");
-      throw err;
-    }
+    const { askGalaxy } = await later(import("./myClaude"));
+    out = await askGalaxy(key, title, text, career);
   }
   try {
     box().setItem(cacheKey(tkey, text, career), JSON.stringify(out));

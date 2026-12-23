@@ -1,5 +1,6 @@
 import "server-only";
 import { all, db, get } from "./db";
+import { quoted } from "./josa";
 
 /*
  * 알림: @이름으로 불렸을 때, 선생님 피드백, 내 문서에 달린 댓글, 내게 맡겨진 할 일, 마감 임박/지남,
@@ -91,13 +92,13 @@ export function onSuggestion(doc: { id: number; team_id: number; title: string; 
 
 export function onTaskAssigned(teamId: number, fromId: number, assigneeId: number | null, title: string, due: string | null) {
   if (!assigneeId || assigneeId === fromId) return;
-  notify([assigneeId], teamId, "task", `${nameOf(fromId)}님이 할 일 "${title}"을(를) 맡겼어요${due ? ` (마감 ${due})` : ""}.`, `/teams/${teamId}#tasks`);
+  notify([assigneeId], teamId, "task", `${nameOf(fromId)}님이 할 일 ${quoted(title, "을")} 맡겼어요${due ? ` (마감 ${due})` : ""}.`, `/teams/${teamId}#tasks`);
 }
 
 /** 앱 밖에서 한 일을 적으면 다른 모둠원에게 확인을 부탁한다 */
 export function onDeed(teamId: number, fromId: number, title: string) {
   const others = members(teamId).filter((m) => m.role !== "teacher" && m.id !== fromId).map((m) => m.id);
-  notify(others, teamId, "task", `${nameOf(fromId)}님이 "${title}"을(를) 했다고 적었어요. 맞으면 확인해 주세요.`, `/teams/${teamId}/contrib#did`);
+  notify(others, teamId, "task", `${nameOf(fromId)}님이 ${quoted(title, "을")} 했다고 적었어요. 맞으면 확인해 주세요.`, `/teams/${teamId}/contrib#did`);
 }
 
 export function onJoin(teamId: number, userId: number, role: string) {

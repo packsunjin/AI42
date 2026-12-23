@@ -12,7 +12,8 @@ type Props = { params: Promise<{ code: string }> };
 /** 단톡방에 붙였을 때 보이는 제목 */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const team = teamByCode((await params).code);
-  return { title: team ? `${team.name}에 초대받았어요 — 글자리` : "글자리", description: "누르면 바로 같이 쓸 수 있어요. 앱을 설치하지 않아도 돼요.", robots: { index: false } };
+  const what = team?.role === "teacher" ? "모둠이 쓰는 과정을 보고 댓글을 남길 수 있어요." : "누르면 바로 같이 쓸 수 있어요.";
+  return { title: team ? `${team.name}에 초대받았어요 — 글자리` : "글자리", description: `${what} 앱을 설치하지 않아도 돼요.`, robots: { index: false } };
 }
 
 /** 초대 링크. 가입하거나 로그인하면 코드를 치지 않고 바로 들어간다 */

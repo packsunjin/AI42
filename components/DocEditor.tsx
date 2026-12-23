@@ -42,6 +42,7 @@ export default function DocEditor({
   title,
   created,
   initialState,
+  text: first,
   meId,
   kind,
   serverAi = false,
@@ -56,6 +57,7 @@ export default function DocEditor({
   title: string;
   created: string; // 문서를 만든 때 (이 기기에 남긴 사본이 같은 문서 것인지 본다)
   initialState: string;
+  text: string; // 열 때의 글. 화면이 준비되기 전에도 보이게
   meId: number;
   kind: string;
   serverAi?: boolean; // 모둠 패스 + 운영자 키: API 키 없이 AI
@@ -81,7 +83,8 @@ export default function DocEditor({
   const [commentsVersion, setCommentsVersion] = useState(0);
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
   // 화면에 그릴 글과 글자마다 쓴 사람 (Yjs 편집기 번호)
-  const [view, setView] = useState<{ value: string; clients: number[]; me: number }>({ value: "", clients: [], me: 0 });
+  const [view, setView] = useState<{ value: string; clients: number[]; me: number }>({ value: first, clients: [], me: 0 });
+  const [ready, setReady] = useState(false); // 그 전에 친 글자는 저장되지 않으므로 막아 둔다
   const [who, setWho] = useState(false);
   const [authors, setAuthors] = useState<{ clients: Record<string, number>; people: Record<string, string> }>({
     clients: {},
@@ -168,6 +171,7 @@ export default function DocEditor({
     };
     recount();
     setCalm(el.value);
+    setReady(true);
 
     // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
     let pending: Uint8Array[] = [];
@@ -811,7 +815,8 @@ export default function DocEditor({
         <textarea
           ref={ta}
           aria-label="문서 내용"
-          readOnly={readOnly}
+          readOnly={readOnly || !ready}
+          defaultValue={ready ? undefined : first}
           rows={20}
           placeholder={
             readOnly
