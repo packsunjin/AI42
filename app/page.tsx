@@ -128,7 +128,7 @@ export default async function Home() {
         <Draft />
       </section>
 
-      <section className={`${wrap} grid items-center gap-14 py-28 sm:py-36 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
+      <section className={`${wrap} grid grid-cols-1 items-center gap-14 py-28 sm:py-36 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
         <div>
           <h2 className="big-h2">한 문서에
             <br />
@@ -173,7 +173,7 @@ export default async function Home() {
         <div className={wrap}>
           <h2 className="big-h2">&quot;나도 했어&quot; 대신 기록이 남아요</h2>
           <p className="big-lede">글자 수로 줄 세우지 않고 무엇을 했는지로 모아요. 과제가 끝나면 그대로 뽑아 선생님께 내요.</p>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Contrib />
             <Suggest />
             <Teacher />
@@ -211,7 +211,7 @@ export default async function Home() {
       <section className={`${wrap} py-28 sm:py-36`}>
         <h2 className="big-h2">요금</h2>
         <p className="big-lede">모둠 하나 단위로 한 번만 결제해요. 자동 결제는 없어요.</p>
-        <div className="grid max-w-4xl gap-5 md:grid-cols-2">
+        <div className="grid max-w-4xl grid-cols-1 gap-5 md:grid-cols-2">
           <Card className="p-7">
             <div className="text-sm font-semibold text-muted-foreground">무료</div>
             <div className="text-4xl font-bold tracking-tight">0원</div>

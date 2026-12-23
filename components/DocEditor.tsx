@@ -28,6 +28,7 @@ import { BYTE_PRESETS, kindOf } from "@/lib/templates";
 
 /** 글에 그대로 붙여 넣은 긴 글. old: 그 자리에 있던 글 */
 type Pasted = { text: string; old: string };
+const OPENING = "여는 중…";
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -68,7 +69,8 @@ export default function DocEditor({
   blank?: boolean; // 열었을 때 아직 아무것도 안 쓴 문서
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
-  const [status, setStatus] = useState("저장됨");
+  const [status, setStatus] = useState(OPENING);
+  const ready = status !== OPENING; // 그 전에 친 글자는 저장되지 않으므로 막아 둔다
   const [stop, setStop] = useState<"" | "login" | "gone">(""); // 더 저장할 수 없는 까닭
   const [count, setCount] = useState({ chars: 0, noSpace: 0, bytes: 0 });
   const place = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(kind === "selfeval" ? "setuk" : kindOf(kind).id);
@@ -84,7 +86,6 @@ export default function DocEditor({
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
   // 화면에 그릴 글과 글자마다 쓴 사람 (Yjs 편집기 번호)
   const [view, setView] = useState<{ value: string; clients: number[]; me: number }>({ value: first, clients: [], me: 0 });
-  const [ready, setReady] = useState(false); // 그 전에 친 글자는 저장되지 않으므로 막아 둔다
   const [who, setWho] = useState(false);
   const [authors, setAuthors] = useState<{ clients: Record<string, number>; people: Record<string, string> }>({
     clients: {},
@@ -171,7 +172,7 @@ export default function DocEditor({
     };
     recount();
     setCalm(el.value);
-    setReady(true);
+    setStatus((s) => (s === OPENING ? "저장됨" : s));
 
     // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
     let pending: Uint8Array[] = [];

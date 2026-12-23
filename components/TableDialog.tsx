@@ -84,7 +84,7 @@ export default function TableDialog({ start, tone, onSave, onRemove, onClose }: 
       </label>
       <p className="muted">엑셀, 구글 시트, 한글에서 복사한 표를 칸에 붙이면 칸마다 들어가요. 단위는 첫 줄에 괄호로 적어요.</p>
       <div className="grid-scroll">
-        <table className="grid" ref={grid}>
+        <table className="table-grid" ref={grid}>
           <tbody>
             {rows.map((row, r) => (
               <tr key={r}>
