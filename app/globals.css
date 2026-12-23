@@ -3668,8 +3668,8 @@ html.still .galaxy .g-flow, html.still .galaxy .g-pulse, html.still .galaxy .g-f
     .polish-paper { height: 300px; padding: 16px; font-size: 15.5px; }
     .polish .gap-one .ask-sky { min-height: 112px; }
     .polish .gap-one .ask-sky svg { width: min(220px, 60%); }
-    .polish .gap-one .gap { min-height: 304px; }
-    .polish-last { min-height: 118px; align-content: start; }
+    .polish .gap-one .gap { min-height: 252px; }
+    .polish-last { min-height: 112px; align-content: start; }
     .made { padding: 64px 0 24px; }
     .made-in { grid-template-columns: minmax(0, 1fr); }
       .try, .polish { grid-template-columns: minmax(0, 1fr); }

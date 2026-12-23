@@ -119,7 +119,7 @@ export default async function Home() {
       <section className={`${wrap} pt-28 pb-10 sm:pt-36`} id="draft">
         <h2 className="big-h2">AI 초안에는 우리가 없어요</h2>
         <p className="big-lede">
-          몇 번 쟀는지, 누가 무엇을 했는지는 우리만 알아요. 빈 곳마다 물어볼 테니 짧게 답해 보세요. 답을 누르면 왼쪽 글이 바뀌어요.
+          몇 번 쟀는지, 누가 무엇을 했는지는 우리만 알아요. 빈 곳마다 물어볼 테니 짧게 답해 보세요. 답을 누르면 글이 바뀌어요.
         </p>
         <Draft />
       </section>
