@@ -173,6 +173,11 @@ export default function DocEditor({
     recount();
     setCalm(el.value);
     setStatus((s) => (s === OPENING ? "저장됨" : s));
+    // 준비되기 전에 이미 글을 누르고 있었으면 React가 모른다. 다시 알려 줘야 인용과 표 넣을 자리가 커서를 따라온다
+    if (document.activeElement === el) {
+      el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      document.dispatchEvent(new Event("selectionchange"));
+    }
 
     // --- 내 편집 보내기 (200ms 모아서 한 번에, 실패하면 2초 뒤 다시) ---
     let pending: Uint8Array[] = [];
