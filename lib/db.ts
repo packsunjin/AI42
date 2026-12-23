@@ -232,6 +232,14 @@ function migrate(db: DatabaseSync): DatabaseSync {
   addColumn(db, "teams", "share_token", "TEXT");
   // 완성본의 제목, 이름, 글꼴 (lib/paper.ts 의 Cover 를 JSON 으로)
   addColumn(db, "docs", "cover", "TEXT NOT NULL DEFAULT ''");
+  // 발표 (lib/deck.ts 의 Deck 을 JSON 으로), 교실 컴퓨터에 띄울 때 쓰는 숫자
+  addColumn(db, "docs", "deck", "TEXT NOT NULL DEFAULT ''");
+  db.exec(`CREATE TABLE IF NOT EXISTS shows (
+    code       TEXT PRIMARY KEY,
+    doc_id     INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    expires_at TEXT NOT NULL
+  )`);
   addColumn(db, "teams", "ref_code", "TEXT");
   addColumn(db, "teams", "referred_by", "INTEGER");
   addColumn(db, "orders", "ref_team_id", "INTEGER");

@@ -22,7 +22,7 @@ export default async function PaperPage({ params }: { params: Promise<{ docId: s
       <Link href={`/docs/${doc.id}`} className="crumb">
         {doc.title}
       </Link>
-      <div className="page-head">
+      <div className="page-head page-tool">
         <div>
           <h1>완성본</h1>
           <p>내는 모양 그대로예요. 한글, 워드, PDF로 받을 수 있어요.</p>

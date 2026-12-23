@@ -39,6 +39,7 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "pass.ref": (d) => `추천 코드로 ${d}일을 더 받았어요`,
   "class.link": (d) => `수업 "${d}"에 연결했어요`,
   "teacher.comment": (d) => `(선생님) 문서 "${d}"에 피드백을 남겼어요`,
+  "deck.make": (d) => `"${d}" 발표를 만들었어요`,
   "doc.rename": (d) => `문서 이름을 "${d}"(으)로 바꿨어요`,
   "doc.delete": (d) => `문서 "${d}"을(를) 지웠어요`,
   "doc.restore": (d) => `문서 "${d}"을(를) 예전 버전으로 되돌렸어요`,

@@ -14,7 +14,7 @@ import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
 import { saveNow } from "@/lib/cloud";
 import { getOrder, refund } from "@/lib/orders";
-import { tooMany } from "@/lib/limit";
+import { ipOf, tooMany } from "@/lib/limit";
 import { randomBytes } from "node:crypto";
 import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
 import { importText } from "@/lib/importDoc";
@@ -32,7 +32,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 type Account = { id: number; password_hash: string };
 const SLOW_DOWN = "너무 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요.";
-const clientIp = async () => (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
+const clientIp = async () => ipOf(await headers());
 
 export async function signup(_: FormState, form: FormData): Promise<FormState> {
   const name = str(form, "name");

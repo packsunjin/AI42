@@ -1,4 +1,4 @@
-import { chartData, num, plot, round, unitOf, type Chart, type Table } from "./blocks";
+import { chartData, num, plot, round, unitOf, type Chart, type ChartData, type Table } from "./blocks";
 import { fillFrame, fitJosa } from "./josa";
 import { toSentence, type Tone } from "./tone";
 
@@ -83,7 +83,9 @@ export const sayTable = (table: Pick<Table, "rows"> & { title?: string }, chart:
 
 export const chartAlt = (table: Pick<Table, "rows" | "title">, chart: Chart) => {
   const d = chartData(table, chart);
-  return d ? `${chart.kind} 그래프. ${chart.title || table.title}. ${d.series.map((s) => `${s.name}: ${d.labels.map((l, i) => `${l} ${s.values[i] ?? "없음"}`).join(", ")}`).join(". ")}` : "";
+  return d ? altOf(d, chart.kind, chart.title || table.title) : "";
 };
+export const altOf = (d: ChartData, kind: string, title: string) =>
+  `${kind} 그래프. ${title}. ${d.series.map((s) => `${s.name}: ${d.labels.map((l, i) => `${l} ${s.values[i] ?? "없음"}`).join(", ")}`).join(". ")}`;
 
 export { num };

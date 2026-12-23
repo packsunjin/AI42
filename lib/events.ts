@@ -13,6 +13,8 @@ export type TeamEvent =
   | { type: "doc"; docId: number; update: string } // 문서 편집 (base64 Yjs 업데이트)
   | { type: "comments"; docId: number }
   | { type: "suggestions"; docId: number }
+  | { type: "deck"; docId: number; from: string } // 발표를 고침. from: 고친 화면
+  | { type: "show"; docId: number; n: number; ms: number | null; from: string } // 발표를 넘김. ms: 시작한 지 얼마나
   | { type: "presence"; users: PresenceUser[] }; // 지금 접속한 사람들
 
 export type PresenceUser = { id: number; name: string; docId: number | null };

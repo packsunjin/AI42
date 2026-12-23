@@ -10,7 +10,7 @@ export type Loaded = { url: string; pic: Pic };
 type Picture = Extract<PaperBlock, { t: "chart" | "photo" }>;
 const keyOf = (b: Picture) => (b.t === "chart" ? `그래프 ${JSON.stringify([b.kind, b.data])}` : `사진 ${b.name}`);
 
-const pixels = (bmp: ImageBitmap, max: number) => {
+export const pixels = (bmp: ImageBitmap, max: number) => {
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   [c.width, c.height] = [Math.round(bmp.width * k), Math.round(bmp.height * k)];
@@ -21,6 +21,15 @@ const pixels = (bmp: ImageBitmap, max: number) => {
   return { c, ctx };
 };
 
+/** 사진 열기. 휴대폰 사진은 돌려 찍은 방향이 파일 안에 따로 적혀 있다. 한 번 그려서 바로 세운다 */
+export async function openPhoto(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const { c } = pixels(await createImageBitmap(await res.blob(), { imageOrientation: "from-image" }), 1600);
+  const blob = await new Promise<Blob>((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error())), "image/jpeg", 0.88));
+  return { blob, w: c.width, h: c.height };
+}
+
 async function load(b: Picture, docId: number): Promise<Loaded | null> {
   let blob: Blob;
   let [w, h] = [0, 0];
@@ -28,12 +37,9 @@ async function load(b: Picture, docId: number): Promise<Loaded | null> {
     blob = await chartPng(b.data, b.kind);
     [w, h] = [1680, 3 * chartHeight(b.data, b.kind)];
   } else {
-    // 휴대폰 사진은 돌려 찍은 방향이 파일 안에 따로 적혀 있다. 한 번 그려서 바로 세운다
-    const res = await fetch(photoUrl(docId, b.name));
-    if (!res.ok) return null;
-    const { c } = pixels(await createImageBitmap(await res.blob(), { imageOrientation: "from-image" }), 1600);
-    [w, h] = [c.width, c.height];
-    blob = await new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error())), "image/jpeg", 0.88));
+    const got = await openPhoto(photoUrl(docId, b.name));
+    if (!got) return null;
+    ({ blob, w, h } = got);
   }
   return { url: URL.createObjectURL(blob), pic: { data: new Uint8Array(await blob.arrayBuffer()), ext: b.t === "chart" ? "png" : "jpg", w, h } };
 }

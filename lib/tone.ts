@@ -105,6 +105,7 @@ const NOUN_A = /(이해|피해|용해|분해|오해|방해|손해|올해|재해|
 
 /** ㅂ 받침이 숨은 말: 어려워, 어려움 → 어렵 */
 const BIEUP = "(어려|쉬|무거|가벼|뜨거|차가|어두|두꺼|아름다|추|더|매|무서|가까|귀여|고마|즐거|시끄러|부드러|미끄러|싱거|안타까|[가-힣]스러|[가-힣]로)";
+const BIEUP_END = new RegExp(BIEUP + "$");
 const BIEUP_WO = new RegExp(BIEUP + "워$");
 const BIEUP_UM = new RegExp(BIEUP + "움$");
 const bieup = (a: string) => clause(a.slice(0, -2), String.fromCharCode(a.charCodeAt(a.length - 2) + 17));
@@ -191,6 +192,7 @@ export function parse(answer: string): Parsed {
   if (/(된다|됩니다)$/.test(a)) return clause(a.replace(/(된다|됩니다)$/, ""), "되", true);
   if (/다$/.test(a) && a.length > 1) {
     const p = a[a.length - 2];
+    if (/든다$|(^|\s)[운논분돈건연안민문푼턴]다$/.test(a)) return clause(a.slice(0, -2), String.fromCharCode(p.charCodeAt(0) + 4), true); // 만든다 → 만들
     if (/[가-힣]는다$/.test(a) && jong(a[a.length - 3]) > 0) return clause("", a.slice(0, -2), true);
     if (jong(p) === 4) return clause(a.slice(0, -2), String.fromCharCode(p.charCodeAt(0) - 4), true);
     if (jong(p) >= 0) return clause("", a.slice(0, -1));
@@ -211,6 +213,7 @@ function conj(stem: string, form: Tone | "gi", verb = false): string {
     if (last === "했") return rest + "함";
     if (last === "됐") return rest + "됨";
     if (jong(last) === 8) return rest + put(last, 2); // 만들 → 만듦
+    if (jong(last) === 17 && BIEUP_END.test(rest + put(last, -17))) return rest + put(last, -17) + "움"; // 어렵 → 어려움
     return has ? stem + "음" : rest + put(last, 16);
   }
   if (form === "nida") return has && jong(last) !== 8 ? stem + "습니다" : rest + put(last, jong(last) === 8 ? 9 : 17) + "니다";

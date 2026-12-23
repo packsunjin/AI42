@@ -7,6 +7,7 @@ import HeadSky from "@/components/HeadSky";
 import { toB64 } from "@/lib/b64";
 import { hasPass, serverAiEnabled } from "@/lib/plan";
 import { kindOf } from "@/lib/templates";
+import { NO_DECK } from "@/lib/deckStore";
 import DocEditor from "@/components/DocEditor";
 import ActionForm from "@/components/ActionForm";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
@@ -38,6 +39,11 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <Link href={`/docs/${doc.id}/paper`} className="btn btn-primary">
             완성본
           </Link>
+          {!NO_DECK.includes(doc.kind) && (
+            <Link href={`/docs/${doc.id}/slides`} className="btn">
+              발표
+            </Link>
+          )}
           <Link href={`/docs/${doc.id}/history`} className="btn">
             버전 기록
           </Link>

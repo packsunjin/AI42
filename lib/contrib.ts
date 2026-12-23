@@ -88,6 +88,7 @@ export function teamReport(teamId: number): MemberReport[] {
                       WHEN 'team.join' THEN '팀에 참여'
                       WHEN 'file.upload' THEN '파일 "' || detail || '" 올림'
                       WHEN 'doc.create' THEN '문서 "' || detail || '" 만듦'
+                      WHEN 'deck.make' THEN '"' || detail || '" 발표 만듦'
                       WHEN 'task.done' THEN '할 일 "' || detail || '" 끝냄'
                       WHEN 'comment' THEN '문서 "' || detail || '"에 댓글'
                       WHEN 'ai.suggest' THEN '(AI) 내 AI가 문서 "' || detail || '"에 수정 제안'

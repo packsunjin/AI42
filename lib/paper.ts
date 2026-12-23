@@ -135,12 +135,19 @@ export function paperOf(text: string, o: { kind: string; title: string; cover: C
       if (!styles.includes(style)) styles.push(style);
       // 양식 제목은 늘 큰 제목. 나머지는 나온 차례대로 큰 것부터
       const rank = styles[0] === "양식" ? styles.indexOf(style) + 1 : styles.filter((s) => s !== "양식").indexOf(style) + 1;
-      raws.push({ source: line.trim(), level: style.startsWith("#") ? style.length : style === "양식" ? 1 : rank, own: /^(\(?\d{1,2}[.)]|[①-⑳]|[가-하][.)])/.test(line.trim()), blocks: [] });
+      raws.push({ source: line.trim(), level: style.startsWith("#") ? style.length : style === "양식" ? 1 : rank, own: /^#*\s*(\(?\d{1,2}[.)]|[①-⑳]|[가-하][.)])/.test(line.trim()), blocks: [] });
     } else if (line.trim() && !isMarker(line)) {
       const li = line.match(LIST);
       if (li) cur.blocks.push({ t: "li", mark: /^[-*·–▪○●✓•]$/.test(li[1]) ? "•" : li[1], text: li[2].trim() });
       else cur.blocks.push({ t: "p", text: line.trim() });
     }
+  }
+  // "# 제목" 하나 아래에 "## 1. 서론"이 이어지면 맨 위 것은 칸이 아니라 제목이다 (챗GPT가 이렇게 쓴다)
+  const high = Math.min(...raws.filter((r) => r.level > 0).map((r) => r.level));
+  const head = raws.filter((r) => r.level === high);
+  if (head.length === 1 && raws.find((r) => r.level > 0) === head[0] && !head[0].blocks.length && !head[0].own && raws.filter((r) => r.level > high).length > 1) {
+    title ||= withoutHint(head[0].source);
+    raws.splice(raws.indexOf(head[0]), 1);
   }
   const tops = raws.filter((r) => r.level > 0).map((r) => r.level);
   const top = tops.length ? Math.min(...tops) : 1;

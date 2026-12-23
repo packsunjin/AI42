@@ -5,7 +5,7 @@ import type { ChartData, ChartKind } from "./blocks";
  * 축은 하나만 쓰고, 막대는 0에서 시작하고, 값은 막대 끝과 선의 양 끝에만 적는다 (정확한 값은 표에 있다).
  */
 
-export type ChartTheme = { ink: string; ink2: string; grid: string; base: string; surface: string; colors: string[]; font: string };
+export type ChartTheme = { ink: string; ink2: string; grid: string; base: string; surface: string; colors: string[]; font: string; clear?: boolean }; // clear: 바탕을 칠하지 않는다
 
 const FONT = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif";
 // 색약이어도 옆 색과 갈라지게 고른 차례. 흰 종이용과 어두운 화면용
@@ -29,8 +29,9 @@ function inkOn(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#16161c" : "#ffffff";
 }
 
-export function drawChart(c: CanvasRenderingContext2D, d: ChartData, kind: ChartKind, w: number, h: number, th: ChartTheme = LIGHT) {
-  const u = kind === "띠" ? w / 560 : Math.min(w / 560, h / 300);
+/** zoom: 그래프 크기는 그대로 두고 글자와 점만 키운다 (발표 화면) */
+export function drawChart(c: CanvasRenderingContext2D, d: ChartData, kind: ChartKind, w: number, h: number, th: ChartTheme = LIGHT, zoom = 1) {
+  const u = (kind === "띠" ? w / 560 : Math.min(w / 560, h / 300)) * zoom;
   const font = (size: number, weight = 500) => `${weight} ${size * u}px ${th.font}`;
   const text = (s: string, x: number, y: number, o: { size?: number; weight?: number; color?: string; align?: CanvasTextAlign; mid?: boolean } = {}) => {
     c.font = font(o.size ?? 13, o.weight);
@@ -85,8 +86,10 @@ export function drawChart(c: CanvasRenderingContext2D, d: ChartData, kind: Chart
     return row;
   };
 
-  c.fillStyle = th.surface;
-  c.fillRect(0, 0, w, h);
+  if (!th.clear) {
+    c.fillStyle = th.surface;
+    c.fillRect(0, 0, w, h);
+  }
   const pad = 14 * u;
   if (kind === "띠" || kind === "원") return parts();
 
@@ -290,14 +293,14 @@ export function drawChart(c: CanvasRenderingContext2D, d: ChartData, kind: Chart
 }
 
 /** 그림 파일로. 한글·워드·PPT에 넣는다 */
-export async function chartPng(d: ChartData, kind: ChartKind, w = 560, h = chartHeight(d, kind), th: ChartTheme = LIGHT, scale = 3): Promise<Blob> {
+export async function chartPng(d: ChartData, kind: ChartKind, w = 560, h = chartHeight(d, kind), th: ChartTheme = LIGHT, scale = 3, zoom = 1): Promise<Blob> {
   await document.fonts?.load(`600 16px 'Pretendard Variable'`, "가1").catch(() => []);
   const el = document.createElement("canvas");
   el.width = w * scale;
   el.height = h * scale;
   const c = el.getContext("2d")!;
   c.scale(scale, scale);
-  drawChart(c, d, kind, w, h, th);
+  drawChart(c, d, kind, w, h, th, zoom);
   return new Promise((ok, no) => el.toBlob((b) => (b ? ok(b) : no(new Error("그래프를 그리지 못했어요."))), "image/png"));
 }
 
