@@ -18,7 +18,7 @@ import { ipOf, tooMany } from "@/lib/limit";
 import { randomBytes } from "node:crypto";
 import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
 import { importText } from "@/lib/importDoc";
-import { markRead, onJoin, onTaskAssigned } from "@/lib/notify";
+import { markRead, onDeed, onJoin, onTaskAssigned, today } from "@/lib/notify";
 
 export type FormState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
 
@@ -328,18 +328,46 @@ export async function addTask(teamId: number, _: FormState, form: FormData): Pro
 export async function toggleTask(teamId: number, taskId: number) {
   const user = await teamWriter(teamId);
   if (!user) return;
-  const t = db.prepare("SELECT title, done FROM tasks WHERE id = ? AND team_id = ?").get(taskId, teamId) as
-    | { title: string; done: number }
+  const t = db.prepare("SELECT title, done, assignee_id FROM tasks WHERE id = ? AND team_id = ?").get(taskId, teamId) as
+    | { title: string; done: number; assignee_id: number | null }
     | undefined;
   if (!t) return;
-  if (t.done) db.prepare("UPDATE tasks SET done = 0, done_by = NULL, done_at = NULL WHERE id = ?").run(taskId);
+  if (t.done) db.prepare("UPDATE tasks SET done = 0, done_by = NULL, done_at = NULL, seen_by = NULL WHERE id = ?").run(taskId);
   else {
-    db.prepare("UPDATE tasks SET done = 1, done_by = ?, done_at = datetime('now') WHERE id = ?").run(user.id, taskId);
+    const seen = t.assignee_id && t.assignee_id !== user.id ? user.id : null; // 남의 일을 끝냈다고 눌렀으면 본 것이다
+    db.prepare("UPDATE tasks SET done = 1, done_by = ?, done_at = datetime('now'), seen_by = ? WHERE id = ?").run(user.id, seen, taskId);
     logActivity(teamId, user.id, "task.done", t.title);
   }
   publish(teamId, { type: "docs" });
   revalidatePath(`/teams/${teamId}`);
   revalidatePath("/teams");
+}
+
+/** 실험, 조사처럼 앱 밖에서 한 일을 적는다. 끝낸 할 일로 남고, 다른 모둠원이 확인해 준다 */
+export async function addDeed(teamId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await teamWriter(teamId);
+  if (!user) return { error: "모둠원만 적을 수 있어요." };
+  const title = str(form, "title");
+  const day = str(form, "day") || today();
+  const keep = (m: string) => fail(form, m, ["title", "day"]);
+  if (!title || title.length > 100) return keep("무엇을 했는지 1~100자로 써 주세요.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Date.parse(day) || day > today()) return keep("한 날은 오늘까지만 고를 수 있어요.");
+  db.prepare("INSERT INTO tasks (team_id, title, assignee_id, created_by, done, done_by, done_at) VALUES (?, ?, ?, ?, 1, ?, ?)").run(
+    teamId, title, user.id, user.id, user.id, `${day} 03:00:00`, // 한국 시간 낮 12시
+  );
+  logActivity(teamId, user.id, "task.did", `${title} (${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일)`);
+  onDeed(teamId, user.id, title);
+  publish(teamId, { type: "docs" });
+  revalidatePath(`/teams/${teamId}/contrib`);
+  return undefined;
+}
+
+/** 모둠원이 한 일이 맞다고 확인한다. 자기 일은 자기가 확인할 수 없다 */
+export async function seeTask(teamId: number, taskId: number) {
+  const user = await teamWriter(teamId);
+  if (!user) return;
+  db.prepare("UPDATE tasks SET seen_by = ?1 WHERE id = ?2 AND team_id = ?3 AND done = 1 AND COALESCE(assignee_id, done_by) != ?1").run(user.id, taskId, teamId);
+  revalidatePath(`/teams/${teamId}/contrib`);
 }
 
 export async function removeTask(teamId: number, taskId: number) {

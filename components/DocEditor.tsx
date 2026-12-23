@@ -284,7 +284,7 @@ export default function DocEditor({
           if (b > a) text.delete(a, b - a);
           if (next) text.insert(a, next);
         }
-        for (const id of keep) keptMap.set(id, 1);
+        for (const id of keep) keptMap.set(id, meId); // 누가 확인했는지 (기여도)
       }, origin);
     gapEdit.current = {
       edit(edits, keep) {

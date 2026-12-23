@@ -186,8 +186,12 @@ export function undoDraft(docId: number, userId: number, id: number): Uint8Array
   return r.update;
 }
 
-/** 받은 글에서 물어볼 것, 모둠이 "이대로 두기"나 "맞아요" 한 것 */
-export const docMarks = (docId: number) => ({ added: [...load(docId).getMap("added").keys()], kept: new Set(load(docId).getMap("gaps").keys()) });
+/** 받은 글에서 물어볼 것, 모둠이 "이대로 두기"나 "맞아요" 한 것 (who: 누가 했는지) */
+export function docMarks(docId: number) {
+  const doc = load(docId);
+  const who = new Map(doc.getMap<number>("gaps").entries());
+  return { added: [...doc.getMap("added").keys()], kept: new Set(who.keys()), who };
+}
 
 /** 문서를 지운다. 목록과 화면에서만 사라지고, 기여도 기록은 남는다. */
 export function removeDoc(docId: number) {

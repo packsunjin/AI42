@@ -27,14 +27,14 @@ export function saveAnswer(docId: number, userId: number, question: string, text
   );
 }
 
-export type Answer = { name: string; question: string; text: string; ai: number; day: string };
+export type Answer = { user_id: number; name: string; question: string; text: string; ai: number; day: string };
 
 /** 질문에 답해서 채운 문장 중 지금 글에 남아 있는 것 (되돌리거나 지운 것은 빠진다) */
 export function answersOf(docId: number): Answer[] {
   const now = docText(docId);
   const seen = new Set<string>();
   return all<Answer>(
-    `SELECT u.name, a.question, a.text, a.ai, date(a.created_at, '+9 hours') AS day
+    `SELECT a.user_id, u.name, a.question, a.text, a.ai, date(a.created_at, '+9 hours') AS day
      FROM doc_answers a JOIN users u ON u.id = a.user_id WHERE a.doc_id = ? ORDER BY a.id`,
     docId,
   ).filter((a) => now.includes(a.text) && !seen.has(a.text) && seen.add(a.text));

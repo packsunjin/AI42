@@ -14,6 +14,7 @@ type Field = {
   accept?: string; // type="file" 일 때 받을 파일
   auto?: string; // 브라우저 자동 완성 종류 (email, current-password 등)
   hint?: string;
+  value?: string; // 처음 값
 };
 
 /** 서버 액션에 연결된 폼. 실패하면 { error } 를 보여주고 입력값은 유지한다. */
@@ -54,7 +55,7 @@ export default function ActionForm({
                 type={f.type ?? "text"}
                 accept={f.accept}
                 required={f.required}
-                defaultValue={f.type === "file" ? undefined : state?.values?.[f.name]}
+                defaultValue={f.type === "file" ? undefined : (state?.values?.[f.name] ?? f.value)}
               />
             )}
           </label>

@@ -53,7 +53,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                 <th>이름</th>
                 <th>수업 중 쓴 글자</th>
                 <th>수업 밖에서 쓴 글자</th>
-                <th>AI 제안으로 들어간 글자</th>
+                <th>AI가 쓴 글자</th>
                 <th>지금</th>
               </tr>
             </thead>

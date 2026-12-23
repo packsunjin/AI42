@@ -1,6 +1,6 @@
 import { jsonError, teamContext } from "@/lib/api";
 import { hasPass, usePass, PASS_REQUIRED } from "@/lib/plan";
-import { COLUMNS, summarySentence, teamReport } from "@/lib/contrib";
+import { COLUMNS, DEEDS, summarySentence, teamReport } from "@/lib/contrib";
 
 /** 기여도 표를 CSV로 내려준다. 엑셀에서 한글이 깨지지 않게 BOM을 붙인다. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -15,9 +15,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const rows = [
-    [...COLUMNS.map(([label]) => label), "요약", "날짜별 활동"],
+    [...COLUMNS.map(([label]) => label), ...DEEDS.map((d) => d.name), "요약", "날짜별 활동"],
     ...teamReport(ctx.team.id).map((r) => [
       ...COLUMNS.map(([, get]) => get(r)),
+      ...DEEDS.map((d) => (d.n(r) ? [d.say(r), d.more(r)].filter(Boolean).join(": ") : "")),
       summarySentence(r),
       r.timeline.map((t) => `${t.day}: ${t.items.join(" / ")}`).join("\n"),
     ]),

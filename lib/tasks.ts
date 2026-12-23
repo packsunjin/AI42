@@ -27,14 +27,13 @@ export function dday(due: string): string {
   return n === 0 ? "D-day" : n > 0 ? `D-${n}` : `D+${-n}`;
 }
 
-/** 사람별 끝낸 할 일 수 (맡은 사람, 없으면 끝낸 사람) */
-export const doneBy = (teamId: number) =>
-  new Map(
-    all<{ user_id: number; n: number }>(
-      `SELECT COALESCE(assignee_id, done_by) user_id, COUNT(*) n FROM tasks
-       WHERE team_id = ? AND done = 1 GROUP BY COALESCE(assignee_id, done_by)`,
-      teamId,
-    ).map((r) => [r.user_id, r.n]),
+/** 끝낸 일. user_id: 맡은 사람(없으면 끝낸 사람), seen: 봤다고 확인해 준 모둠원 */
+export type DoneTask = { id: number; user_id: number; title: string; day: string; seen: string | null };
+export const doneTasks = (teamId: number) =>
+  all<DoneTask>(
+    `SELECT t.id, COALESCE(t.assignee_id, t.done_by) user_id, t.title, date(t.done_at, '+9 hours') day, s.name seen
+     FROM tasks t LEFT JOIN users s ON s.id = t.seen_by WHERE t.team_id = ? AND t.done = 1 ORDER BY t.done_at, t.id`,
+    teamId,
   );
 
 export type MyTask = { id: number; team_id: number; team: string; title: string; due: string | null };

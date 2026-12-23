@@ -46,6 +46,7 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "doc.restore": (d) => `문서 "${d}"을(를) 예전 버전으로 되돌렸어요`,
   "task.add": (d) => `할 일 "${d}"을(를) 만들었어요`,
   "task.done": (d) => `할 일 "${d}"을(를) 끝냈어요`,
+  "task.did": (d) => `앱 밖에서 한 일을 적었어요: ${d}`,
 };
 
 export default async function TeamPage({
@@ -233,6 +234,9 @@ export default async function TeamPage({
                     { name: "due", label: "마감일", type: "date" },
                   ]}
                 />
+                <small className="field-hint">
+                  실험이나 조사처럼 앱 밖에서 이미 한 일은 <Link href={`/teams/${team.id}/contrib#did`}>기여도 보고서</Link>에 적어 두세요.
+                </small>
               </div>
             )}
           </section>

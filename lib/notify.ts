@@ -93,13 +93,19 @@ export function onTaskAssigned(teamId: number, fromId: number, assigneeId: numbe
   notify([assigneeId], teamId, "task", `${nameOf(fromId)}님이 할 일 "${title}"을(를) 맡겼어요${due ? ` (마감 ${due})` : ""}.`, `/teams/${teamId}#tasks`);
 }
 
+/** 앱 밖에서 한 일을 적으면 다른 모둠원에게 확인을 부탁한다 */
+export function onDeed(teamId: number, fromId: number, title: string) {
+  const others = members(teamId).filter((m) => m.role !== "teacher" && m.id !== fromId).map((m) => m.id);
+  notify(others, teamId, "task", `${nameOf(fromId)}님이 "${title}"을(를) 했다고 적었어요. 맞으면 확인해 주세요.`, `/teams/${teamId}/contrib#did`);
+}
+
 export function onJoin(teamId: number, userId: number, role: string) {
   const t = get<{ owner_id: number; name: string }>("SELECT owner_id, name FROM teams WHERE id = ?", teamId);
   if (!t || t.owner_id === userId) return;
   notify([t.owner_id], teamId, "join", `${nameOf(userId)}${role === "teacher" ? " 선생님" : "님"}이 "${t.name}"에 들어왔어요.`, `/teams/${teamId}`);
 }
 
-const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
 
 /** 내게 맡겨진 안 끝난 할 일 중 마감이 내일·오늘·지난 것을 알림으로 만든다 (단계마다 한 번). */
 export function dueReminders(userId: number) {

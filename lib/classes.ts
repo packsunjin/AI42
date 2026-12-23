@@ -93,7 +93,7 @@ export function classBoard(classId: number): ClassRow[] {
          EXISTS(SELECT 1 FROM doc_edits e JOIN docs d ON d.id = e.doc_id WHERE d.team_id = m.team_id
                 AND e.user_id = u.id AND e.created_at >= datetime('now', '-5 minutes')) recent
        FROM team_members m JOIN users u ON u.id = m.user_id
-       WHERE m.team_id = ? AND m.role != 'teacher' ORDER BY m.joined_at`,
+       WHERE m.team_id = ? AND m.role != 'teacher' ORDER BY m.joined_at, m.rowid`,
       t.id,
     );
     return { team_id: t.id, team: t.name, members: rows.map((r) => ({ ...r, recent: !!r.recent })) };

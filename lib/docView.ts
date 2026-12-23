@@ -32,7 +32,7 @@ export const HEADING_STYLE = (t: string) =>
 const SENTENCE_END = /(다|요|까)[.!]?\s*$|[함음임됨]\.\s*$/;
 /** 줄 앞 번호: "3) 콩" → { 모양, 3 }. 가나다와 ①②③도 센다 */
 function numberOf(l: string | undefined) {
-  const m = l?.match(/^\s*(?:\(?(\d{1,2})[.)]|([①-⑳])|([가나다라마바사아자차카타파하])[.)])\s*\S/);
+  const m = l?.match(/^\s*(?:\(?(\d{1,2})[.)](?!\d)|([①-⑳])|([가나다라마바사아자차카타파하])[.)])\s*\S/);
   if (!m || HEADING_LINES.has(l!.trim()) || limitOf(l!) !== null) return null;
   return { style: HEADING_STYLE(l!), n: m[1] ? Number(m[1]) : m[2] ? m[2].charCodeAt(0) - 9311 : "가나다라마바사아자차카타파하".indexOf(m[3]) + 1 };
 }
@@ -85,4 +85,33 @@ export function ownersOf(clients: number[], ytext: string, value: string, me: nu
   if (ytext === value) return clients;
   const [pos, del, ins] = diff(ytext, value);
   return [...clients.slice(0, pos), ...Array(ins.length).fill(me), ...clients.slice(pos + del)];
+}
+
+/** 칸마다 누가 몇 글자를 썼는지, 많이 쓴 순. id 가 null 이면 아무도 직접 쓰지 않은 글(AI가 쓴 글, 가져온 글). 소제목이 없는 글은 통째로 한 칸 */
+export type Share = { title: string; all: number; by: { id: number | null; n: number }[] };
+export function sharesOf(runs: { text: string; userId: number | null }[]): Share[] {
+  const text = runs.map((r) => r.text).join("");
+  const owner = runs.flatMap((r) => Array<number | null>(r.text.length).fill(r.userId));
+  const heads = headingLines(text);
+  const out: { title: string; by: Map<number | null, number> }[] = heads.size ? [] : [{ title: "", by: new Map() }];
+  let at = 0;
+  text.split("\n").forEach((line, i) => {
+    if (heads.has(i)) out.push({ title: line.trim().replace(/^#{1,3}\s/, ""), by: new Map() });
+    else if (out.length) {
+      const { by } = out[out.length - 1];
+      for (let j = 0; j < line.length; j++) if (/\S/.test(line[j])) by.set(owner[at + j], (by.get(owner[at + j]) ?? 0) + 1);
+    }
+    at += line.length + 1;
+  });
+  return out.map(({ title, by }) => ({
+    title,
+    all: [...by.values()].reduce((a, b) => a + b, 0),
+    by: [...by].map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n),
+  }));
+}
+/** 이 칸을 쓴 사람들: 사람이 쓴 글자 가운데 3분의 1 넘게, 적어도 15자. fixed: 절반 넘게 AI가 쓴 글이거나 가져온 글이라 고치기만 했을 때 */
+export function writersOf(s: Share): { ids: number[]; fixed: boolean } {
+  const own = s.by.filter((b): b is { id: number; n: number } => b.id !== null);
+  const sum = own.reduce((n, b) => n + b.n, 0);
+  return { ids: own.filter((b) => b.n >= 15 && b.n * 3 >= sum).map((b) => b.id), fixed: sum * 2 < s.all };
 }

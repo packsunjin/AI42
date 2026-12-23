@@ -39,7 +39,7 @@ function proseOf(text: string): string {
   return text
     .split("\n")
     .filter((l, i) => !heads.has(i) && !blocks.has(i) && !isMarker(l))
-    .map((l) => l.replace(/^\s*(?:[-•*·]|\(?\d{1,2}[.)]|[①-⑳]|\d{1,2}단계\s*[:.]?)\s*/, "").replace(/\[[^\]\n]*\]/g, " "))
+    .map((l) => l.replace(/^\s*(?:[-•*·]|\(?\d{1,2}[.)](?!\d)|[①-⑳]|\d{1,2}단계\s*[:.]?)\s*/, "").replace(/\[[^\]\n]*\]/g, " "))
     .join("\n");
 }
 
@@ -80,7 +80,7 @@ export function addedIn(facts: string, draft: string, today = new Date()): Added
     });
   for (const m of rest.matchAll(NUMBER)) {
     const n = numbersIn(m[0])[0];
-    if (!n || (/[천만억]/.test(m[0]) ? facts.includes(m[0].trim()) : have.has(n.value)) || Number(n.value) === 1 || (COUNTED.includes(n.unit) && times.has(n.value)) || (!n.unit && Number(n.value) <= 3) || (n.unit === "년" && Number(n.value) === today.getFullYear())) continue;
+    if (!n || (/[천만억]/.test(m[0]) ? facts.includes(m[0].trim()) : have.has(n.value)) || (Number(n.value) === 1 && n.unit !== "%") || (COUNTED.includes(n.unit) && times.has(n.value)) || (!n.unit && Number(n.value) <= 3) || (n.unit === "년" && Number(n.value) === today.getFullYear())) continue;
     add("수", m[0]);
   }
   for (const m of rest.matchAll(DID)) if (!ALSO[m[0]]?.test(facts)) add("활동", m[0]);

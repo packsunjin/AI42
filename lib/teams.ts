@@ -47,7 +47,7 @@ export function listTeams(userId: number) {
 export function listMembers(teamId: number): Member[] {
   return all<Member>(
     `SELECT u.id, u.name, u.email, m.role, m.joined_at FROM team_members m
-     JOIN users u ON u.id = m.user_id WHERE m.team_id = ? ORDER BY m.joined_at`,
+     JOIN users u ON u.id = m.user_id WHERE m.team_id = ? ORDER BY m.joined_at, m.rowid`,
     teamId,
   );
 }

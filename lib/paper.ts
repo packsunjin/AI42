@@ -92,7 +92,7 @@ const MEMO = /^과제와 조건/;
 const TITLE_SECTION = /^(실험 제목|탐구 제목|보고서 제목|제목)$/;
 
 export const withoutHint = (title: string) => title.replace(/^#{1,3}\s*/, "").replace(/\s*[([][^()[\]]*[)\]]\s*\.?$/, "").trim() || title.trim();
-const bare = (title: string) => withoutHint(title).replace(/^(\(?\d{1,2}[.)]|[①-⑳]|[■□●◆▶※]|[가-하][.)])\s*/, "").replace(/^\[(.+)\]$/, "$1");
+const bare = (title: string) => withoutHint(title).replace(/^(\(?\d{1,2}[.)](?!\d)|[①-⑳]|[■□●◆▶※]|[가-하][.)])\s*/, "").replace(/^\[(.+)\]$/, "$1");
 export const formalTitle = (title: string, kind = "") => {
   const b = bare(title);
   return b === "결과" && kind === "experiment" ? "실험 결과" : (FORMAL[b] ?? b);
