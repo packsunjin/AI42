@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { roleIn } from "@/lib/teams";
 import { getDoc } from "@/lib/docs";
-import { aiLog, aiLogText } from "@/lib/aiLog";
+import { aiLog, aiLogText, JOB_SAID, placed } from "@/lib/aiLog";
+import { partsOf } from "@/lib/added";
+import type { Job } from "@/lib/request";
 import CopyButton from "@/components/CopyButton";
 
 export const dynamic = "force-dynamic";
@@ -48,13 +50,24 @@ export default async function AiLogPage({ params }: { params: Promise<{ docId: s
         <div className="card-head">
           <h2>자세히</h2>
           <small>
-            직접 쓴 글자 {log.chars.own.toLocaleString()}자, AI 제안으로 들어간 글자 {log.chars.ai.toLocaleString()}자
+            직접 쓴 글자 {log.chars.own.toLocaleString()}자, {log.drafts.length ? "AI가 쓴 글자" : "AI 제안으로 들어간 글자"} {log.chars.ai.toLocaleString()}자
           </small>
         </div>
-        {log.uses.length === 0 ? (
+        {log.uses.length + log.drafts.length === 0 ? (
           <p className="empty">글자리 안에서는 아직 AI를 쓰지 않았어요.</p>
         ) : (
           <ol className="timeline">
+            {log.drafts.map((d) => {
+              const asked = (JSON.parse(d.added) as string[]).map((a) => partsOf(a)[1]);
+              return (
+                <li key={`d${d.id}`}>
+                  <b>{d.name}</b> <span className="muted">{d.day}, {d.via}</span>
+                  <div>{JOB_SAID[d.job as Job | ""]}. {placed(d)}를 넣음</div>
+                  {d.request && <blockquote>{d.request}</blockquote>}
+                  {asked.length > 0 && <small className="block">재료에 없어서 물어본 것: {asked.join(", ")}</small>}
+                </li>
+              );
+            })}
             {log.uses.map((u, i) => (
               <li key={i}>
                 <b>{u.name}</b> <span className="muted">{u.day}, {u.via}</span>

@@ -67,6 +67,7 @@ export function clean(answer: string): string {
     .replace(/됬/g, "됐")
     .replace(/([갓왓봣잇엇앗엿겟])(?=[다어음는고지던네거습])/g, (c) => String.fromCharCode(c.charCodeAt(0) + 1))
     .replace(/걍\s*/g, "")
+    .replace(/^\s*(?:(?:아니[야요]?|아닌데요?|아뇨|음+|어+|응+|엄|그니까|그러니까|그게|뭐지|뭐더라)[,.…]*\s+)+(?=\S)/, "") // 말로 답하면 붙는 말
     .replace(/^그냥\s+(?=\S)/, "")
     .replace(/쌤/g, "선생님")
     .replace(/(^|\s)(쫌|좀)(?=\s)/g, "$1조금")
@@ -306,6 +307,10 @@ const bareAnswer = (a: string) => a.trim().replace(/[\s.!?~;ㅋㅎㅠㅜ]+$/, ""
 export const isUnsure = (answer: string) =>
   /^(잘 ?)?(모름|몰라[가-힣]*|몰랑|모르겠[가-힣]*|기억[이은도]? ?(잘 ?)?안 ?[가-힣]*|생각[이은도]? ?(잘 ?)?안 ?[가-힣]*|까먹[가-힣]*|글쎄[가-힣]*|그냥|걍)$/.test(bareAnswer(answer));
 
+/** "진짜야?"에 그렇다는 답 */
+export const isYes = (answer: string) =>
+  /^(응+|ㅇ+|어+|네+|넵|넹|예|웅|그래|맞[아음다는네습][가-힣]*|ㅁㅈ|ㅇㅋ|오케이|진짜[야임]?|사실[이야임]*|[했봤썼갔][어음다습][가-힣]*|yes|ok)$/i.test(bareAnswer(answer).replace(/\s/g, ""));
+
 /** 안 했거나 없거나 모른다는 답 */
 export const isNo = (answer: string) =>
-  isUnsure(answer) || /^((딱히|별로|아직|전혀) ?)*(아니|아님|아니야|ㄴㄴ|노|no|없음|없[어는][가-힣]*|아직|안 ?(했|쟀|봤|썼|정했|셌|재 ?봤|해 ?봤)[가-힣]*|((그런|한) ?)?(적|거) ?없[가-힣]*|안 ?함)$/i.test(bareAnswer(answer));
+  isUnsure(answer) || /^((딱히|별로|아직|전혀|아니[,.]?) ?)*(아니|아님|아니[야요]|아닌데[요]?|ㄴㄴ|노|no|틀[려렸림린][가-힣]*|뻥[가-힣]*|없음|없[어는][가-힣]*|아직|안 ?(했|쟀|봤|썼|정했|셌|재 ?봤|해 ?봤)[가-힣]*|((그런|한) ?)?(적|거) ?없[가-힣]*|안 ?함)$/i.test(bareAnswer(answer));

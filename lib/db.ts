@@ -240,6 +240,22 @@ function migrate(db: DatabaseSync): DatabaseSync {
     user_id    INTEGER NOT NULL REFERENCES users(id),
     expires_at TEXT NOT NULL
   )`);
+  // 다른 AI에게 받아 넣은 글 (lib/draft.ts). chars, cut: 넣고 지운 글자 수. places: 들어간 칸, added: 학생에게 물은 것
+  db.exec(`CREATE TABLE IF NOT EXISTS ai_drafts (
+    id         INTEGER PRIMARY KEY,
+    doc_id     INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    via        TEXT NOT NULL,
+    job        TEXT NOT NULL,
+    request    TEXT NOT NULL,
+    chars      INTEGER NOT NULL,
+    cut        INTEGER NOT NULL,
+    places     TEXT NOT NULL,
+    added      TEXT NOT NULL,
+    version_id INTEGER NOT NULL,
+    undone     INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
   // 질문 연습 (lib/viva.ts). 답은 쓴 사람만 본다
   db.exec(`CREATE TABLE IF NOT EXISTS drills (
     doc_id   INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE,

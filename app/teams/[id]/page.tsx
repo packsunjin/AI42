@@ -42,6 +42,7 @@ const ACTIVITY_LABEL: Record<string, (d: string) => string> = {
   "deck.make": (d) => `"${d}" 발표를 만들었어요`,
   "doc.rename": (d) => `문서 이름을 "${d}"(으)로 바꿨어요`,
   "doc.delete": (d) => `문서 "${d}"을(를) 지웠어요`,
+  "doc.draft": (d) => `문서 "${d}"에 다른 AI가 써 준 글을 넣었어요`,
   "doc.restore": (d) => `문서 "${d}"을(를) 예전 버전으로 되돌렸어요`,
   "task.add": (d) => `할 일 "${d}"을(를) 만들었어요`,
   "task.done": (d) => `할 일 "${d}"을(를) 끝냈어요`,

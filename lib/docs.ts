@@ -1,6 +1,8 @@
 import "server-only";
 import * as Y from "yjs";
 import { all, db, get } from "./db";
+import { fineEdits } from "./draft";
+import type { Edit } from "./gaps";
 import { diff } from "./textDiff";
 
 export type DocRow = {
@@ -99,8 +101,9 @@ function autoVersion(docId: number, doc: Y.Doc, userId: number) {
   if (!last?.ok) saveVersion(docId, userId, "", doc.getText("body").toString());
 }
 
-export function saveVersion(docId: number, userId: number | null, label: string, text = docText(docId)) {
-  db.prepare("INSERT INTO doc_versions (doc_id, user_id, text, label) VALUES (?, ?, ?, ?)").run(docId, userId, text, label.slice(0, 40));
+/** 남긴 버전의 번호를 돌려준다 */
+export function saveVersion(docId: number, userId: number | null, label: string, text = docText(docId)): number {
+  return Number(db.prepare("INSERT INTO doc_versions (doc_id, user_id, text, label) VALUES (?, ?, ?, ?)").run(docId, userId, text, label.slice(0, 40)).lastInsertRowid);
 }
 
 export const listVersions = (docId: number) =>
@@ -120,19 +123,71 @@ export const versionText = (docId: number, id: number) =>
 export function restoreVersion(docId: number, userId: number, id: number): Uint8Array | null {
   const target = versionText(docId, id);
   if (target === null) return null;
+  const cur = docText(docId);
+  saveVersion(docId, userId, "되돌리기 전", cur);
+  return change(docId, fineEdits(cur, [[0, cur.length, target]])).update;
+}
+
+/** 서버에서 글을 고친다. 누가 쓴 글도 아닌 것으로 남는다. more: 같은 때 같이 바꿀 것 */
+function change(docId: number, edits: Edit[], more?: (doc: Y.Doc) => void) {
   const doc = load(docId);
   const text = doc.getText("body");
-  const cur = text.toString();
-  saveVersion(docId, userId, "되돌리기 전", cur);
-  const [off, del, ins] = diff(cur, target);
   const before = Y.encodeStateVector(doc);
   doc.transact(() => {
-    if (del) text.delete(off, del);
-    if (ins) text.insert(off, ins);
+    for (const [a, b, next] of [...edits].sort((x, y) => y[0] - x[0])) {
+      if (b > a) text.delete(a, b - a);
+      if (next) text.insert(a, next);
+    }
+    more?.(doc);
   });
   store(docId, doc);
-  return Y.encodeStateAsUpdate(doc, before);
+  const sum = (f: (e: Edit) => number) => edits.reduce((n, e) => n + f(e), 0);
+  return { update: Y.encodeStateAsUpdate(doc, before), inserted: sum((e) => e[2].length), deleted: sum((e) => e[1] - e[0]) };
 }
+
+/* ---------- 다른 AI에게 받은 글 (lib/draft.ts) ---------- */
+
+export type AiDraft = { id: number; user_id: number; name: string; via: string; job: string; request: string; chars: number; places: string; added: string; day: string };
+
+/** 넣은 글 (되돌린 것은 빼고) */
+export const draftsOf = (docId: number) =>
+  all<AiDraft>(
+    `SELECT a.id, a.user_id, u.name, a.via, a.job, a.request, a.chars, a.places, a.added, date(a.created_at, '+9 hours') AS day
+     FROM ai_drafts a JOIN users u ON u.id = a.user_id WHERE a.doc_id = ? AND a.undone = 0 ORDER BY a.id`,
+    docId,
+  );
+
+/**
+ * 받은 글을 넣는다. 붙여 넣은 사람이 쓴 글이 아니라 AI가 쓴 글로 센다.
+ * added 는 학생에게 진짜인지 물을 것들이다. 문서와 같이 저장돼서 모둠원 모두에게 보인다.
+ * pasted: 글에 그냥 붙여 넣었다가 빼고 다시 넣는 글자 수. 그 사람이 쓰고 지운 것으로 세었던 것을 뺀다.
+ */
+export function putDraft(docId: number, userId: number, edits: Edit[], d: { via: string; job: string; request: string; places: string[]; added: string[]; pasted?: number }) {
+  const version = saveVersion(docId, userId, `${d.via} 글 넣기 전`);
+  const r = change(docId, fineEdits(docText(docId), edits), (doc) => d.added.forEach((a) => doc.getMap("added").set(a, 1)));
+  if (d.pasted) record(docId, load(docId), userId, -d.pasted, -d.pasted, false);
+  record(docId, load(docId), userId, r.inserted, r.deleted, true);
+  const { lastInsertRowid } = db
+    .prepare("INSERT INTO ai_drafts (doc_id, user_id, via, job, request, chars, cut, places, added, version_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(docId, userId, d.via, d.job, d.request, r.inserted, r.deleted, JSON.stringify(d.places), JSON.stringify(d.added), version);
+  return { id: Number(lastInsertRowid), update: r.update };
+}
+
+/** 넣기 전으로 되돌린다. 넣은 뒤에 고친 것도 같이 돌아간다 */
+export function undoDraft(docId: number, userId: number, id: number): Uint8Array | null {
+  const row = get<{ version_id: number; chars: number; cut: number; added: string }>("SELECT version_id, chars, cut, added FROM ai_drafts WHERE id = ? AND doc_id = ? AND undone = 0", id, docId);
+  const target = row && versionText(docId, row.version_id);
+  if (!row || target == null) return null;
+  const cur = docText(docId);
+  saveVersion(docId, userId, "되돌리기 전", cur);
+  const r = change(docId, fineEdits(cur, [[0, cur.length, target]]), (doc) => (JSON.parse(row.added) as string[]).forEach((a) => doc.getMap("added").delete(a)));
+  record(docId, load(docId), userId, -row.chars, -row.cut, true);
+  db.prepare("UPDATE ai_drafts SET undone = 1 WHERE id = ?").run(id);
+  return r.update;
+}
+
+/** 받은 글에서 물어볼 것, 모둠이 "이대로 두기"나 "맞아요" 한 것 */
+export const docMarks = (docId: number) => ({ added: [...load(docId).getMap("added").keys()], kept: new Set(load(docId).getMap("gaps").keys()) });
 
 /** 문서를 지운다. 목록과 화면에서만 사라지고, 기여도 기록은 남는다. */
 export function removeDoc(docId: number) {

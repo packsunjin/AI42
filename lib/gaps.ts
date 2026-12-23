@@ -1,6 +1,8 @@
+import { partsOf, type AddedKind } from "./added";
 import { blockLines, isMarker } from "./blocks";
 import { BLANK_WORD, HEADING_STYLE, headingLines, limitOf } from "./docView";
 import { fillFrame, fitJosa, jong } from "./josa";
+import { numbersIn } from "./spoken";
 import { standardOf } from "./standards";
 import { amountOf, clean, parse, toNoun, toReason, toSentence, toneOf, WHEN, type Tone } from "./tone";
 
@@ -22,6 +24,7 @@ export type Gap = {
   make?: (answer: string) => string; // 답을 넣은 새 문장. 없으면 답할 것이 없는 안내
   note?: (answer: string) => string; // 답이 모자랄 때 알려 줄 말
   cuts?: [number, number][]; // 지우기만 하면 되는 곳들
+  sure?: boolean; // 맞으면 "맞아요"만 누르면 되는 것
 };
 
 export const GROUPS = ["지우기만 하면 돼요", "바로 답할 수 있어요", "찾아봐야 해요", "생각해 봐야 해요"];
@@ -39,7 +42,7 @@ type Put = (s: string, m: RegExpMatchArray, answer: string, tone: Tone) => strin
 const isPiece = (a: string) => parse(a).kind === "noun"; // "3번, 10분씩"처럼 문장이 아닌 답
 /** 문장으로 답해도 이름만: "콩으로 했어" → "콩", "상온에서 함" → "상온" */
 const nameOf = (a: string) =>
-  isPiece(a) ? clean(a) : clean(a).match(/^(.{1,30}?)(?:에서|으로|로|을|를|이|가)?\s?(?:했|함|하였|썼|씀|사용[했함]|골랐|정[했함]|맞[췄춤]|심었|키웠|봤|읽었|있었|이었|였|이다|이야|야|뒀|둠|됐|됨)[가-힣]*$/)?.[1];
+  isPiece(a) ? clean(a) : clean(a).match(/^(.{1,30}?)(?:에서|으로|로|을|를|이|가)?\s?(?:했|함|하였|썼|씀|사용[했함]|구[했함]|골랐|정[했함]|맞[췄춤]|심었|키웠|봤|읽었|있었|이었|였|이다|이야|야|뒀|둠|됐|됨)[가-힣]*$/)?.[1];
 const splice = (s: string, at: number, len: number, word: string) => s.slice(0, at) + word + fitJosa(word, s.slice(at + len));
 
 const after = (frame?: string): Put => (s, _m, a, tone) => `${s} ${toSentence(a, tone, frame)}`;
@@ -274,7 +277,7 @@ function blankAsk(label: string): [string, string, 1 | 2] {
 const CHATTY =
   /^(물론입니다|물론이죠|물론이에요|네,? 알겠습니다|알겠습니다|좋습니다[!.])|(요청|부탁|말씀)하신 .{0,40}(입니다|드립니다|드릴게요|했습니다|겠습니다)|(필요|원|궁금)하시면|(말씀해|알려) ?주(세요|시면)|(작성해|정리해|도와|만들어|다듬어|수정해) ?드(리|렸|릴)|^(아래는|다음은) .{0,40}(초안|보고서|예시|버전|글)(입니다|이에요|예요)|도움이 되(길|셨|었으면)|AI 언어 모델/;
 const MARKS =
-  /\*\*|^\s*(?:-{3,}|\*{3,}|_{3,})\s*$\n?|^#{1,4}\s+(?=\(?\d{1,2}[.)]\s)|(?:\d\uFE0F?\u20E3\s?|[\u{1F300}-\u{1FAFF}\u2705\u274C\u2728\u2B50\u27A1\u2714\u2716\u2757\u2753]\uFE0F?\s?)|【[^】\n]{0,40}】|:contentReference\[[^\]\n]*\]\{[^}\n]*\}|[?&]utm_source=(?:chatgpt\.com|openai)/gmu;
+  /\*\*|^\s*(?:-{3,}|\*{3,}|_{3,})\s*$\n?|^#{1,4}\s+(?=\(?\d{1,2}[.)]\s)|(?:\d\uFE0F?\u20E3\s?|[\u{1F300}-\u{1FAFF}\u2705\u274C\u2728\u2B50\u27A1\u2714\u2716\u2757\u2753]\uFE0F?\s?)|【(?:\d|turn)[^가-힣】\n]{0,40}】|\uE200[^\uE201\n]*\uE201|(?<=[가-힣A-Za-z)]\.?)(?:\[\d{1,2}\])+(?!\()|:contentReference\[[^\]\n]*\]\{[^}\n]*\}|[?&]utm_source=(?:chatgpt\.com|openai)/gmu;
 
 /* ---------- 칸이 비었을 때 물어볼 말 ---------- */
 
@@ -327,7 +330,8 @@ const RECORD_KINDS = ["selfeval", "setuk", "autonomy", "club", "career", "behavi
 /** AI가 더 물은 것 (lib/gapAi.ts) */
 export type Extra = { quote: string; ask: string; hint: string };
 
-export function findGaps(text: string, kind: string, hidden: ReadonlySet<string> = new Set(), extra: Extra[] = []): Gap[] {
+/** added: 받은 글에 AI가 보탠 것 (lib/added.ts) */
+export function findGaps(text: string, kind: string, hidden: ReadonlySet<string> = new Set(), extra: Extra[] = [], added: readonly string[] = []): Gap[] {
   const out: Gap[] = [];
   const std = standardOf(kind);
   const secs: Sec[] = [{ title: "", from: 0, lines: [] }];
@@ -466,9 +470,67 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
     if (start >= 0) add({ ...x, id: `ai:${hash(x.quote + x.ask)}`, group: 1, why: "AI가 더 물었어요", start, make: (a) => `${x.quote} ${toSentence(a, tone)}` });
   }
 
-  const order = (g: Gap) => (g.id.startsWith("blank") ? 0 : g.id.startsWith("need") ? 2 : g.id.startsWith("empty") ? 3 : 1);
+  // 받은 글에만 있는 것. 숫자는 한 문장에 있는 것끼리 묶어서 묻는다
+  const sure = new Set([...hidden].filter((id) => id.startsWith("new:")).flatMap((id) => id.slice(4).split(JOIN)));
+  const fresh = new Map<string, { x: { text: string; start: number }; type: AddedKind; all: string[] }>();
+  const said = secs.flatMap((s) => s.lines).filter((l) => !l.block).flatMap((l) => sentencesOf(l.text, l.start));
+  for (const a of added) {
+    const [type, what] = partsOf(a);
+    const re = wordRe(what);
+    const x = NEW[type] && !sure.has(a) && said.find((s) => re.test(s.text));
+    if (!x) continue;
+    const key = type === "수" ? `수 ${x.start}` : a;
+    if (!fresh.has(key)) fresh.set(key, { x, type, all: [] });
+    fresh.get(key)!.all.push(a);
+  }
+  for (const { x, type, all } of fresh.values()) {
+    const words = all.map((a) => partsOf(a)[1]);
+    add({
+      id: "new:" + all.join(JOIN), group: 1, sure: true, why: "네가 적은 글에는 없던 거예요", quote: x.text, start: x.start,
+      ask: `‘${words.join("’, ‘")}’, ${NEW[type].ask}`, hint: NEW[type].hint, note: type === "출처" ? weakSource : undefined,
+      make: (y) => corrected(x.text, type, words, y, tone),
+    });
+  }
+
+  const order = (g: Gap) => (g.id.startsWith("new") ? -1 : g.id.startsWith("blank") ? 0 : g.id.startsWith("need") ? 2 : g.id.startsWith("empty") ? 3 : 1);
   return out.sort((a, b) => a.group - b.group || order(a) - order(b) || a.start - b.start);
 }
+
+const JOIN = "｜";
+const wordRe = (w: string) => new RegExp(`(?<![\\d.])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\d)`);
+
+/** 받은 글에만 있던 것(words)을 답으로 바꾼다 */
+function corrected(s: string, type: AddedKind, words: string[], answer: string, tone: Tone): string {
+  const swap = (from: string, old: string, word: string) => {
+    const m = from.match(wordRe(old));
+    return m ? splice(from, m.index!, m[0].length, word) : from;
+  };
+  const withUnit = (w: string, old: string) => (/^[\d.,~]+$/.test(w) ? w + old.replace(/^[\d.,]+/, "") : w);
+  if (type === "출처") return swap(s, words[0], sourceName(answer));
+  const nums = numbersIn(answer);
+  if (words.length > 1 && nums.length) {
+    // 숫자가 여럿이면 개수가 같을 때는 차례대로, 아니면 가장 가까운 것을 바꾼다
+    const far = (w: string, v: string) => Math.abs(Math.log((Number(numbersIn(w)[0]?.value) || 1e-9) / (Number(v) || 1e-9)));
+    return nums.reduce((t, n, i) => {
+      const old = nums.length === words.length ? words[i] : words.reduce((a, b) => (far(b, n.value) < far(a, n.value) ? b : a));
+      return swap(t, old, n.unit ? n.text : withUnit(n.value, old));
+    }, s);
+  }
+  // 지어낸 문장이 짧으면 문장으로 한 답이 그 문장을 대신한다. 길면 우리 글이 섞여 있으니 그 낱말만 바꾼다
+  const long = s.length > 40;
+  const name =
+    words.length > 1 ? "" : type === "수" ? (amountOf(answer) ?? nameOf(answer) ?? clean(answer)) : isPiece(answer) ? clean(answer) : long ? nameOf(answer)?.replace(/(으로만|로만|에서만|에만|만|에| 시간| 수업)$/, "") : "";
+  return name ? swap(s, words[0], type === "수" ? withUnit(name, words[0]) : name) : (long ? s + " " : "") + toSentence(answer, tone);
+}
+
+/** 받은 글에만 있는 것을 묻는 말 */
+const NEW: Record<AddedKind, { ask: string; hint: string }> = {
+  수: { ask: "진짜 이 숫자야?", hint: "아니면 맞는 숫자" },
+  출처: { ask: "진짜 본 거야?", hint: "아니면 진짜 본 곳" },
+  활동: { ask: "진짜 있었던 일이야?", hint: "아니면 진짜로 한 것" },
+  직업: { ask: "네가 한 말이야?", hint: "아니면 네가 생각한 말" },
+  과목: { ask: "이 과목 맞아?", hint: "아니면 맞는 과목" },
+};
 
 export const ruleOf = (id: string) => id.split(/[:#]/)[0];
 
@@ -476,8 +538,8 @@ export const ruleOf = (id: string) => id.split(/[:#]/)[0];
 export type Edit = [from: number, to: number, next: string];
 
 /** 빈 곳 하나를 next 로 채운다. ""이면 그 문장을 뺀다. 문장이 그새 바뀌었으면 null */
-export function editsFor(text: string, kind: string, id: string, next: (g: Gap) => string, extra: Extra[] = []): Edit[] | null {
-  const g = findGaps(text, kind, undefined, extra).find((x) => x.id === id);
+export function editsFor(text: string, kind: string, id: string, next: (g: Gap) => string, extra: Extra[] = [], added: readonly string[] = []): Edit[] | null {
+  const g = findGaps(text, kind, undefined, extra, added).find((x) => x.id === id);
   if (!g) return null;
   if (g.cuts) return g.cuts.map(([a, b]) => [a, b, ""]);
   let s = next(g);

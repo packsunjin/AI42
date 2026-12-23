@@ -1,6 +1,9 @@
 import "server-only";
 import { all, db, get } from "./db";
-import { docText } from "./docs";
+import { partsOf } from "./added";
+import { docMarks, docText, draftsOf, getDoc } from "./docs";
+import { findGaps } from "./gaps";
+import type { Job } from "./request";
 
 /**
  * 문서의 AI 활용 내역.
@@ -76,30 +79,59 @@ export function aiLog(docId: number) {
      FROM doc_edits WHERE doc_id = ?`,
     docId,
   ) ?? { own: 0, ai: 0 };
-  return { uses, chars, answers: answersOf(docId) };
+  return { uses, chars, answers: answersOf(docId), drafts: draftsOf(docId), check: checked(docId) };
 }
+
+/** AI 글에만 있던 내용(lib/added.ts)을 얼마나 확인했는지. out: 고치거나 뺀 것, left: 아직 안 본 것 */
+function checked(docId: number) {
+  const { added, kept } = docMarks(docId);
+  const text = docText(docId);
+  const left = findGaps(text, getDoc(docId)?.kind ?? "free", kept, [], added).filter((g) => g.sure).flatMap((g) => g.id.split("｜")).length;
+  return { all: added.length, out: added.filter((a) => !text.includes(partsOf(a)[1])).length, left };
+}
+
+export const JOB_SAID: Record<Job | "", string> = {
+  draft: "모둠이 적은 재료로 초안을 써 달라고 부탁함",
+  polish: "내용은 두고 말만 다듬어 달라고 부탁함",
+  fit: "내용은 두고 길이를 맞춰 달라고 부탁함",
+  "": "AI가 쓴 글을 가져옴",
+};
+/** 넣은 글이 어디에 얼마나 들어갔는지: "7칸에 1,234자" */
+export const placed = (d: { places: string; chars: number }) => {
+  const n = JSON.parse(d.places).length;
+  return `${n ? `${n}칸에 ` : ""}${d.chars.toLocaleString()}자`;
+};
 
 /** 보고서에 적을 줄들. uses: AI를 쓴 기록 (없으면 빈 배열), own: 직접 채운 곳 */
 export function aiLines(log: ReturnType<typeof aiLog>): { uses: string[]; own: string[] } {
-  const { uses, chars, answers } = log;
+  const { uses, chars, answers, drafts, check } = log;
   const who = new Map<string, number>();
   for (const a of answers) who.set(a.name, (who.get(a.name) ?? 0) + 1);
   const own = answers.length
     ? [`직접 채운 곳: 글자리의 빈 곳 찾기가 물은 질문에 모둠원이 답해서 ${answers.length}곳을 채웠습니다 (${[...who].map(([n, k]) => `${n} ${k}곳`).join(", ")}).`]
     : [];
-  if (!uses.length) return { uses: [], own };
-  const kinds = [...new Set(uses.map((u) => u.via))].join(", ");
+  if (!uses.length && !drafts.length) return { uses: [], own };
+  const kinds = [...new Set([...drafts, ...uses].map((u) => u.via))].join(", ");
   const pct = chars.own + chars.ai ? Math.round((chars.ai / (chars.own + chars.ai)) * 100) : 0;
   const lines = uses.map((u) => {
     const what = u.request ? `"${u.request}"라고 부탁함` : "수정 제안을 받음";
     return `- ${u.day.replaceAll("-", ".")} ${u.name}: ${what}. 제안 ${u.total}개 중 ${u.accepted}개 수락, ${u.rejected}개 거절.`;
   });
+  const got = drafts.map((d) => `- ${d.day.replaceAll("-", ".")} ${d.name}: ${d.via}, ${JOB_SAID[d.job as Job | ""]}. ${placed(d)}를 넣음.${d.request ? ` 더 적은 말: "${d.request.replace(/\s+/g, " ")}"` : ""}`);
+  const how = !drafts.length
+    ? "AI는 문서를 직접 고치지 않고 수정 제안만 했으며, 모둠원이 읽고 수락한 것만 반영했습니다."
+    : `AI에게 받은 글을 넣은 뒤 모둠원이 읽고 고쳤습니다.${uses.length ? " AI의 수정 제안은 읽고 수락한 것만 반영했습니다." : ""}`;
+  const looked = check.all
+    ? [`확인한 것: 모둠이 적은 재료에 없던 내용 ${check.all}개를 하나씩 확인해서 ${check.out}개는 고치거나 뺐습니다.${check.left ? ` (아직 확인하지 않은 것 ${check.left}개)` : ""}`]
+    : [];
   return {
     uses: [
       `사용한 AI: ${kinds}`,
-      "사용 방법: AI는 문서를 직접 고치지 않고 수정 제안만 했으며, 모둠원이 읽고 수락한 것만 반영했습니다.",
+      `사용 방법: ${how}`,
+      ...got,
       ...lines,
-      `반영된 글자: 직접 쓴 글자 ${chars.own.toLocaleString()}자, AI 제안으로 들어간 글자 ${chars.ai.toLocaleString()}자 (${pct}%).`,
+      ...looked,
+      `반영된 글자: 직접 쓴 글자 ${chars.own.toLocaleString()}자, ${drafts.length ? "AI가 쓴 글자" : "AI 제안으로 들어간 글자"} ${chars.ai.toLocaleString()}자 (${pct}%).`,
     ],
     own,
   };
