@@ -55,6 +55,8 @@ const ROLES: [Role, RegExp][] = [
   ["ask", /질문|가설|목적|목표/],
   ["why", /동기|배경|까닭|이유|왜|선정|시작|단원|교과|개념|서론|들어가/],
 ];
+/** 칸 이름을 보고 무엇을 적는 칸인지 */
+export const roleOf = (name: string): Role => ROLES.find(([, re]) => re.test(name))?.[0] ?? "other";
 const NAME: Partial<Record<Role, string>> = {
   why: "왜 궁금했나", ask: "알아보고 싶었던 것", how: "어떻게 알아봤나", found: "무엇을 알아냈나",
   mean: "왜 그런 결과가 나왔나", end: "그래서 알게 된 것", limit: "아쉬운 점과 다음에 할 것", refs: "참고한 자료",
@@ -134,7 +136,7 @@ export function deckOf(paper: Paper, o: { kind: string; minutes: number; subject
   const headingOf = (s: PaperSection) => s.title.replace(/^\d+\.\s*/, "").replace(/^\d{1,2}장\s*[:.]?\s*/, "");
   for (const s of paper.sections) {
     const name = headingOf(s);
-    const role = !name ? "other" : (ROLES.find(([, re]) => re.test(name))?.[0] ?? "other");
+    const role = !name ? "other" : roleOf(name);
     const blocks = s.blocks.filter((b) => b.t !== "h1");
     if (o.kind === "slides" && /^제목/.test(name)) {
       const t = blocks.find((b) => b.t === "p" || b.t === "li");
