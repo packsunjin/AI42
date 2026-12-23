@@ -164,7 +164,7 @@ export function placeDraft(now: string, raw: string, pick?: Where): Placed {
   const { parts, known } = split(draft, heads);
   const can = parts.some((p) => p.head >= 0);
   const empty = heads.findIndex((_, k) => !own(k));
-  const where = (typeof pick === "number" && !heads[pick] ? undefined : pick) ?? (can && known >= 0.5 ? "split" : !heads.length || can || headingLines(draft).size > 1 ? "all" : Math.max(0, empty));
+  const where = (typeof pick === "number" && !heads[pick] ? undefined : pick) ?? (can && known >= 0.5 ? "split" : !heads.length || can || headingLines(draft).size > 1 ? "all" : empty < 0 ? "end" : empty);
 
   const edits: Edit[] = [];
   const got: string[] = [];
