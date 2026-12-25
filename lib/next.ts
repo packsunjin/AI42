@@ -5,6 +5,7 @@ import { deckOfDoc, NO_DECK } from "./deckStore";
 import { filledOf, sections } from "./docView";
 import { findGaps, wordsOf } from "./gaps";
 import { isBlank } from "./request";
+import { parseRubric, rubricNeeds } from "./rubric";
 import { daysTo, doneTasks } from "./tasks";
 
 /*
@@ -18,13 +19,14 @@ export type Progress = { n: number; of: number; blank: boolean; gaps: number; as
 const SECONDS = [10, 40, 120, 90]; // 빈 곳 종류(lib/gaps.ts 의 GROUPS)마다 어림잡은 시간
 const cache = new Map<number, { key: string; is: Progress }>(); // 글이 안 바뀌었으면 다시 안 찾는다
 
-export function progressOf(doc: { id: number; kind: string }): Progress {
+export function progressOf(doc: { id: number; kind: string; rubric?: string }): Progress {
   const text = docText(doc.id);
   const { added, kept } = docMarks(doc.id);
-  const key = [doc.kind, text, added, [...kept]].join("\n");
+  const key = [doc.kind, text, added, [...kept], doc.rubric].join("\n");
   const old = cache.get(doc.id);
   if (old?.key === key) return old.is;
-  const gaps = findGaps(text, doc.kind, kept, [], added);
+  const rub = doc.rubric ? parseRubric(doc.rubric) : null;
+  const gaps = findGaps(text, doc.kind, kept, [], added, rub ? rubricNeeds(rub, text) : []);
   const asks = gaps.filter((g) => g.make || g.cuts);
   let end = 0;
   const runs = asks.length ? authorship(doc.id).map((r) => ({ userId: r.userId, end: (end += r.text.length) })) : [];

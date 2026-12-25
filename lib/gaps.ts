@@ -3,7 +3,7 @@ import { blockLines, isMarker } from "./blocks";
 import { BLANK_WORD, HEADING_STYLE, headingLines, limitOf } from "./docView";
 import { fillFrame, fitJosa, jong } from "./josa";
 import { numbersIn } from "./spoken";
-import { standardOf } from "./standards";
+import { standardOf, type Need } from "./standards";
 import { amountOf, clean, parse, toNoun, toReason, toSentence, toneOf, WHEN, type Tone } from "./tone";
 
 /*
@@ -333,8 +333,8 @@ const RECORD_KINDS = ["selfeval", "setuk", "autonomy", "club", "career", "behavi
 /** AI가 더 물은 것 (lib/gapAi.ts) */
 export type Extra = { quote: string; ask: string; hint: string };
 
-/** added: 받은 글에 AI가 보탠 것 (lib/added.ts) */
-export function findGaps(text: string, kind: string, hidden: ReadonlySet<string> = new Set(), extra: Extra[] = [], added: readonly string[] = []): Gap[] {
+/** added: 받은 글에 AI가 보탠 것 (lib/added.ts), more: 채점 기준표에 있는 것 (lib/rubric.ts 의 rubricNeeds) */
+export function findGaps(text: string, kind: string, hidden: ReadonlySet<string> = new Set(), extra: Extra[] = [], added: readonly string[] = [], more: readonly Need[] = []): Gap[] {
   const out: Gap[] = [];
   const std = standardOf(kind);
   const secs: Sec[] = [{ title: "", from: 0, lines: [] }];
@@ -455,8 +455,10 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
   }
 
   // 이런 글에 꼭 있어야 하는데 어디에도 없는 것
+  // 기준표가 있으면 기준표의 것을 먼저 묻고, "선생님이 정한 조건"은 묻지 않는다
+  const needs = more.length ? [...more, ...std.needs.filter((n) => n.id !== "rule" && !more.some((m) => m.id === n.id))] : std.needs;
   if (body.replace(/\s/g, "").length >= 120)
-    for (const need of std.needs) {
+    for (const need of needs) {
       const said = need.has.test(body) || [...hits.keys()].some((r) => COVERS[r] === need.id); // 글에 있거나, 문장에서 이미 물었다
       // 그 칸이 비어 있으면 "비어 있는 칸"으로 묻는다
       if (said || secs.some((s) => s.title && (bodyOf(s) ? need.title : need.where)?.test(s.title))) continue;
@@ -544,8 +546,8 @@ export const wordsOf = (id: string) => id.slice(4).split("｜");
 export type Edit = [from: number, to: number, next: string];
 
 /** 빈 곳 하나를 next 로 채운다. ""이면 그 문장을 뺀다. 문장이 그새 바뀌었으면 null */
-export function editsFor(text: string, kind: string, id: string, next: (g: Gap) => string, extra: Extra[] = [], added: readonly string[] = []): Edit[] | null {
-  const g = findGaps(text, kind, undefined, extra, added).find((x) => x.id === id);
+export function editsFor(text: string, kind: string, id: string, next: (g: Gap) => string, extra: Extra[] = [], added: readonly string[] = [], more: readonly Need[] = []): Edit[] | null {
+  const g = findGaps(text, kind, undefined, extra, added, more).find((x) => x.id === id);
   if (!g) return null;
   if (g.cuts) return g.cuts.map(([a, b]) => [a, b, ""]);
   let s = next(g);
@@ -567,9 +569,9 @@ export function editsFor(text: string, kind: string, id: string, next: (g: Gap) 
 }
 
 /** 답을 넣은 자리가 같은 규칙에 또 걸리면 다시 묻지 않는다. after: 넣은 뒤의 글, 돌려주는 것은 묻지 않을 id */
-export function againIn(after: string, kind: string, g: Gap, [from, , text]: Edit, hidden: ReadonlySet<string>, extra: Extra[] = [], added: readonly string[] = []): string[] {
+export function againIn(after: string, kind: string, g: Gap, [from, , text]: Edit, hidden: ReadonlySet<string>, extra: Extra[] = [], added: readonly string[] = [], more: readonly Need[] = []): string[] {
   if (g.cuts) return [];
-  return findGaps(after, kind, hidden, extra, added)
+  return findGaps(after, kind, hidden, extra, added, more)
     .filter((x) => ruleOf(x.id) === ruleOf(g.id) && (!g.sure || wordsOf(x.id).every((w) => wordsOf(g.id).includes(w))) && (x.quote ? x.start >= from - 1 && x.start <= from + text.length : x.id === g.id))
     .map((x) => x.id);
 }

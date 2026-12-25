@@ -39,8 +39,8 @@ export default function Comments({
   const url = `/api/docs/${docId}/comments`;
 
   const load = useCallback(async () => {
-    const res = await fetch(url);
-    if (res.ok) setComments((await res.json()).comments);
+    const res = await fetch(url).catch(() => null); // 인터넷이 끊겼으면 다음에
+    if (res?.ok) setComments((await res.json()).comments);
   }, [url]);
 
   useEffect(() => {

@@ -12,6 +12,7 @@ import { paperOf, sectionText, type Cover } from "@/lib/paper";
 import type { FileKind } from "@/lib/paperFiles";
 import { fileName, saveFile } from "@/lib/saveFile";
 import { useDocText } from "@/lib/useDocText";
+import { skippedOn, spellFixes } from "@/lib/spell";
 import { usePics } from "@/lib/usePics";
 
 const FILES: [FileKind, string][] = [["hwpx", "한글 파일"], ["docx", "워드 파일"], ["pdf", "PDF"]];
@@ -65,6 +66,9 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
   }, [paper, cover, looks, dotum, pics]);
   const url = useMemo(() => (b: (typeof blocks)[number]) => pics.of(b)?.url, [pics]);
   const lost = [...new Set(blocks.flatMap((b) => (b.t === "photo" && pics.of(b) === null ? [b.name] : [])))];
+  const [skip, setSkip] = useState<Set<string>>(new Set());
+  useEffect(() => setSkip(skippedOn(docId)), [docId]);
+  const fixes = useMemo(() => (readOnly ? 0 : spellFixes(text ?? "", skip).length), [text, skip, readOnly]); // 내기 전 점검 (lib/spell.ts)
 
   async function make(f: FileKind) {
     setBusy(f);
@@ -134,6 +138,11 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
           {paper.empty.length > 0 && (
             <p className="muted">
               비어 있어서 뺀 칸: {paper.empty.join(", ")}. <Link href={`/docs/${docId}`}>채우러 가기</Link>
+            </p>
+          )}
+          {fixes > 0 && (
+            <p className="muted">
+              맞춤법이나 띄어쓰기를 고칠 곳이 {fixes}곳 있어요. <Link href={`/docs/${docId}#spell`}>고치러 가기</Link>
             </p>
           )}
           {paper.hidden.length > 0 && <p className="muted">&apos;{paper.hidden.join(", ")}&apos; 칸은 우리끼리 보는 메모라서 뺐어요.</p>}

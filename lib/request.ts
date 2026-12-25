@@ -58,7 +58,7 @@ export function lengths(text: string, bytes: number): string[] {
   ];
 }
 
-export function requestOf({ job, kind, title, text, more = "", bytes = 0, chars = 0 }: {
+export function requestOf({ job, kind, title, text, more = "", bytes = 0, chars = 0, rubric = [] }: {
   job: Job;
   kind: string;
   title: string;
@@ -66,11 +66,13 @@ export function requestOf({ job, kind, title, text, more = "", bytes = 0, chars 
   more?: string; // 더 넣을 재료나 부탁
   bytes?: number; // 생기부 한도
   chars?: number; // 학생이 정한 전체 글자 수
+  rubric?: string[]; // 선생님 채점 기준 (lib/rubric.ts)
 }): string {
   const s = standardOf(kind);
   const say = RECORDS.includes(kind) ? '말끝은 "~함", "~음"으로 맞춰.' : '말끝은 "~했다"로 맞춰.';
   const extra = more.trim();
-  const about = kind === "free" ? "" : `\n\n[이 글에서 중요한 것]\n${s.ai}`;
+  const about = (kind === "free" ? "" : `\n\n[이 글에서 중요한 것]\n${s.ai}`) +
+    (rubric.length ? `\n\n[선생님 채점 기준] 기준마다 글에서 드러나게 써. 재료에 없는 기준은 지어내지 말고 [ ]로 비워 둬.\n${rubric.map((r) => `- ${r}`).join("\n")}` : "");
   if (job === "draft") {
     const size = [
       ...sections(text).filter((x) => x.limit && !OURS.test(x.title)).map((x) => `${x.title}: 소제목에 적힌 글자 수를 지켜.`),
@@ -99,6 +101,7 @@ ${body(text, "(재료 없음)") || "(아직 없음)"}${extra ? `\n\n[더 있는 
     "숫자, 횟수, 이름, 출처, 내가 한 일은 하나도 바꾸지 마.",
     "새로운 사실이나 까닭, 느낀 점을 더하지 마.",
     "[ ]로 비워 둔 곳은 그대로 둬.",
+    ...(rubric.length ? [`선생님 채점 기준(${rubric.map((r) => r.split(":")[0]).join(", ").slice(0, 120)})에 해당하는 내용은 줄이거나 빼지 마.`] : []),
   ];
   if (job === "polish")
     return `고등학생인 내가 쓴 글이야. 내용은 그대로 두고 말만 자연스럽게 다듬어 줘.

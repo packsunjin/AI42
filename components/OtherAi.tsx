@@ -34,12 +34,13 @@ function copy(text: string) {
  * 쓰던 AI와 주고받는 창. 부탁글을 복사해 가고, 받아 온 글을 붙여 넣는다.
  * AI를 부르는 것은 학생이고, 여기서는 부탁글을 만들고 받은 글을 살펴보기만 한다 (서버도 AI도 안 쓴다).
  */
-export default function OtherAi({ docId, title, kind, text, bytes, got, start, onPut, onAsk, onClose }: {
+export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], got, start, onPut, onAsk, onClose }: {
   docId: number;
   title: string;
   kind: string;
   text: string; // 지금 글
   bytes: number; // 생기부 한도
+  rubric?: string[]; // 채점 기준표의 기준들
   got: boolean; // 받은 글 넣기부터 열기
   start: string; // 글에 그냥 붙여 넣었던 것
   onPut: (d: ToPut) => Promise<string>; // 못 넣었으면 까닭
@@ -74,7 +75,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, got, start, o
   }, [store]);
   const keep = (x: Partial<Saved>) => box().setItem(store, JSON.stringify({ via, job, more, went, ...x }));
 
-  const request = requestOf({ job, kind, title, text, more, bytes, chars });
+  const request = requestOf({ job, kind, title, text, more, bytes, chars, rubric });
   const none = !more.trim() && isBlank(text);
   /** 부탁글을 가져갔다. 돌아오면 바로 받은 글을 넣을 수 있게 */
   function took(ai: string, say: string) {

@@ -235,6 +235,45 @@ export const prep = (s: string) =>
 /** 이보다 자신 없게 고른 글자가 있으면 쓰지 않는다 (cases.tsv 로 맞춤) */
 export const SURE = 0.6;
 
+/* ---------- 띄어쓰기만 (내기 전 점검) ---------- */
+
+/** 이미 쓴 글은 더 엄하게: 400문장에서 괜히 바꾼 것이 1개 (ai/README.md) */
+export const SPACE_SURE = 0.8;
+const NOT_START = /^[았었였랐렸쳤켰혔졌왔웠됐했갔봤썼났냈섰는을를]/; // 낱말 첫 글자로 안 오는 것: "자 랐다"
+const JOSA = /^(을|를|은|는|이|가|에|의|과|와|도|만|로|으로|에서|까지|부터|처럼|보다|마다|밖에|뿐|들|께|한테|이나|나|랑|이랑|하고)(?![가-힣])/;
+
+/** src 와 out 이 띄어쓰기만 다르고, 띄우거나 붙인 자리가 말이 되면 true */
+export function spacingOnly(src: string, out: string): boolean {
+  const bare = (s: string) => s.replace(/\s+/g, "");
+  if (bare(src) !== bare(out) || src.replace(/\s+/g, " ").trim() === out.replace(/\s+/g, " ").trim()) return false;
+  // 글자 사이마다 띄어 있는지
+  const gaps = (s: string) => {
+    const g: boolean[] = [];
+    for (const ch of s.trim()) if (/\s/.test(ch)) g[g.length - 1] = true; else g.push(false);
+    return g;
+  };
+  const a = gaps(src), b = gaps(out), chars = bare(src);
+  for (let i = 0; i < chars.length - 1; i++) {
+    if (a[i] === b[i]) continue;
+    if (b[i] && NOT_START.test(chars.slice(i + 1))) return false; // 새로 띄운 자리
+    if (!b[i]) {
+      // 붙인 자리는 원래 따로 있던 낱말이 조사일 때만: "마론 과" → "마론과"
+      let j = i + 1;
+      while (j < chars.length - 1 && !a[j]) j++;
+      if (!JOSA.test(chars.slice(i + 1, j + 1))) return false;
+    }
+  }
+  return true;
+}
+
+/** 이미 쓴 문장의 띄어쓰기만 고친 것. 자신 없거나 고칠 게 없으면 null. 모델은 끝의 마침표를 빼먹어서 떼고 돌린다 */
+export function spaceFix(m: Model, s: string): string | null {
+  const tail = s.match(/[.!?…]+$/)?.[0] ?? "", body = s.slice(0, s.length - tail.length).trim();
+  if (!body) return null;
+  const r = run(m, body);
+  return r.low >= SPACE_SURE && spacingOnly(body, r.out) ? r.out + tail : null;
+}
+
 /* ---------- 믿어도 되는지 ---------- */
 const nums = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, "")).sort().join(" ");
 const latin = (s: string) => new Set((s.match(/[A-Za-z]+/g) ?? []).map((w) => w.toLowerCase()));

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import type { Metadata } from "next";
+import { currentUser, requireUser } from "@/lib/auth";
 import { getTeamFor, listMembers, roleIn } from "@/lib/teams";
 import { docState, docText, getDoc } from "@/lib/docs";
 import HeadSky from "@/components/HeadSky";
@@ -15,6 +16,14 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { deleteDoc, renameDoc, setDue } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
+
+/** 탭과 인터넷이 끊겼을 때 문서 목록(components/OfflineDocs.tsx)에 문서 제목이 보이게 */
+export async function generateMetadata({ params }: { params: Promise<{ docId: string }> }): Promise<Metadata> {
+  const { docId } = await params;
+  const user = await currentUser();
+  const doc = user ? getDoc(Number(docId)) : null;
+  return doc && roleIn(doc.team_id, user!.id) ? { title: `${doc.title} — 글자리` } : {};
+}
 
 export default async function DocPage({ params }: { params: Promise<{ docId: string }> }) {
   const { docId } = await params;
@@ -85,6 +94,8 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         meName={user.name}
         blank={isBlank(text)}
         alone={listMembers(doc.team_id).filter((m) => m.role !== "teacher").length < 2}
+        rubric={doc.rubric}
+        due={doc.due}
       />
     </main>
   );

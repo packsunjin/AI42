@@ -265,6 +265,17 @@ export async function setDue(docId: number, _: FormState, form: FormData): Promi
   return { message: due ? "내는 날을 정했어요." : "내는 날을 지웠어요." };
 }
 
+/** 채점 기준표 (lib/rubric.ts 가 읽는다). 빈 글이면 지운다 */
+export async function saveRubric(docId: number, text: string): Promise<string | null> {
+  const c = await docFor(docId);
+  if (!c) return "이 문서를 고칠 수 없어요.";
+  const t = String(text ?? "").replace(/\r/g, "").trim().slice(0, 6000);
+  db.prepare("UPDATE docs SET rubric = ? WHERE id = ?").run(t, docId);
+  revalidatePath("/teams", "layout");
+  revalidatePath(`/docs/${docId}`);
+  return null;
+}
+
 export async function deleteDoc(docId: number) {
   const c = await docFor(docId, true);
   if (!c) return;

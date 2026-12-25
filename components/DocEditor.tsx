@@ -19,6 +19,10 @@ import { diff, shiftPos } from "@/lib/textDiff";
 import Comments from "./Comments";
 import Suggestions from "./Suggestions";
 import AiPanel from "./AiPanel";
+import Rubric from "./Rubric";
+import Spell from "./Spell";
+import { editsOf } from "@/lib/spell";
+import { parseRubric, rubricNeeds } from "@/lib/rubric";
 import Presence from "./Presence";
 import { listen, streamUrl } from "@/lib/stream";
 import { copyKey, readCopy, writeCopy } from "@/lib/docCopy";
@@ -59,6 +63,8 @@ export default function DocEditor({
   meName = "나",
   alone = false,
   blank = false,
+  rubric: rubricAt = "",
+  due = null,
 }: {
   docId: number;
   teamId: number;
@@ -74,6 +80,8 @@ export default function DocEditor({
   meName?: string;
   alone?: boolean; // 모둠에 나 혼자
   blank?: boolean; // 열었을 때 아직 아무것도 안 쓴 문서
+  rubric?: string; // 붙여 넣은 채점 기준표 (lib/rubric.ts)
+  due?: string | null; // 내는 날
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [early] = useState(tapped);
@@ -127,7 +135,12 @@ export default function DocEditor({
     const t = setTimeout(() => setCalm(plain), 500); // 적는 도중에 숫자가 깜박이지 않게
     return () => clearTimeout(t);
   }, [plain]);
-  const gaps = useMemo(() => (readOnly ? [] : findGaps(calm, kind, kept, extra, added)), [calm, kind, kept, extra, added, readOnly]);
+  // 채점 기준표: 기준표에 있는데 글에 없는 것도 빈 곳으로 묻는다
+  const [rubric, setRubric] = useState(rubricAt);
+  const rub = useMemo(() => parseRubric(rubric), [rubric]);
+  const needsOf = useCallback((t: string) => (rub.items.length ? rubricNeeds(rub, t) : []), [rub]);
+  const [spellLeft, setSpellLeft] = useState(-1); // 내기 전 점검에서 남은 곳 (채점 기준의 맞춤법)
+  const gaps = useMemo(() => (readOnly ? [] : findGaps(calm, kind, kept, extra, added, needsOf(calm))), [calm, kind, kept, extra, added, readOnly, needsOf]);
   // "지금 할 것"에서 왔으면 (#ask, #gaps) 질문부터 연다. calm 이 차면 빈 곳을 다 찾은 뒤다
   useEffect(() => {
     if (!calm || readOnly || !["#ask", "#gaps"].includes(location.hash)) return;
@@ -140,8 +153,8 @@ export default function DocEditor({
   const lastFetch = useRef(0);
   const loadAuthors = useCallback(async () => {
     lastFetch.current = Date.now();
-    const res = await fetch(`/api/docs/${docId}/authors`);
-    if (res.ok) setAuthors(await res.json());
+    const res = await fetch(`/api/docs/${docId}/authors`).catch(() => null); // 끊겼으면 다음에
+    if (res?.ok) setAuthors(await res.json());
   }, [docId]);
 
   useEffect(() => {
@@ -506,10 +519,11 @@ export default function DocEditor({
   /** 빈 곳을 채운다. ai 가 있으면 AI가 이은 문장이라서, 수정 제안으로 올리고 바로 수락해 AI가 쓴 글로 남긴다 */
   async function fillGap(g: Gap, next: (fresh: Gap) => string, ai?: { answer: string }): Promise<Filled> {
     const now = ta.current?.value ?? "";
-    const edits = editsFor(now, kind, g.id, spaced(next), extra, added);
+    const edits = editsFor(now, kind, g.id, spaced(next), extra, added, needsOf(now));
     if (!edits || !gapEdit.current) return "그새 문장이 바뀌었어요. 다시 봐 주세요.";
     const text = edits[0][2];
-    const again = againIn(applyEdits(now, edits), kind, g, edits[0], kept, extra, added);
+    const after = applyEdits(now, edits);
+    const again = againIn(after, kind, g, edits[0], kept, extra, added, needsOf(after));
     if (!ai) return { undo: gapEdit.current.edit(edits, again), text: text.trim() };
 
     const u = uniqueEdit(now, edits[0]);
@@ -575,7 +589,7 @@ export default function DocEditor({
   function landed(d: ToPut, out: { id: number; got: number; added: string[] }, now: string) {
     const n = out.added.length;
     setPut({ id: out.id, say: `${d.via} 글을 ${out.got > 1 ? `${out.got}칸에 나눠 ` : ""}넣었어요. ${n ? `AI가 보탠 것 ${n}개가 진짜인지 물어볼게요.` : "AI가 보탠 숫자나 출처는 없어요."}` });
-    setGapOn(findGaps(now, kind, kept, extra, out.added)[0]?.id ?? "");
+    setGapOn(findGaps(now, kind, kept, extra, out.added, needsOf(now))[0]?.id ?? "");
     if (window.matchMedia("(min-width: 981px)").matches) openGaps();
     else setOne(true);
   }
@@ -891,6 +905,7 @@ export default function DocEditor({
           kind={kind}
           text={applyEdits(ta.current?.value ?? "", unpaste(other.pasted))}
           bytes={limit}
+          rubric={rub.items.map((x) => x.text + (x.points ? ` (${x.points}점)` : ""))}
           got={!!other.got}
           start={other.pasted?.text ?? ""}
           onPut={sendDraft}
@@ -920,6 +935,31 @@ export default function DocEditor({
             unkeep={() => gapEdit.current?.unkeep()}
             addExtra={(x) => setExtra((e) => [...e, ...x])}
             onAi={added.length ? undefined : () => (setOne(false), setOther({}))}
+          />
+        )}
+        {!readOnly && (!record || rubric) && (
+          <Rubric
+            docId={docId}
+            text={calm}
+            rubric={rubric}
+            setRubric={setRubric}
+            due={due}
+            spell={spellLeft}
+            asks={gaps.filter((g) => g.why.startsWith("채점 기준")).length}
+            onAsk={() => {
+              setGapOn(gaps.find((g) => g.why.startsWith("채점 기준"))?.id ?? gapOn);
+              openGaps();
+            }}
+            open={kind === "assessment"}
+          />
+        )}
+        {!readOnly && calm.replace(/\s/g, "").length >= 80 && (
+          <Spell
+            docId={docId}
+            text={calm}
+            getText={() => ta.current?.value ?? ""}
+            fix={(fs) => gapEdit.current?.edit(editsOf(fs), []) ?? null}
+            onCount={setSpellLeft}
           />
         )}
         {!readOnly && (

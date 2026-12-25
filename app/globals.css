@@ -3804,6 +3804,15 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   .gap-note { position: sticky; bottom: 12px; z-index: 4; margin: 0 12px 12px; background: #232a63; box-shadow: 0 12px 40px rgb(0 0 0 / 0.5); } /* 화면 아래에 붙어 있어서 글이 안 밀린다 */
   .gaps { scroll-margin-top: 70px; }
   .gaps > small { display: block; line-height: 1.6; }
+  /* 채점 기준 (components/Rubric.tsx): 빈 곳 목록 모양을 그대로 쓴다 */
+  .rubric small, .spell small { display: block; line-height: 1.6; }
+  .rubric textarea { width: 100%; margin: 8px 0 4px; }
+  .rubric .gap, .spell .gap { padding: 9px 10px 10px; }
+  .rubric .gap b, .spell .gap b { font-size: 14.5px; }
+  .rubric .gap b svg { display: inline; vertical-align: -3px; }
+  .rubric-done b { color: var(--ink-2); }
+  .rubric-done svg { color: var(--color-mint); }
+  .rubric-todo svg { color: var(--color-sun); }
   .gap-list { margin: 8px -10px 0; }
   .gap-list h3 { margin: 6px 0 4px; font-size: 14px; color: var(--star-2); }
   .gap { display: grid; gap: 6px; padding: 12px 10px 14px; border-bottom: 1px solid var(--grid-soft); scroll-margin-top: 70px; }
@@ -4204,3 +4213,6 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   .deeds path { fill: var(--c); filter: none; }
   .deeds :is(th, td) { border-color: #ddd; }
 }
+
+/* 인터넷이 끊겨서 못 한 일 (components/NetError.tsx) */
+.net-error { position: fixed; left: 50%; bottom: 20px; z-index: 90; width: max-content; max-width: calc(100vw - 32px); margin: 0; transform: translateX(-50%); background: #151a3d; border: 1px solid rgb(157 180 255 / 0.3); }

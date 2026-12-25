@@ -26,14 +26,30 @@ function start() {
   return worker;
 }
 
-const ask = (text: string) =>
+const ask = (text: string, space = false) =>
   new Promise<{ out: string | null; failed?: boolean }>((done) => {
     const w = start();
-    if (!w) return done({ out: null });
+    if (!w) return done({ out: null, failed: true });
     const id = ++seq;
     waiting.set(id, done);
-    w.postMessage({ id, url: MODEL_URL, text });
+    w.postMessage({ id, url: MODEL_URL, text, space });
   });
+
+const spaced = new Map<string, Promise<string | null>>();
+/** 이미 쓴 문장의 띄어쓰기만 고친 것. 고칠 것이 없거나 자신 없으면 null. 못 돌렸으면 undefined (모델을 못 받음) */
+export function spacing(sentence: string): Promise<string | null | undefined> {
+  const s = sentence.trim();
+  if (!s || [...s].length > LONGEST) return Promise.resolve(null);
+  if (!spaced.has(s))
+    spaced.set(
+      s,
+      ask(s, true).then((r) => {
+        if (r.failed) spaced.delete(s);
+        return r.failed ? (undefined as unknown as null) : r.out;
+      }),
+    );
+  return spaced.get(s)!;
+}
 
 /** 다듬은 답. 같은 답은 한 번만 계산한다. 모델을 못 받았으면 다음에 다시 해 본다 */
 export function polish(answer: string): Promise<string | null> {

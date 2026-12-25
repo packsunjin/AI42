@@ -31,8 +31,8 @@ export default function Suggestions({
   const url = `/api/docs/${docId}/suggestions`;
 
   const load = useCallback(async () => {
-    const res = await fetch(url);
-    if (res.ok) setList((await res.json()).suggestions);
+    const res = await fetch(url).catch(() => null); // 인터넷이 끊겼으면 다음에
+    if (res?.ok) setList((await res.json()).suggestions);
   }, [url]);
 
   useEffect(() => {
