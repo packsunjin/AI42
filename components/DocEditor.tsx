@@ -976,7 +976,7 @@ export default function DocEditor({
           docId={docId}
           serverAi={serverAi}
           title={title}
-          text={plain}
+          text={calm} // 치는 동안은 그대로 두고 손을 멈추면 바꾼다 (별자리를 다시 그리는 게 무겁다)
           career={career}
           open={space}
           setOpen={setSpace}

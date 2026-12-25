@@ -17,6 +17,7 @@ import Stardust from "@/components/Stardust";
 import ScrollTop from "@/components/ScrollTop";
 import ServiceWorker from "@/components/ServiceWorker";
 import NetError from "@/components/NetError";
+import Calm, { CALM_FIRST } from "@/components/Calm";
 
 export const metadata: Metadata = {
   title: "글자리 — 무임승차 없는 모둠 과제",
@@ -38,11 +39,15 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: CALM_FIRST }} />
+      </head>
       <body>
         <ScrollTop />
         <ServiceWorker />
         <NetError />
+        <Calm />
         <header className="topbar">
           <div className="topbar-in">
             <Link href={user ? "/teams" : "/"} className="logo" aria-label="글자리 처음으로">

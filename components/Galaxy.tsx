@@ -307,7 +307,7 @@ export default function Galaxy({
       const moving = p < 1 && from !== target;
       tRef.current = moving ? from + (target - from) * (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2) : target;
       setT(tRef.current);
-      const spin = !still && target === 0 && !drag.current && hover === null;
+      const spin = !still && target === 0 && !drag.current && hover === null && !document.documentElement.classList.contains("calm"); // 느린 기기면 돌리지 않는다 (Calm.tsx)
       if (spin) setRot((r) => ({ ...r, yaw: r.yaw + dt * 0.1 }));
       let to = goalCam.current;
       if (aimStar && !free.current) {

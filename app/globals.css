@@ -3221,7 +3221,7 @@ tbody tr:last-child :is(th, td) {
       radial-gradient(1px 1px at 56% 32%, #fff8 50%, transparent 55%);
     background-size: 380px 300px, 520px 410px, 300px 260px, 240px 200px;
     opacity: 0.5;
-    transform: translate3d(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -14px), 0);
+    will-change: translate; /* 마우스를 따라 밀림 (components/Sky.tsx) */
     animation: twinkle 6s ease-in-out infinite alternate;
   }
   .sky-near {
@@ -3232,7 +3232,7 @@ tbody tr:last-child :is(th, td) {
       radial-gradient(1.8px 1.8px at 7% 52%, #c8d5ff 50%, transparent 55%);
     background-size: 690px 560px, 460px 380px, 820px 640px, 980px 720px;
     opacity: 0.8;
-    transform: translate3d(calc(var(--mx, 0) * -40px), calc(var(--my, 0) * -40px), 0);
+    will-change: translate;
     animation: twinkle 4.5s ease-in-out infinite alternate-reverse;
   }
   @keyframes twinkle { from { opacity: 0.35; } to { opacity: 0.9; } }
@@ -3253,7 +3253,7 @@ tbody tr:last-child :is(th, td) {
   /* 제목 띠의 성운이 천천히 숨 쉰다 */
   .page-head::before { animation: aurora 9s ease-in-out infinite alternate; }
   @keyframes aurora { from { opacity: 0.78; } to { opacity: 1; } }
-  .head-sky { translate: calc(var(--mx, 0) * 24px) calc(var(--my, 0) * 16px); }
+  .head-sky { will-change: translate; } /* 마우스를 따라 밀림 (components/Sky.tsx) */
 
   /* 제목: 우주에서 떠오르듯 */
   .page-head h1 { animation: rise 1.1s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
@@ -3469,6 +3469,7 @@ html.still .card::before, html.still .paper::before { animation: none !important
   }
 }
 html.still .galaxy .g-flow, html.still .galaxy .g-pulse, html.still .galaxy .g-flare { animation-iteration-count: 1 !important; }
+html.still .g-twinkle { animation: none !important; opacity: 0.6; } /* 느린 기기(Calm.tsx)와 시험: 배경 별은 반짝이지 않고 가만히 */
 
 /* ---------- 키워드 우주: 진짜 은하 속으로 ---------- */
 @layer components {

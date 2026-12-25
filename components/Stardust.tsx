@@ -20,8 +20,9 @@ export default function Stardust() {
     type P = { x: number; y: number; vx: number; vy: number; life: number; max: number; s: number; c: string };
     const ps: P[] = [];
     const cols = ["255,255,255", "200,213,255", "157,180,255", "190,160,255", "255,170,210"];
-    let raf = 0, px = -1, py = -1;
+    let raf = 0, px = -1, py = -1, last = 0;
     const spawn = (x: number, y: number, n: number, speed: number) => {
+      if (document.documentElement.classList.contains("calm")) return; // 느린 기기면 뿌리지 않는다 (Calm.tsx)
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, v = Math.random() * speed;
         ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.15, life: 0, max: 40 + Math.random() * 40, s: 0.6 + Math.random() * 1.8, c: cols[(Math.random() * cols.length) | 0] });
@@ -38,17 +39,21 @@ export default function Stardust() {
       if ((e.target as Element | null)?.closest?.("textarea, input, table, .card, .paper, .try, [data-slot=card]")) return;
       spawn(px, py, Math.min(6, 1 + (d / 8) | 0), 0.8);
     };
-    const onDown = (e: PointerEvent) => spawn(e.clientX, e.clientY, 30, 3.2);
-    const tick = () => {
+    // 글 칸을 누를 때(폰에서 커서를 옮길 때마다)는 터뜨리지 않는다
+    const onDown = (e: PointerEvent) => (e.target as Element | null)?.closest?.("textarea, input, select, [contenteditable=true]") || spawn(e.clientX, e.clientY, 30, 3.2);
+    const tick = (now: number) => {
+      // 느린 기기에서도 1초 남짓이면 끝나게: 장 수가 아니라 흐른 시간만큼 움직인다
+      const k0 = last && now - last < 500 ? (now - last) / 16.7 : 1;
+      last = now;
       g.clearRect(0, 0, innerWidth, innerHeight);
       g.globalCompositeOperation = "lighter";
       for (let i = ps.length - 1; i >= 0; i--) {
         const p = ps[i];
-        p.life++;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.96;
-        p.vy = p.vy * 0.96 + 0.012;
+        p.life += k0;
+        p.x += p.vx * k0;
+        p.y += p.vy * k0;
+        p.vx *= 0.96 ** k0;
+        p.vy = p.vy * 0.96 ** k0 + 0.012 * k0;
         const k = 1 - p.life / p.max;
         if (k <= 0) {
           ps.splice(i, 1);
@@ -63,7 +68,7 @@ export default function Stardust() {
         g.fillRect(p.x - r * 5, p.y - r * 5, r * 10, r * 10);
       }
       raf = ps.length ? requestAnimationFrame(tick) : 0;
-      if (!raf) g.clearRect(0, 0, innerWidth, innerHeight);
+      if (!raf) (g.clearRect(0, 0, innerWidth, innerHeight), (last = 0));
     };
     // 다른 화면으로 갈 때: 별이 쏟아지는 워프
     const onClick = (e: MouseEvent) => {

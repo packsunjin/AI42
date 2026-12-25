@@ -71,7 +71,6 @@ export default function Nebula() {
       gl.viewport(0, 0, cv.width, cv.height);
     };
     fit();
-    addEventListener("resize", fit);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.webdriver;
     if (navigator.webdriver) document.documentElement.classList.add("still");
     let mx = 0, my = 0, tx = 0, ty = 0, raf = 0, last = 0;
@@ -81,10 +80,8 @@ export default function Nebula() {
       ty = 0.5 - e.clientY / innerHeight;
     };
     addEventListener("pointermove", onMove, { passive: true });
-    const draw = (now: number) => {
-      raf = still ? 0 : requestAnimationFrame(draw);
-      if (now - last < 33 || document.documentElement.classList.contains("in-space")) return; // 30장/초면 충분, 키워드 우주에 가려지면 쉰다
-      last = now;
+    const calm = () => still || document.documentElement.classList.contains("calm"); // 느린 기기면 멈춘 그림 한 장 (Calm.tsx)
+    const paint = (now: number) => {
       mx += (tx - mx) * 0.05;
       my += (ty - my) * 0.05;
       gl.uniform2f(uR, cv.width, cv.height);
@@ -92,15 +89,24 @@ export default function Nebula() {
       gl.uniform2f(uM, mx, my);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
+    const draw = (now: number) => {
+      raf = calm() ? 0 : requestAnimationFrame(draw);
+      if (now - last < 33 || document.documentElement.classList.contains("in-space")) return; // 30장/초면 충분, 키워드 우주에 가려지면 쉰다
+      last = now;
+      paint(now);
+    };
+    const resize = () => (fit(), raf || paint(performance.now())); // 크기가 바뀌면 그림이 지워지니 멈춰 있어도 다시 그린다
+    addEventListener("resize", resize);
     const vis = () => {
       cancelAnimationFrame(raf);
-      if (!document.hidden && !still) raf = requestAnimationFrame(draw);
+      raf = 0;
+      if (!document.hidden && !calm()) raf = requestAnimationFrame(draw);
     };
     document.addEventListener("visibilitychange", vis);
     draw(performance.now() + 1000);
     return () => {
       cancelAnimationFrame(raf);
-      removeEventListener("resize", fit);
+      removeEventListener("resize", resize);
       removeEventListener("pointermove", onMove);
       document.removeEventListener("visibilitychange", vis);
       document.documentElement.classList.remove("gl-sky");

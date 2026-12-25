@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 
+/** 마우스를 따라 밀리는 정도 (px): 먼 별, 가까운 별, 제목 뒤 별자리 */
+const DRIFT: [string, number, number][] = [[".sky-far", -14, -14], [".sky-near", -40, -40], [".head-sky", 24, 16]];
+
 /** 하늘을 살아 있게: 마우스를 따라 별이 깊이마다 다르게 움직이고, 가끔 별똥별이 지나가고, 카드에 손을 대면 그 자리가 빛난다 */
 export default function Sky() {
   useEffect(() => {
@@ -10,9 +13,10 @@ export default function Sky() {
     let raf = 0;
     let tx = 0, ty = 0, x = 0, y = 0;
     const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return; // 손가락으로 끌 때(스크롤)는 따라가지 않는다
       tx = e.clientX / innerWidth - 0.5;
       ty = e.clientY / innerHeight - 0.5;
-      if (!raf && !still) raf = requestAnimationFrame(tick);
+      if (!raf && !still && !root.classList.contains("calm")) raf = requestAnimationFrame(tick);
       const card = (e.target as Element | null)?.closest?.(".card, .paper") as HTMLElement | null;
       if (card) {
         const r = card.getBoundingClientRect();
@@ -23,8 +27,9 @@ export default function Sky() {
     const tick = () => {
       x += (tx - x) * 0.06;
       y += (ty - y) * 0.06;
-      root.style.setProperty("--mx", x.toFixed(4));
-      root.style.setProperty("--my", y.toFixed(4));
+      // 움직이는 것에만 바로 넣는다 (<html>에 변수로 두면 화면의 모든 요소를 다시 계산해서 느린 폰에서 글자가 밀린다)
+      for (const [sel, kx, ky] of DRIFT)
+        for (const el of document.querySelectorAll<HTMLElement>(sel)) el.style.translate = `${(x * kx).toFixed(1)}px ${(y * ky).toFixed(1)}px`;
       // 다 따라오면 멈춘다 (가만히 있을 때는 아무 계산도 안 함)
       raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(tick) : 0;
     };
@@ -32,7 +37,7 @@ export default function Sky() {
 
     let timer = 0;
     const shoot = () => {
-      if (!document.hidden) {
+      if (!document.hidden && !root.classList.contains("calm")) {
         const s = document.createElement("i");
         s.className = "shoot";
         const left = Math.random() * innerWidth * 0.7;
