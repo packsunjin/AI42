@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 /**
- * 마우스를 따라: 제목 뒤 별자리가 조금 밀리고, 카드에 손을 대면 그 자리가 빛난다.
+ * 마우스를 따라 제목 뒤 별자리가 조금 밀린다.
  * (화면 전체 뒤에 깔던 별·성운·별똥별은 뺐다)
  */
 export default function Sky() {
@@ -17,12 +17,6 @@ export default function Sky() {
       tx = e.clientX / innerWidth - 0.5;
       ty = e.clientY / innerHeight - 0.5;
       if (!raf && !still && !root.classList.contains("calm")) raf = requestAnimationFrame(tick);
-      const card = (e.target as Element | null)?.closest?.(".card, .paper") as HTMLElement | null;
-      if (card) {
-        const r = card.getBoundingClientRect();
-        card.style.setProperty("--px", `${e.clientX - r.left}px`);
-        card.style.setProperty("--py", `${e.clientY - r.top}px`);
-      }
     };
     const tick = () => {
       x += (tx - x) * 0.06;

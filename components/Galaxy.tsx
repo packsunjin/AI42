@@ -277,7 +277,10 @@ export default function Galaxy({
   const [nudge, setNudge] = useState(0);
   const seen = useRef(true);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting), { rootMargin: "80px" });
+    const io = new IntersectionObserver(([e]) => {
+      seen.current = e.isIntersecting;
+      svgRef.current?.toggleAttribute("data-off", !e.isIntersecting); // 화면 밖이면 반짝임도 쉰다 (느린 폰에서 글 칠 힘을 남긴다)
+    }, { rootMargin: "80px" });
     io.observe(svgRef.current!);
     return () => io.disconnect();
   }, []);
@@ -295,8 +298,9 @@ export default function Galaxy({
     const from = tRef.current;
     const start = performance.now();
     const tick = (now: number) => {
-      // 안 보일 때(화면 밖이거나 우주 화면 뒤)는 돌리지 않는다
-      if (!seen.current || (!view && document.documentElement.classList.contains("in-space"))) {
+      // 안 보일 때(화면 밖이거나 우주 화면 뒤), 늦게 받는 창을 받는 동안(components/Later.tsx)은 돌리지 않는다
+      const root = document.documentElement;
+      if (!seen.current || (!view && root.classList.contains("in-space")) || root.dataset.wait) {
         last = 0;
         idle = window.setTimeout(() => (raf = requestAnimationFrame(tick)), 300);
         return;

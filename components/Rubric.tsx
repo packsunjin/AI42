@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ClipboardCheck, Circle, CircleAlert } from "lucide-react";
-import HeadIcon from "./HeadIcon";
+import { Check, Circle, CircleAlert } from "lucide-react";
 import { markRubric, parseRubric } from "@/lib/rubric";
 import { saveRubric, setDue } from "@/app/actions";
 
@@ -62,7 +61,7 @@ export default function Rubric({ docId, text, rubric, setRubric, due, spell, ask
 
   return (
     <section className="card rubric" id="rubric">
-      <h2><HeadIcon icon={ClipboardCheck} color="#9db4ff" />채점 기준{r.items.length ? ` ${done}/${r.items.length}` : ""}</h2>
+      <h2>채점 기준{r.items.length ? ` ${done}/${r.items.length}` : ""}</h2>
       {!r.items.length && !edit ? (
         <>
           <small>선생님이 준 안내문이나 채점 기준표를 붙여 넣으면 기준마다 됐는지 봐 줘요.</small>

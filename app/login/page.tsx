@@ -8,7 +8,7 @@ import { login } from "../actions";
 import { loginByNumber } from "../people";
 
 /** 학교 컴퓨터처럼 여럿이 쓰는 기기 */
-const SHARED = { name: "shared", label: "같이 쓰는 컴퓨터예요. 창을 닫거나 네 시간이 지나면 저절로 로그아웃돼요.", type: "checkbox" };
+const SHARED = { name: "shared", label: "공용 컴퓨터예요 (창을 닫거나 4시간이 지나면 로그아웃)", type: "checkbox" };
 
 /** by=number: 휴대폰에 뜬 숫자로, out: 로그아웃하거나 탈퇴(bye)하고 왔다 */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; out?: string; by?: string }> }) {

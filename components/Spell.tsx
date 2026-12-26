@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SpellCheck } from "lucide-react";
-import HeadIcon from "./HeadIcon";
 import { sentencesOf, skipKey, skippedOn, spellFixes, type Fix } from "@/lib/spell";
 
 const KINDS = ["맞춤법", "띄어쓰기", "말끝", "말투"] as const;
@@ -87,7 +85,7 @@ export default function Spell({ docId, text, getText, fix, onCount }: {
 
   return (
     <section className="card spell" id="spell">
-      <h2><HeadIcon icon={SpellCheck} color="#9db4ff" />내기 전 점검{fixes.length ? ` ${fixes.length}곳` : ""}</h2>
+      <h2>내기 전 점검{fixes.length ? ` ${fixes.length}곳` : ""}</h2>
       <small>
         {fixes.length ? by.map(([k, n]) => `${k} ${n}곳`).join(", ") : "고칠 곳을 못 찾았어요."}
         {aiOn && !busy ? " 띄어쓰기는 글자리 AI도 봤어요." : ""}

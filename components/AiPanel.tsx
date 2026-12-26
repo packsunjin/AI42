@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { box } from "@/lib/box";
 import { later } from "@/lib/later";
 import { KEY_STORAGE } from "@/lib/galaxyClient";
-import HeadIcon from "./HeadIcon";
-import { Bot } from "lucide-react";
 import { standardOf, updatedLabel } from "@/lib/standards";
 
 /*
@@ -88,7 +86,7 @@ export default function AiPanel({
   const ready = serverAi || key;
   return (
     <section className="card ai-panel">
-      <h2><HeadIcon icon={Bot} color="#3d7bff" />AI에게 부탁하기</h2>
+      <h2>AI에게 부탁하기</h2>
       <p className="muted">쓰던 챗GPT나 제미나이에 붙여 넣을 부탁글을 만들어 줘요. 받은 글은 칸마다 나눠 넣고, AI가 보탠 것은 진짜인지 물어봐요.</p>
       <button type="button" className={ready ? "" : "btn-primary"} onClick={onOther}>쓰던 AI로 쓰기</button>
       {!ready ? (

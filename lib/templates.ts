@@ -248,7 +248,7 @@ export const BYTE_PRESETS = [
   { label: "동아리 500자", bytes: 1500 },
   { label: "진로 500자", bytes: 1500 },
   { label: "행동특성 300자", bytes: 900 },
-  { label: "한도 없음", bytes: 0 },
+  { label: "바이트 한도 없음", bytes: 0 },
 ];
 
 /** 양식에 들어 있는 소제목 줄 (편집기에서 소제목으로 보이고, 목차가 된다) */

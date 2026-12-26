@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { SquareDashed } from "lucide-react";
-import HeadIcon from "./HeadIcon";
 import type { Big } from "./OneByOne";
 import type { GapRequest, QuestionsT, WovenT } from "@/lib/gapAi";
 import { GROUPS, newNumbers, type Extra, type Gap } from "@/lib/gaps";
@@ -356,7 +354,7 @@ export default function GapPanel({
 
   return (
     <section className={open && gaps.length ? "card gaps open" : "card gaps"} id="gaps">
-      <h2><HeadIcon icon={SquareDashed} color="#9db4ff" />빈 곳 {gaps.length}곳</h2>
+      <h2>빈 곳 {gaps.length}곳</h2>
       {gaps.length === 0 ? (
         <p className="empty">
           {getText().trim() ? "빈 곳이 없어요. 선생님이 물어볼 만한 것까지 답이 들어 있어요." : "초안을 붙여 넣으면 우리만 답할 수 있는 곳을 찾아 줘요."}

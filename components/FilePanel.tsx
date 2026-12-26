@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import HeadIcon from "./HeadIcon";
-import { FolderOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Time from "./Time";
 
@@ -78,7 +76,7 @@ export default function FilePanel({
   return (
     <section className="card">
       <div className="card-head">
-        <h2><HeadIcon icon={FolderOpen} color="#ffb020" />자료실</h2>
+        <h2>자료실</h2>
         <span className="badge">{files.length}개</span>
       </div>
       {!readOnly && (

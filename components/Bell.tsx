@@ -72,6 +72,7 @@ export default function Bell({ initial }: { initial: number }) {
         }}
       >
         <BellIcon size={18} aria-hidden />
+        <span className="nav-t bell-t" aria-hidden>알림</span>
         {unread > 0 && <span className="bell-count">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (

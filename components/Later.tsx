@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ComponentType, ReactNode } from "react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
 import Sheet from "./Sheet";
 
 /** 받지 못한 창 대신 여는 창 */
@@ -20,5 +20,30 @@ export const nothing = () => null;
  * 미리 받아 두려면 그 화면에 <Prefetch files={laterFiles([...])} /> (components/Prefetch.tsx)
  */
 export function lazyView<P extends object>(load: () => Promise<{ default: ComponentType<P> }>, missed: ComponentType<P> = Missed, loading?: () => ReactNode) {
-  return dynamic<P>(() => load().then((m) => m.default, () => missed), { ssr: false, loading });
+  return dynamic<P>(() => load().then((m) => m.default, () => missed), {
+    ssr: false,
+    loading: () => (
+      <>
+        <Wait />
+        {loading?.()}
+      </>
+    ),
+  });
+}
+
+/**
+ * 받는 동안 <html data-wait>: 꾸밈 별자리(Galaxy)가 매 프레임 다시 그리기를 쉰다.
+ * 안 쉬면 React가 다 받은 창을 화면에 붙이는 일을 계속 뒤로 미뤄서, 눌러도 창이 안 열린다.
+ */
+function Wait() {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.wait = String(Number(root.dataset.wait ?? 0) + 1);
+    return () => {
+      const n = Number(root.dataset.wait ?? 1) - 1;
+      if (n > 0) root.dataset.wait = String(n);
+      else delete root.dataset.wait;
+    };
+  }, []);
+  return null;
 }

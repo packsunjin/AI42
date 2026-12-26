@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import HeadIcon from "./HeadIcon";
-import { MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Time from "./Time";
 import { listen, streamUrl } from "@/lib/stream";
@@ -100,7 +98,7 @@ export default function Chat({
   return (
     <section className="card">
       <div className="card-head">
-        <h2><HeadIcon icon={MessageCircle} color="#14c38e" />모둠 채팅</h2>
+        <h2>모둠 채팅</h2>
         <span className="badge">
           <span className={live ? "dot on" : "dot"} />{" "}
           {live ? "실시간 연결됨" : "연결 중"}

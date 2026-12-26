@@ -160,7 +160,7 @@ export default async function Home() {
         </p>
         <Playground />
         <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          <span className="font-bold text-ink">2026학년도 기재요령 한도</span>
+          <span className="font-semibold text-ink">2026학년도 기재요령 한도</span>
           {ITEMS.map(([k, v]) => (
             <span key={k} className="whitespace-nowrap">
               <b>{k}</b> <span className="text-muted-foreground">{v}</span>
@@ -187,7 +187,7 @@ export default async function Home() {
           구글 문서에서 .docx로 받거나 한글에서 .hwpx로 저장해 새 문서를 만들 때 넣으면 끝이에요. 가져온 글은 누구의 기여로도 세지 않아요.
         </p>
         <div className="max-w-4xl overflow-x-auto rounded-2xl bg-white">
-          <table className="w-full border-collapse text-left text-[15px]">
+          <table className="w-full border-collapse text-left text-sm">
             <thead className="bg-secondary">
               <tr>
                 <th className="p-3 text-left font-semibold"></th>
@@ -198,7 +198,7 @@ export default async function Home() {
             <tbody>
               {COMPARE.map(([what, g, m]) => (
                 <tr key={what} className="border-t border-border">
-                  <td className="p-3 text-left font-medium">{what}</td>
+                  <td className="p-3 text-left font-normal">{what}</td>
                   <td className="p-3 text-left font-normal whitespace-normal text-muted-foreground">{g}</td>
                   <td className="p-3 text-left font-semibold whitespace-normal">{m}</td>
                 </tr>
@@ -214,8 +214,8 @@ export default async function Home() {
         <div className="grid max-w-4xl grid-cols-1 gap-5 md:grid-cols-2">
           <Card className="p-7">
             <div className="text-sm font-semibold text-muted-foreground">무료</div>
-            <div className="text-4xl font-bold tracking-tight">0원</div>
-            <ul className="m-0 flex flex-1 list-none flex-col gap-2.5 p-0 text-[15px]">
+            <div className="text-[40px] leading-none font-extrabold tracking-tight">0원</div>
+            <ul className="m-0 flex flex-1 list-none flex-col gap-2.5 p-0 text-sm">
               {free.map((x) => (
                 <li key={x} className="flex gap-2">
                   <Check className="mt-1 size-4 shrink-0 text-ok" /> {x}
@@ -228,11 +228,11 @@ export default async function Home() {
           </Card>
           <Card className="relative border-board bg-board p-7 text-white">
             <div className="text-sm font-semibold text-hl">모둠 패스</div>
-            <div className="text-4xl font-bold tracking-tight">
+            <div className="text-[40px] leading-none font-extrabold tracking-tight">
               {PASS.price.toLocaleString()}원
-              <span className="ml-2 text-base font-medium text-white/60">모둠 하나, {PASS.days}일</span>
+              <span className="ml-2 text-base font-normal text-white/60">모둠 하나, {PASS.days}일</span>
             </div>
-            <ul className="m-0 flex flex-1 list-none flex-col gap-2.5 p-0 text-[15px]">
+            <ul className="m-0 flex flex-1 list-none flex-col gap-2.5 p-0 text-sm">
               {pass.map((x) => (
                 <li key={x} className="flex gap-2">
                   <Check className="mt-1 size-4 shrink-0 text-hl" /> {x}

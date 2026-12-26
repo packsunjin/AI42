@@ -7,6 +7,17 @@ export default function Film() {
   const ref = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState("");
   const [on, setOn] = useState(false);
+  // 영상 칸을 지나면 위 막대를 흰색으로 (globals.css 의 html.past-hero)
+  useEffect(() => {
+    const hero = document.querySelector(".hero-sky");
+    if (!hero) return;
+    const io = new IntersectionObserver(([e]) => document.documentElement.classList.toggle("past-hero", !e.isIntersecting), { rootMargin: "-64px 0px 0px 0px" });
+    io.observe(hero);
+    return () => {
+      io.disconnect();
+      document.documentElement.classList.remove("past-hero");
+    };
+  }, []);
   useEffect(() => {
     // 움직임을 줄이라고 했거나, 데이터를 아끼는 중이거나, 인터넷이 느리거나(3Mbps 밑, 영상이 0.9~2.7MB), 느린 기기면 사진만
     const net = (navigator as Navigator & { connection?: { saveData?: boolean; downlink?: number } }).connection;

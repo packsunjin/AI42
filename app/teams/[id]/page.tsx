@@ -27,11 +27,10 @@ import PokeButton from "@/components/PokeButton";
 import Dday from "@/components/Dday";
 import Now from "@/components/Now";
 import Stars from "@/components/Stars";
-import HeadIcon from "@/components/HeadIcon";
 import { quoted } from "@/lib/josa";
 import { upcomingMeets } from "@/lib/meet";
 import { whenLabel } from "@/lib/when";
-import { Activity, CalendarClock, Check, FileText, ListChecks, Orbit, BarChart3, Users, X } from "lucide-react";
+import { CalendarClock, Check, Orbit, BarChart3, X } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -206,7 +205,7 @@ export default async function TeamPage({
         <div className="stack">
           <section className="card" id="tasks">
             <div className="card-head">
-              <h2><HeadIcon icon={ListChecks} color="#ff4d8d" />할 일</h2>
+              <h2>할 일</h2>
               <small>
                 {tasks.filter((t) => t.done).length}/{tasks.length} 끝남
                 {next && ` · 가장 가까운 마감 ${dday(next.due!)}`}
@@ -270,7 +269,7 @@ export default async function TeamPage({
 
           <section className="card" id="docs">
             <div className="card-head">
-              <h2><HeadIcon icon={FileText} color="#3d7bff" />문서</h2>
+              <h2>문서</h2>
               <small>{docs.length}개</small>
             </div>
             {docs.length === 0 ? (
@@ -325,7 +324,7 @@ export default async function TeamPage({
           </div>
 
           <section className="card" id="activity">
-            <h2><HeadIcon icon={Activity} color="#12b5cb" />활동 기록</h2>
+            <h2>활동 기록</h2>
             {activity.length === 0 ? (
               <p className="empty">기록이 없어요.</p>
             ) : (
@@ -356,7 +355,7 @@ export default async function TeamPage({
 
           <section className="card" id="members">
             <div className="card-head">
-              <h2><HeadIcon icon={Users} color="#ff7a3d" />모둠원 {members.length}명</h2>
+              <h2>모둠원 {members.length}명</h2>
               <Link href={`/teams/${team.id}/manage`}>{isOwner ? "모둠 관리" : "나가기"}</Link>
             </div>
             <ul className="list">
