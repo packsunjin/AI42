@@ -257,6 +257,16 @@ export async function renameDoc(docId: number, _: FormState, form: FormData): Pr
   return { message: "이름을 바꿨어요." };
 }
 
+/** 자유 문서에서 양식을 고르면 종류를 바꾼다. 소제목(칸)은 편집기가 글에 넣는다 (components/DocEditor.tsx 의 "칸 넣기") */
+export async function setDocKind(docId: number, kind: string): Promise<string> {
+  const c = await docFor(docId);
+  if (!c) return "이 문서를 고칠 수 없어요.";
+  db.prepare("UPDATE docs SET kind = ? WHERE id = ?").run(kindOf(kind).id, docId);
+  publish(c.doc.team_id, { type: "docs" });
+  revalidatePath(`/docs/${docId}`);
+  return "";
+}
+
 /** 내는 날. 비우면 없앤다 */
 export async function setDue(docId: number, _: FormState, form: FormData): Promise<FormState> {
   const c = await docFor(docId);

@@ -2507,17 +2507,7 @@ tbody tr:last-child :is(th, td) {
   /* AI 칸: 보라 판 대신 흰 종이 + 파란 볼펜 제목 */
   .ai-panel { background: var(--paper); }
   .ai-panel h2 { color: var(--ai); }
-  /* 문서 안 소제목: 형광펜 한 줄 (글자 자리는 그대로) */
-  .bd-h {
-    width: fit-content;
-    max-width: 100%;
-    margin: 0 -3px;
-    padding: 0 3px;
-    border-radius: 2px 6px 3px 8px;
-    background: linear-gradient(transparent 52%, rgb(255 228 94 / 0.75) 52%, rgb(255 228 94 / 0.75) 92%, transparent 92%);
-    box-shadow: none;
-  }
-  .bd-h::before { color: var(--muted); font-weight: 600; left: -31px; }
+  /* 문서 안 소제목은 칸 머리 (아래 "문서 칸") */
   .doc-outline-item.filled i { background: var(--ink); }
   .doc-outline-item.filled small { color: var(--ink-2); }
 }
@@ -2935,7 +2925,6 @@ tbody tr:last-child :is(th, td) {
   /* 편집기: 흰 원고 */
   .paper { background: var(--paper); }
   .paper-bar { background: rgb(255 255 255 / 0.92); backdrop-filter: blur(12px); border-bottom-color: var(--grid); }
-  .bd-h { background: linear-gradient(transparent 58%, rgb(255 228 94 / 0.6) 58%, rgb(255 228 94 / 0.6) 92%, transparent 92%); box-shadow: none; }
   .by { background: color-mix(in srgb, var(--c) 20%, transparent); }
   .by-none { background: repeating-linear-gradient(135deg, rgb(23 26 51 / 0.08) 0 4px, transparent 4px 8px); }
   .who-bar span.none, .who-legend i.none { background: repeating-linear-gradient(135deg, rgb(23 26 51 / 0.22) 0 3px, transparent 3px 6px); }
@@ -3508,6 +3497,139 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
     .sheet, .sheet-wide { width: 100%; margin: auto 0 0; max-height: 92dvh; border-radius: 16px 16px 0 0; }
     .table-grid td { min-width: 100px; }
   }
+}
+
+/* ---------- 문서 칸: 학교 양식처럼 소제목 줄은 칸 머리, 그 아래는 쓰는 칸 ----------
+   글은 그 위의 textarea 하나에 쓰니, 줄 높이와 글자 자리는 그대로 두고 뒤판(.backdrop)에만 그린다.
+   그래서 테두리는 border 말고 안쪽 그림자로, 넓히는 건 바깥 margin 을 같은 만큼 줄여서 (components/DocEditor.tsx) */
+@layer components {
+  .ink { --cell: #d3d7e6; --cell-x: 16px; }
+  .bd-h, .bd-in {
+    position: relative;
+    margin: 0 calc(var(--cell-x) * -1);
+    padding: 0 var(--cell-x);
+    border-radius: 0;
+    background: var(--paper);
+    box-shadow: inset 1px 0 var(--cell), inset -1px 0 var(--cell);
+  }
+  .bd-h { background: #f1f3fa; box-shadow: inset 1px 0 var(--cell), inset -1px 0 var(--cell), inset 0 1px var(--cell), inset 0 -1px var(--cell); }
+  .bd-in.bd-end { box-shadow: inset 1px 0 var(--cell), inset -1px 0 var(--cell), inset 0 -1px var(--cell); }
+  .bd-top { border-radius: 10px 10px 0 0; }
+  .bd-end { border-radius: 0 0 10px 10px; }
+  .bd-top.bd-end { border-radius: 10px; }
+  .bd-h::before { left: -28px; color: var(--muted); font-weight: 600; }
+  .bd-in.bd-t { background: #f5f7fe; }
+  .bd-in.bd-row { background-origin: content-box; box-shadow: inset 1px 0 var(--cell), inset -1px 0 var(--cell), inset 0 -1px rgb(157 180 255 / 0.14); }
+  .paper .ink .bd-in .bd-chip { right: calc(-42px + var(--cell-x)); }
+  /* 아직 빈 칸: 뭘 쓰면 되는지와 예시. 한 줄을 넘으면 … 으로 (줄이 늘면 글자 자리가 어긋난다) */
+  .bd-empty::after {
+    content: attr(data-hint);
+    position: absolute;
+    inset: 0 var(--cell-x);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #6f7391;
+  }
+  @media (max-width: 640px) {
+    .ink { --cell-x: 10px; }
+    .paper .ink .bd-in .bd-chip { right: calc(-15px + var(--cell-x)); }
+  }
+}
+
+/* ---------- 문서 화면은 지금 할 것만: 나머지는 필요할 때 ----------
+   아직 아무것도 안 쓴 문서는 완성본·발표·질문 연습 단추를 숨기고 (components/DocEditor.tsx 가 doc-blank 를 바꾼다),
+   오른쪽 도구(내기 전 점검, 채점 기준, AI에게 부탁하기, 댓글)는 제목 한 줄로 접어 둔다. 쓸 때가 되면 스스로 펼친다 */
+@layer components {
+  main.doc-blank .page-head .row { display: none; }
+  .fold > summary { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; list-style: none; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .doc-layout .rail .fold > summary h2 { margin: 0; font-size: 16px; }
+  .fold > summary::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 4px 0 auto;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+  .fold > summary:hover h2 { color: var(--ai); }
+  .doc-layout .rail > .fold:not([open]) { padding-bottom: 12px; }
+}
+
+/* ---------- 문서 화면: 적는 칸을 위로 ----------
+   모둠 이름이 한 줄, 제목·종류·단추·문서 관리가 한 줄, 저장 표시·도구가 한 줄, 목차와 글자 수가 한 줄.
+   그래서 문서를 열면 적는 칸이 화면 위쪽부터 보인다. 문서 관리는 눌렀을 때만 아래로 뜨는 칸이라 화면을 밀지 않고 단추도 안 가린다.
+   폰에서 적으려고 누르면 제목 줄은 위로 밀고 도구 줄만 위에 붙인다 (components/DocEditor.tsx 의 lift) */
+@layer components {
+  main.doc-page { padding-top: 12px; }
+  main.doc-page > .crumb { margin: 0; min-height: 32px; }
+  .doc-head .doc-manage { flex: none; position: relative; margin: 0; }
+  .doc-head .doc-manage > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px; list-style: none; }
+  .doc-head .doc-manage > summary::-webkit-details-marker { display: none; }
+  .doc-head .doc-manage > summary::after { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+  .doc-head .doc-manage > summary:hover, .doc-head .doc-manage[open] > summary { margin: 0; background: var(--grid-soft); color: var(--ink); }
+  .menu-box {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(440px, calc(100vw - 28px));
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    background: var(--paper);
+    border: 1px solid var(--grid);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgb(23 26 51 / 0.14);
+  }
+  .menu-box form { margin: 0; }
+  .page-head.doc-head { z-index: 10; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; padding: 2px 0 14px; margin: 0; } /* z-index: 문서 관리 칸이 도구 줄 위에 뜨게 */
+  .page-head.doc-head > div:first-child { flex: 1 1 280px; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+  .page-head.doc-head h1 { font-size: 28px; line-height: 1.25; padding: 0; }
+  .page-head.doc-head p { margin: 0; font-size: 14px; color: var(--muted); }
+  .page-head.doc-head .row { flex: none; flex-wrap: nowrap; gap: 6px; }
+  .page-head.doc-head .row .btn { min-height: 36px; padding: 0 14px; font-size: 14px; }
+
+  /* 위 줄: 저장 표시, 보는 사람, 도구. 아래 줄: 목차(옆으로 밀어 봄)와 글자 수 */
+  .paper-bar { gap: 8px 10px; padding: 8px 16px; }
+  .paper-bar .paper-tools { flex: 1 1 0; min-width: 0; }
+  .paper-sum { flex: 0 0 calc(100% + 32px); min-width: 0; display: flex; align-items: center; gap: 12px; margin: 0 -16px -8px; padding: 6px 16px 8px; border-top: 1px solid var(--grid-soft); }
+  .paper-sum .doc-outline { flex: 1 1 0; width: auto; min-width: 0; margin: 0; padding: 2px 0; border: 0; }
+  .paper-sum .counter { flex: none; min-width: 0; margin-left: auto; text-align: right; }
+  .doc-outline-item { min-height: 32px; padding-block: 3px; }
+  @media (max-width: 1440px) { .paper-tools .who-btn .hide-sm { display: none; } } /* 좁으면 그림만 (이름은 마우스를 올리면) */
+  @media (min-width: 641px) {
+    .ink .backdrop,
+    .paper .ink textarea { padding-top: 24px; }
+  }
+  @media (max-width: 640px) {
+    main.doc-page { padding-top: 6px; }
+    .page-head.doc-head > div:first-child { order: 0; flex-basis: 0; }
+    .page-head.doc-head .doc-manage { order: 1; } /* 폰: 제목 줄 끝 */
+    .page-head.doc-head .row { order: 2; }
+    .doc-head .doc-manage > summary { min-height: 32px; padding: 0 10px; }
+    .page-head.doc-head { padding: 0 0 10px; gap: 8px; }
+    .page-head.doc-head h1 { font-size: 22px; }
+    .page-head.doc-head .row { width: calc(100% + 28px); margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+    .page-head.doc-head .row::-webkit-scrollbar { display: none; }
+    .page-head.doc-head .row .btn { flex: none; padding: 0 12px; }
+    .paper-sum .counter { flex: none; min-width: 0; }
+    /* 잘 저장되고 있을 때는 점만 (도구가 한 줄에 다 들어가게). 저장이 안 되면 글로 알린다 */
+    .status-pill.ok { min-width: 0; gap: 0; padding: 0 7px; min-height: 28px; font-size: 0; }
+    .paper-bar { column-gap: 6px; }
+    .paper-bar .presence.alone { display: none; } /* 폰에서 나 혼자면 내 얼굴은 안 보여도 된다 */
+  }
+  @media (max-width: 400px) {
+    .paper-bar .paper-tools { gap: 4px; }
+    .paper-bar .paper-tools .btn-sm { padding-inline: 8px; }
+    .paper-bar .gap-btn { min-width: 0; }
+  }
+  /* 목차가 옆으로 더 있으면 끝을 흐리게 */
+  .paper-sum .doc-outline { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 20px; }
 }
 
 /* ---------- 완성본 ---------- */

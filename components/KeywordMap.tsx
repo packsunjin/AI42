@@ -31,24 +31,20 @@ export default function KeywordMap({
   onFind: (word: string) => void;
 }) {
   const enough = useMemo(() => keywords(text).length >= 3, [text]);
+  const space = open && <SpaceView title={title} text={text} career={career} target={{ docId }} serverAi={serverAi} onClose={() => setOpen(false)} onFind={onFind} />;
+  if (!enough) return space || null; // 문장을 몇 줄 쓰면 별이 생긴다. 그 전에는 빈 칸을 안 보인다
   return (
     <section className="card">
       <div className="card-head">
         <h2>키워드 우주</h2>
-        {enough && (
-          <button type="button" className="btn-ghost btn-sm" onClick={() => setOpen(true)}>
-            <Maximize2 size={14} /> 크게 보기
-          </button>
-        )}
-      </div>
-      {enough ? (
-        <button type="button" className="galaxy-thumb" onClick={() => setOpen(true)} aria-label="키워드 우주 크게 보기">
-          <Galaxy text={text} width={360} height={240} max={18} compact goal={career} />
+        <button type="button" className="btn-ghost btn-sm" onClick={() => setOpen(true)}>
+          <Maximize2 size={14} /> 크게 보기
         </button>
-      ) : (
-        <p className="empty">문장을 몇 줄 쓰면 자주 쓴 낱말이 별이 되고, 같이 나온 낱말끼리 별자리로 이어져요.</p>
-      )}
-      {open && <SpaceView title={title} text={text} career={career} target={{ docId }} serverAi={serverAi} onClose={() => setOpen(false)} onFind={onFind} />}
+      </div>
+      <button type="button" className="galaxy-thumb" onClick={() => setOpen(true)} aria-label="키워드 우주 크게 보기">
+        <Galaxy text={text} width={360} height={240} max={18} compact goal={career} />
+      </button>
+      {space}
     </section>
   );
 }

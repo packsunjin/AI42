@@ -19,7 +19,7 @@ export default function Presence({ teamId, docId, meId }: { teamId: number; docI
   const shown = docId ? users.filter((u) => u.docId === docId) : users;
   if (shown.length === 0) return null;
   return (
-    <span className="presence" title={shown.map((u) => u.name).join(", ") + (docId ? " 보는 중" : " 접속 중")}>
+    <span className={shown.length === 1 && shown[0].id === meId ? "presence alone" : "presence"} title={shown.map((u) => u.name).join(", ") + (docId ? " 보는 중" : " 접속 중")}>
       <span className="avatars">
         {shown.slice(0, 5).map((u) => (
           <Avatar key={u.id} name={u.name} />

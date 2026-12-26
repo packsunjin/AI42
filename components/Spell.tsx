@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sentencesOf, skipKey, skippedOn, spellFixes, type Fix } from "@/lib/spell";
+import Fold from "./Fold";
 
 const KINDS = ["맞춤법", "띄어쓰기", "말끝", "말투"] as const;
 
@@ -9,12 +10,13 @@ const KINDS = ["맞춤법", "띄어쓰기", "말끝", "말투"] as const;
  * 내기 전 점검 (lib/spell.ts). 규칙으로 찾은 것은 바로 보이고, 띄어쓰기는 누르면 글자리 AI도 본다 (이 기기에서, 문장마다 한 번).
  * "그대로 두기"는 이 기기에만 남는다.
  */
-export default function Spell({ docId, text, getText, fix, onCount }: {
+export default function Spell({ docId, text, getText, fix, onCount, open = false }: {
   docId: number;
   text: string; // 적다가 멈췄을 때의 글
   getText: () => string; // 지금 글
   fix: (fixes: Fix[]) => (() => boolean) | null; // 고치고, 되돌리는 함수를 돌려준다
   onCount: (n: number) => void; // 남은 곳 수 (채점 기준에 알려 준다)
+  open?: boolean; // 펼쳐 두기: 빈 곳을 다 채워서 이게 다음 할 일일 때
 }) {
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const seen = useRef(new Map<string, string | null>()); // 글자리 AI가 본 조각 → 고친 것
@@ -84,8 +86,7 @@ export default function Spell({ docId, text, getText, fix, onCount }: {
   const hidden = all.length - fixes.length;
 
   return (
-    <section className="card spell" id="spell">
-      <h2>내기 전 점검{fixes.length ? ` ${fixes.length}곳` : ""}</h2>
+    <Fold id="spell" className="spell" want={open} title={<h2>내기 전 점검{fixes.length ? ` ${fixes.length}곳` : ""}</h2>}>
       <small>
         {fixes.length ? by.map(([k, n]) => `${k} ${n}곳`).join(", ") : "고칠 곳을 못 찾았어요."}
         {aiOn && !busy ? " 띄어쓰기는 글자리 AI도 봤어요." : ""}
@@ -122,6 +123,6 @@ export default function Spell({ docId, text, getText, fix, onCount }: {
         )}
       </div>
       {msg && <small role="status">{msg}</small>}
-    </section>
+    </Fold>
   );
 }

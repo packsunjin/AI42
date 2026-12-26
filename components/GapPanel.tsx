@@ -29,7 +29,7 @@ const SHOWN = 12;
  * 찾기와 넣기는 AI 없이 이 브라우저에서 한다. 내 키나 모둠 패스가 있으면 AI가 더 묻고, 답을 문장에 이어 준다.
  */
 export default function GapPanel({
-  docId, title, kind, gaps, kept, alone, serverAi, open, setOpen, one, setOne, active, setActive, getText, fill, keep, unkeep, addExtra, onAi,
+  docId, title, kind, gaps, kept, alone, serverAi, open, setOpen, one, setOne, active, setActive, getText, fill, keep, unkeep, addExtra, onAi, left = 0,
 }: {
   docId: number;
   title: string;
@@ -50,6 +50,7 @@ export default function GapPanel({
   unkeep: () => void;
   addExtra: (x: Extra[]) => void;
   onAi?: () => void; // 모은 재료로 쓰던 AI에게 부탁하기. 이미 받은 글이 들어 있으면 없다
+  left?: number; // 빈 곳을 다 채운 뒤 할 일: 내기 전 점검에서 남은 곳
 }) {
   const store = `geuljari-answers:${docId}`;
   const [answers, setAnswers] = useState<Answers>({});
@@ -356,9 +357,16 @@ export default function GapPanel({
     <section className={open && gaps.length ? "card gaps open" : "card gaps"} id="gaps">
       <h2>빈 곳 {gaps.length}곳</h2>
       {gaps.length === 0 ? (
-        <p className="empty">
-          {getText().trim() ? "빈 곳이 없어요. 선생님이 물어볼 만한 것까지 답이 들어 있어요." : "초안을 붙여 넣으면 우리만 답할 수 있는 곳을 찾아 줘요."}
-        </p>
+        !getText().trim() ? (
+          <p className="empty">초안을 붙여 넣으면 우리만 답할 수 있는 곳을 찾아 줘요.</p>
+        ) : left > 0 ? (
+          <p className="empty">빈 곳이 없어요. 아래 내기 전 점검에서 고칠 곳 {left}곳만 보면 돼요.</p>
+        ) : (
+          <>
+            <p className="empty">빈 곳이 없어요. 완성본에서 받아 내면 돼요.</p>
+            <Link href={`/docs/${docId}/paper`} className="btn btn-primary">완성본 보기</Link>
+          </>
+        )
       ) : !open ? (
         <>
           <p className="muted">{counts.map((c) => `${c.name} ${c.n}`).join(", ")}</p>

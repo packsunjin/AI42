@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Circle, CircleAlert } from "lucide-react";
 import { markRubric, parseRubric } from "@/lib/rubric";
 import { saveRubric, setDue } from "@/app/actions";
+import Fold from "./Fold";
 
 /*
  * 채점 기준. 선생님이 준 안내문이나 채점 기준표를 붙여 넣으면 기준마다 됐는지 보여 준다 (lib/rubric.ts).
@@ -60,8 +61,7 @@ export default function Rubric({ docId, text, rubric, setRubric, due, spell, ask
   }
 
   return (
-    <section className="card rubric" id="rubric">
-      <h2>채점 기준{r.items.length ? ` ${done}/${r.items.length}` : ""}</h2>
+    <Fold id="rubric" className="rubric" want={open || r.items.length > 0} title={<h2>채점 기준{r.items.length ? ` ${done}/${r.items.length}` : ""}</h2>}>
       {!r.items.length && !edit ? (
         <>
           <small>선생님이 준 안내문이나 채점 기준표를 붙여 넣으면 기준마다 됐는지 봐 줘요.</small>
@@ -116,6 +116,6 @@ export default function Rubric({ docId, text, rubric, setRubric, due, spell, ask
         </>
       )}
       {msg && <small role="status">{msg}</small>}
-    </section>
+    </Fold>
   );
 }

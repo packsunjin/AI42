@@ -5,7 +5,7 @@ import KeywordMap from "./KeywordMap";
 import { lazyView } from "./Later";
 import { Bot, ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
-import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
+import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, writeHint, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
 import type { ToPut } from "./OtherAi";
 import { blocksOf, photoUrl, type Block } from "@/lib/blocks";
@@ -28,7 +28,9 @@ import { listen, streamUrl } from "@/lib/stream";
 import { copyKey, readCopy, writeCopy } from "@/lib/docCopy";
 import { missing, ownPart } from "@/lib/docSync";
 import { checkRecord, countText, type Flag } from "@/lib/neis";
-import { BYTE_PRESETS, kindOf } from "@/lib/templates";
+import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
+import { setDocKind } from "@/app/actions";
+import { isBlank } from "@/lib/request";
 
 /** 글에 그대로 붙여 넣은 긴 글. old: 그 자리에 있던 글 */
 type Pasted = { text: string; old: string };
@@ -61,7 +63,7 @@ export default function DocEditor({
   initialState,
   text: first,
   meId,
-  kind,
+  kind: openedAs,
   serverAi = false,
   career = "",
   readOnly = false,
@@ -94,6 +96,8 @@ export default function DocEditor({
   const ready = status !== OPENING; // 그 전에 친 글자는 저장되지 않으므로 막아 둔다
   const [stop, setStop] = useState<"" | "login" | "gone">(""); // 더 저장할 수 없는 까닭
   const [count, setCount] = useState({ chars: 0, noSpace: 0, bytes: 0 });
+  const [kind, setKind] = useState(openedAs); // 자유 문서에서 "칸 넣기"로 양식을 고르면 바뀐다
+  const [pick, setPick] = useState("report");
   const place = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(kind === "selfeval" ? "setuk" : kindOf(kind).id);
   const record = place >= 0; // 생기부에 옮겨 적는 글: 글자 수 한도가 있고 표나 사진은 못 넣는다
   const [preset, setPreset] = useState(record ? place : BYTE_PRESETS.length - 1);
@@ -455,6 +459,15 @@ export default function DocEditor({
     };
   }, [docId, teamId, initialState, meId, created, readOnly, early]);
 
+  // 아직 아무것도 안 쓴 문서는 위의 완성본·발표·질문 연습 단추를 숨긴다 (볼 게 없다). 쓰기 시작하면 보인다 (globals.css 의 doc-blank)
+  useEffect(() => {
+    const el = ta.current;
+    if (!ready || !el) return;
+    const empty = isBlank(el.value); // 서버(문서 화면)와 같은 셈
+    el.closest("main")?.classList.toggle("doc-blank", empty);
+    if (!empty) setStart(false); // 쓰기 시작하면 "어떻게 시작할까요?"도 걷는다
+  }, [ready, count.chars]);
+
   // 커서를 따라간다: 인용할 글, 표 넣을 자리, 누른 빈 곳.
   // React의 onSelect는 휴대폰에서 손잡이로 고른 글과, 화면이 준비되기 전에 누른 자리를 놓친다
   const follow = useRef(() => {});
@@ -563,6 +576,26 @@ export default function DocEditor({
     const at = p ? (ta.current?.value ?? "").indexOf(p.text) : -1;
     return at < 0 ? [] : [[at, at + p!.text.length, p!.old]];
   }
+  /** 폰·태블릿에서 적으려고 누르면 적는 칸을 화면 위로: 제목·단추 줄은 위로 밀리고 도구 줄만 위에 붙는다.
+   *  누르고 난 뒤(click)에 움직여야 누른 자리에 글자 자리가 그대로 남는다 */
+  function lift() {
+    const paper = ta.current?.closest<HTMLElement>(".paper");
+    const bar = paper?.querySelector<HTMLElement>(".paper-bar");
+    if (!paper || !bar || !matchMedia("(max-width: 900px)").matches) return;
+    const top = paper.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(bar).top) || 0);
+    if (scrollY < top - 2) scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
+  /** 자유 문서에 양식 칸 넣기: 문서 종류를 바꾸고, 그 양식의 소제목들을 빈 글에 넣는다 */
+  async function addCells() {
+    const k = kindOf(pick);
+    const e = await setDocKind(docId, k.id);
+    if (e) return setStatus(e);
+    setKind(k.id);
+    gapEdit.current?.put([[0, 0, k.body]]);
+    setStart(false);
+  }
+
   /** 받은 글을 서버에서 넣거나({ text, … }) 되돌린다({ undo }). 못 했으면 까닭을 돌려준다 */
   async function sendDraft(d: ToPut | { undo: number }): Promise<string> {
     const fail = "인터넷이 끊겼어요. 다시 눌러 주세요.";
@@ -646,7 +679,19 @@ export default function DocEditor({
     let h = 0;
     const heads = headingLines(view.value);
     const at = new Map(blocks.flatMap((b) => Array.from({ length: b.to - b.from + 1 }, (_, i) => [b.from + i, b] as const)));
-    return view.value.split("\n").map((line, i) => {
+    const lines = view.value.split("\n");
+    // 칸: 소제목 줄이 칸 머리, 다음 소제목 앞까지가 쓰는 칸. 첫 소제목 앞 줄은 칸 밖
+    const top = heads.size ? Math.min(...heads) : -1;
+    // 아직 빈 칸에는 소제목 바로 아래 줄에 뭘 쓰면 되는지와 예시를 흐리게 (lib/gaps.ts 의 writeHint)
+    const hints = new Map<number, string>();
+    if (!readOnly)
+      for (const k of heads) {
+        let j = k + 1;
+        while (j < lines.length && !heads.has(j) && !lines[j].trim()) j++;
+        const say = j > k + 1 && (j === lines.length || heads.has(j)) ? writeHint(lines[k].trim()) : "";
+        if (say) hints.set(k + 1, say);
+      }
+    return lines.map((line, i) => {
       const start = pos;
       pos += line.length + 1;
       const head = heads.has(i);
@@ -683,14 +728,28 @@ export default function DocEditor({
         }
       }
       return (
-        <div key={i} data-line={i} className={head ? "bd-h" : at.has(i) ? (line.includes("\t") ? "bd-t bd-row" : "bd-t") : undefined} data-n={head ? h : undefined}>
+        <div
+          key={i}
+          data-line={i}
+          className={
+            [
+              head ? "bd-h" : top >= 0 && i > top ? "bd-in" : "",
+              !head && at.has(i) ? (line.includes("\t") ? "bd-t bd-row" : "bd-t") : "",
+              i === top ? "bd-top" : "",
+              top >= 0 && i === lines.length - 1 ? "bd-end" : "",
+              hints.has(i) ? "bd-empty" : "",
+            ].filter(Boolean).join(" ") || undefined
+          }
+          data-n={head ? h : undefined}
+          data-hint={hints.get(i)}
+        >
           {body}
           {at.get(i)?.from === i && blockButton(at.get(i)!)}
         </div>
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, who, authors, gaps, gapsOpen, gapOn, calm, blocks]);
+  }, [view, who, authors, gaps, gapsOpen, gapOn, calm, blocks, readOnly]);
 
   /** 글 옆에 뜨는 작은 단추: 표 고치기, 사진 미리 보기 */
   function blockButton(b: Block) {
@@ -707,20 +766,11 @@ export default function DocEditor({
     <div className="doc-layout">
       <div className="paper">
         <div className="paper-bar">
-          <span className="status-pill">
+          <span className={status === "저장됨" ? "status-pill ok" : "status-pill"} title={status}>
             <span className={status === "저장됨" ? "dot on" : "dot"} />
             {status}
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
-          <span className="spacer" />
-          <span className="counter" title="소제목은 빼고 세요. NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
-            {count.chars.toLocaleString()}자,{" "}
-            <b className={limit && count.bytes > limit ? "over" : ""}>
-              {count.bytes.toLocaleString()}
-              {limit ? ` / ${limit.toLocaleString()}` : ""} 바이트
-            </b>
-            <small>공백 빼고 {count.noSpace.toLocaleString()}자</small>
-          </span>
           <div className="paper-tools">
             {!readOnly && (
               <button type="button" className="btn-sm gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
@@ -745,9 +795,11 @@ export default function DocEditor({
             <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
               <Sparkles size={14} /> <span className="hide-sm">키워드</span> 우주
             </button>
-            <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
-              <Palette size={14} /> <span className="hide-sm">쓴 사람 색</span>
-            </button>
+            {!alone && (
+              <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
+                <Palette size={14} /> <span className="hide-sm">쓴 사람 색</span>
+              </button>
+            )}
             {flags.length > 0 && (
               <button
                 type="button"
@@ -758,36 +810,48 @@ export default function DocEditor({
                 기재 주의 {flags.length}곳
               </button>
             )}
-            <select className={record ? undefined : "hide-sm"} aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
-              {BYTE_PRESETS.map((p, i) => (
-                <option key={p.label} value={i}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+            {(record || kind === "free") && (
+              <select aria-label="생기부 바이트 한도" value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
+                {BYTE_PRESETS.map((p, i) => (
+                  <option key={p.label} value={i}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
-          {secs.length > 0 && (
-            <nav className="doc-outline" aria-label="목차">
-              <span className="doc-outline-sum">
-                {done.n}/{done.of} 칸 채움
-              </span>
-              {secs.map((x, n) => (
-                <button
-                  key={x.line}
-                  type="button"
-                  className={x.chars > 0 ? "doc-outline-item filled" : "doc-outline-item"}
-                  onClick={() => goTo(x.line)}
-                  title={`${x.title} (${x.limit ? `공백까지 ${x.all}자` : `${x.chars}자`})`}
-                >
-                  <i>{n + 1}</i>
-                  <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
-                  <small className={x.limit && x.all > x.limit.max ? "over" : undefined}>
-                    {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}
-                  </small>
-                </button>
-              ))}
-            </nav>
-          )}
+          <div className="paper-sum">
+            {secs.length > 0 && (
+              <nav className="doc-outline" aria-label="목차">
+                <span className="doc-outline-sum">
+                  {done.n}/{done.of} 칸 채움
+                </span>
+                {secs.map((x, n) => (
+                  <button
+                    key={x.line}
+                    type="button"
+                    className={x.chars > 0 ? "doc-outline-item filled" : "doc-outline-item"}
+                    onClick={() => goTo(x.line)}
+                    title={`${x.title} (${x.limit ? `공백까지 ${x.all}자` : `${x.chars}자`})`}
+                  >
+                    <i>{n + 1}</i>
+                    <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
+                    <small className={x.limit && x.all > x.limit.max ? "over" : undefined}>
+                      {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}
+                    </small>
+                  </button>
+                ))}
+              </nav>
+            )}
+            <span className="counter" title="소제목은 빼고 세요. NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
+              {count.chars.toLocaleString()}자,{" "}
+              <b className={limit && count.bytes > limit ? "over" : ""}>
+                {count.bytes.toLocaleString()}
+                {limit ? ` / ${limit.toLocaleString()}` : ""} 바이트
+              </b>
+              <small>공백 빼고 {count.noSpace.toLocaleString()}자</small>
+            </span>
+          </div>
         </div>
         {stop && !readOnly && (
           <p className="banner" role="alert">
@@ -802,7 +866,19 @@ export default function DocEditor({
         )}
         {start && !pasted && (
           <p className="banner gap-found">
-            <span>어떻게 시작할까요?</span>
+            {kind === "free" && !plain.trim() ? (
+              <>
+                <span>어떤 글이에요? 고르면 쓸 칸이 생겨요.</span>
+                <select aria-label="글 종류" value={pick} onChange={(e) => setPick(e.target.value)}>
+                  {KINDS.filter((k) => k.body).map((k) => (
+                    <option key={k.id} value={k.id}>{k.label}</option>
+                  ))}
+                </select>
+                <button type="button" className="btn-sm btn-primary" onClick={addCells}>칸 넣기</button>
+              </>
+            ) : (
+              <span>어떻게 시작할까요?</span>
+            )}
             {gaps.length > 0 && (
               <button type="button" className="btn-sm btn-primary" onClick={() => (setStart(false), setOne(true))}>질문에 답하면서 시작</button>
             )}
@@ -872,6 +948,7 @@ export default function DocEditor({
         <textarea
           ref={ta}
           aria-label="문서 내용"
+          onClick={lift}
           readOnly={readOnly || !ready}
           defaultValue={ready ? undefined : first}
           rows={20}
@@ -941,6 +1018,49 @@ export default function DocEditor({
             unkeep={() => gapEdit.current?.unkeep()}
             addExtra={(x) => setExtra((e) => [...e, ...x])}
             onAi={added.length ? undefined : () => (setOne(false), setOther({}))}
+            left={count.noSpace >= 80 ? Math.max(0, spellLeft) : 0}
+          />
+        )}
+        {/* 지금 할 것(빈 곳) 다음에 모둠원이 정할 것(제안, 댓글), 그다음 도구. 도구는 필요할 때 펼친다 */}
+        <Suggestions
+          docId={docId}
+          version={suggestionsVersion}
+          readOnly={readOnly}
+        />
+        <Comments
+          docId={docId}
+          quote={quote}
+          clearQuote={() => setQuote("")}
+          version={commentsVersion}
+          readOnly={readOnly}
+          canComment
+          open={readOnly} // 선생님은 피드백이 할 일이라 펼쳐 둔다
+        />
+        <KeywordMap
+          docId={docId}
+          serverAi={serverAi}
+          title={title}
+          text={calm} // 치는 동안은 그대로 두고 손을 멈추면 바꾼다 (별자리를 다시 그리는 게 무겁다)
+          career={career}
+          open={space}
+          setOpen={setSpace}
+          onFind={(w) => {
+            const el = ta.current;
+            if (!el) return;
+            const i = el.value.indexOf(w);
+            if (i < 0) return;
+            if (!space) el.focus({ preventScroll: true });
+            el.setSelectionRange(i, i + w.length);
+          }}
+        />
+        {!readOnly && count.noSpace >= 80 && ( // 소제목 말고 쓴 글이 좀 쌓이면
+          <Spell
+            docId={docId}
+            text={calm}
+            getText={() => ta.current?.value ?? ""}
+            fix={(fs) => gapEdit.current?.edit(editsOf(fs), []) ?? null}
+            onCount={setSpellLeft}
+            open={gaps.length === 0}
           />
         )}
         {!readOnly && (!record || rubric) && (
@@ -957,15 +1077,6 @@ export default function DocEditor({
               openGaps();
             }}
             open={kind === "assessment"}
-          />
-        )}
-        {!readOnly && calm.replace(/\s/g, "").length >= 80 && (
-          <Spell
-            docId={docId}
-            text={calm}
-            getText={() => ta.current?.value ?? ""}
-            fix={(fs) => gapEdit.current?.edit(editsOf(fs), []) ?? null}
-            onCount={setSpellLeft}
           />
         )}
         <SourceCheck
@@ -991,36 +1102,6 @@ export default function DocEditor({
             onOther={() => setOther({})}
           />
         )}
-        <KeywordMap
-          docId={docId}
-          serverAi={serverAi}
-          title={title}
-          text={calm} // 치는 동안은 그대로 두고 손을 멈추면 바꾼다 (별자리를 다시 그리는 게 무겁다)
-          career={career}
-          open={space}
-          setOpen={setSpace}
-          onFind={(w) => {
-            const el = ta.current;
-            if (!el) return;
-            const i = el.value.indexOf(w);
-            if (i < 0) return;
-            if (!space) el.focus({ preventScroll: true });
-            el.setSelectionRange(i, i + w.length);
-          }}
-        />
-        <Suggestions
-          docId={docId}
-          version={suggestionsVersion}
-          readOnly={readOnly}
-        />
-        <Comments
-          docId={docId}
-          quote={quote}
-          clearQuote={() => setQuote("")}
-          version={commentsVersion}
-          readOnly={readOnly}
-          canComment
-        />
       </aside>
     </div>
   );

@@ -49,6 +49,7 @@ export default function Suggestions({
   }
 
   const pending = list.filter((s) => s.status === "pending");
+  if (!list.length && !error) return null; // 제안이 없으면 칸도 없다
   return (
     <section className="card" id="suggestions">
       <h2>AI 수정 제안 {pending.length}개</h2>

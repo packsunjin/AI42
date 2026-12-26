@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Time from "./Time";
+import Fold from "./Fold";
 
 type Comment = {
   id: number;
@@ -22,6 +23,7 @@ export default function Comments({
   version,
   readOnly = false,
   canComment = !readOnly,
+  open = false,
 }: {
   docId: number;
   quote: string;
@@ -30,6 +32,8 @@ export default function Comments({
   readOnly?: boolean;
   /** 선생님은 고칠 수 없지만 피드백 댓글은 단다 */
   canComment?: boolean;
+  /** 펼쳐 두기 (선생님). 아니면 댓글이 있거나 글을 골랐을 때 펼친다 */
+  open?: boolean;
 }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [body, setBody] = useState("");
@@ -69,8 +73,7 @@ export default function Comments({
   }
 
   return (
-    <section className="card" id="comments">
-      <h2>댓글 {comments.filter((c) => !c.resolved).length}개</h2>
+    <Fold id="comments" want={open || comments.length > 0 || !!quote} title={<h2>댓글{comments.length ? ` ${comments.filter((c) => !c.resolved).length}개` : ""}</h2>}>
       {comments.length === 0 && (
         <p className="empty">댓글이 없어요. 문서에서 글을 드래그하면 그 부분에 댓글을 달 수 있어요.</p>
       )}
@@ -122,6 +125,6 @@ export default function Comments({
         </form>
       )}
       {error && <p role="alert">⚠ {error}</p>}
-    </section>
+    </Fold>
   );
 }
