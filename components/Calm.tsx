@@ -3,13 +3,13 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-/** 느린 폰: 화면을 1초에 15장도 못 그리는 게 2초 이어지면, 끝없이 움직이는 꾸밈(성운, 카드 테두리 빛, 별 반짝임, 도는 별자리)을 멈춘다.
+/** 느린 폰: 화면을 1초에 15장도 못 그리는 게 2초 이어지면, 끝없이 움직이는 꾸밈(카드 테두리 빛, 별 반짝임, 도는 별자리)을 멈춘다.
  *  글을 칠 때 화면이 밀리지 않게 하려는 것. 페이지를 옮길 때마다 처음 10초 동안만 잰다. */
 export default function Calm() {
   const path = usePathname();
   useEffect(() => {
     const root = document.documentElement;
-    // 자동 시험 브라우저는 재지 않는다 (성운, 별가루처럼 늘 같게 돌도록)
+    // 자동 시험 브라우저는 재지 않는다 (꾸밈이 늘 같게 돌도록)
     if (navigator.webdriver || root.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0, from = 0;
     const seen: number[] = [];

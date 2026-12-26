@@ -2755,25 +2755,6 @@ tbody tr:last-child :is(th, td) {
     margin-bottom: 36px;
     color: #fff;
   }
-  .page-head::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: -420px;
-    bottom: 0;
-    left: calc(50% - 50vw);
-    right: calc(50% - 50vw);
-    background:
-      radial-gradient(1.3px 1.3px at 24px 32px, #fff 50%, transparent 56%) 0 0 / 190px 150px,
-      radial-gradient(1px 1px at 120px 96px, rgb(255 255 255 / 0.7) 50%, transparent 56%) 0 0 / 190px 150px,
-      radial-gradient(1px 1px at 70px 20px, rgb(255 255 255 / 0.45) 50%, transparent 56%) 0 0 / 260px 210px,
-      radial-gradient(1.6px 1.6px at 200px 160px, rgb(255 255 255 / 0.85) 50%, transparent 56%) 0 0 / 330px 260px,
-      radial-gradient(34% 70% at 88% 100%, rgb(61 123 255 / 0.42), transparent 72%),
-      radial-gradient(26% 60% at 66% 18%, rgb(255 77 141 / 0.26), transparent 72%),
-      radial-gradient(30% 70% at 100% 40%, rgb(20 195 142 / 0.22), transparent 72%),
-      radial-gradient(22% 50% at 46% 100%, rgb(255 176 32 / 0.14), transparent 72%),
-      #07061a;
-  }
   .page-head h1 {
     color: #fff;
     font-size: clamp(40px, 5vw, 72px);
@@ -2823,7 +2804,7 @@ tbody tr:last-child :is(th, td) {
     opacity: 0.92;
     animation: sky-in 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .head-sky svg.galaxy { width: 100%; height: 100%; border-radius: 0; animation: sky-late 1.2s ease both; } /* 늦게 받아도 스르륵 (흐림 없이: 느린 폰에서 무겁다) */
+  .head-sky svg.galaxy { width: 100%; height: 100%; border-radius: 0; background: none; animation: sky-late 1.2s ease both; } /* 늦게 받아도 스르륵 (흐림 없이: 느린 폰에서 무겁다) */
   @keyframes sky-late { from { opacity: 0; } }
   @keyframes sky-in {
     from { opacity: 0; transform: scale(1.08); filter: blur(6px); }
@@ -2831,30 +2812,6 @@ tbody tr:last-child :is(th, td) {
   .page-head > div:first-child { position: relative; z-index: 1; max-width: min(100%, 820px); }
   .page-head .row { position: relative; z-index: 1; }
   .page-head h1 { text-shadow: 0 2px 30px rgb(7 6 26 / 0.8); }
-
-  /* 별똥별 */
-  .page-head::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: -60px;
-    left: 34%;
-    width: 180px;
-    height: 1.5px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.2) 40%, #fff);
-    box-shadow: 0 0 8px rgb(255 255 255 / 0.5);
-    transform: rotate(17deg);
-    opacity: 0;
-    pointer-events: none;
-    animation: shoot 11s linear 2.4s infinite;
-  }
-  @keyframes shoot {
-    0% { translate: 0 0; opacity: 0; }
-    1.5% { opacity: 1; }
-    7% { translate: 560px 172px; opacity: 0; }
-    100% { translate: 560px 172px; opacity: 0; }
-  }
 
   /* 모둠원: 각자 색으로 빛나는 별 */
   .crew { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 26px; }
@@ -2918,7 +2875,7 @@ tbody tr:last-child :is(th, td) {
     .head-sky { width: 100vw; opacity: 0.5; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .page-head::after, .crew .avatar, .head-sky, .head-sky svg.galaxy { animation: none; }
+    .crew .avatar, .head-sky, .head-sky svg.galaxy { animation: none; }
   }
   html.still .head-sky svg.galaxy { animation: none; }
 }
@@ -2984,53 +2941,14 @@ tbody tr:last-child :is(th, td) {
 }
 
 @layer components {
-  /* 하늘: 화면 전체 뒤에 고정. 별 세 겹이 천천히 반짝이고, 성운은 파랑이 주인공 */
+  /* 바탕: 남색 한 색. 성운·별 같은 배경의 우주는 뺐다 (키워드 우주와 제목 뒤 별자리는 그대로) */
   body { background: var(--night); }
-  body::before, body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    pointer-events: none;
-  }
-  body::before {
-    background:
-      radial-gradient(55% 45% at 82% 4%, rgb(61 123 255 / 0.28), transparent 70%),
-      radial-gradient(40% 36% at 6% 30%, rgb(255 77 141 / 0.13), transparent 70%),
-      radial-gradient(46% 40% at 96% 78%, rgb(20 195 142 / 0.1), transparent 70%),
-      radial-gradient(60% 50% at 30% 110%, rgb(61 123 255 / 0.16), transparent 70%),
-      var(--night);
-  }
-  body::after {
-    z-index: -1;
-    background-image:
-      radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 55%),
-      radial-gradient(1px 1px at 68% 9%, #fffc 50%, transparent 55%),
-      radial-gradient(1.4px 1.4px at 41% 63%, #fff 50%, transparent 55%),
-      radial-gradient(1px 1px at 87% 44%, #fffa 50%, transparent 55%),
-      radial-gradient(1.2px 1.2px at 23% 87%, #fffb 50%, transparent 55%),
-      radial-gradient(1px 1px at 56% 32%, #fff8 50%, transparent 55%),
-      radial-gradient(1.6px 1.6px at 93% 91%, #fff 50%, transparent 55%);
-    background-size: 380px 300px, 520px 410px, 690px 560px, 300px 260px, 460px 380px, 240px 200px, 820px 640px;
-    opacity: 0.55;
-    animation: twinkle 7s ease-in-out infinite alternate;
-  }
-  @keyframes twinkle { to { opacity: 0.85; } }
 
   /* 위 메뉴: 유리 */
   .topbar { background: rgb(7 8 24 / 0.62); backdrop-filter: saturate(160%) blur(16px); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
   .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--rainbow); opacity: 0.55; }
   .topbar { position: sticky; }
 
-  /* 제목 띠: 따로 있는 상자가 아니라 하늘이 짙어지는 곳. 아래로 녹아든다 */
-  .page-head::before {
-    background:
-      radial-gradient(38% 80% at 86% 30%, rgb(61 123 255 / 0.38), transparent 72%),
-      radial-gradient(26% 60% at 62% 10%, rgb(255 77 141 / 0.18), transparent 72%),
-      radial-gradient(30% 70% at 100% 70%, rgb(20 195 142 / 0.14), transparent 72%);
-    -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
-    mask-image: linear-gradient(180deg, #000 60%, transparent);
-  }
   .page-head { margin-bottom: 20px; }
   .page-head h1 {
     background: linear-gradient(180deg, #fff 30%, #c9d4ff 100%);
@@ -3134,8 +3052,6 @@ tbody tr:last-child :is(th, td) {
 
   ::selection { background: rgb(255 228 94 / 0.35); color: #fff; }
   * { scrollbar-color: rgb(255 255 255 / 0.18) transparent; }
-
-  @media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
 }
 @layer components {
   .paper-bar { background: rgb(18 21 50 / 0.86); backdrop-filter: blur(12px); border-bottom-color: rgb(255 255 255 / 0.07); }
@@ -3161,18 +3077,6 @@ tbody tr:last-child :is(th, td) {
   --ok-soft: rgb(157 180 255 / 0.14);
 }
 @layer components {
-  body::before {
-    background:
-      radial-gradient(55% 45% at 82% 4%, rgb(80 110 255 / 0.26), transparent 70%),
-      radial-gradient(45% 40% at 6% 34%, rgb(110 90 255 / 0.12), transparent 70%),
-      radial-gradient(60% 50% at 40% 110%, rgb(80 110 255 / 0.14), transparent 70%),
-      var(--night);
-  }
-  .page-head::before {
-    background:
-      radial-gradient(40% 85% at 86% 30%, rgb(80 110 255 / 0.36), transparent 72%),
-      radial-gradient(30% 70% at 60% 0%, rgb(120 100 255 / 0.16), transparent 72%);
-  }
   .topbar::after { opacity: 0.35; }
   .h-ic { box-shadow: 0 0 10px rgb(111 141 255 / 0.6); }
 
@@ -3215,51 +3119,8 @@ tbody tr:last-child :is(th, td) {
   a:not([class]):hover { color: #fff; }
 }
 
-/* ---------- 살아 있는 하늘 ---------- */
+/* ---------- 제목 띠: 떠오르는 제목, 마우스를 따라 밀리는 별자리 ---------- */
 @layer components {
-  body::after { display: none; }
-  .sky-layers { position: fixed; inset: -60px; z-index: -1; pointer-events: none; }
-  .sky-layers i { position: absolute; inset: 0; will-change: transform; }
-  .sky-far {
-    background-image:
-      radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 55%),
-      radial-gradient(1px 1px at 68% 9%, #fffc 50%, transparent 55%),
-      radial-gradient(1px 1px at 87% 44%, #fffa 50%, transparent 55%),
-      radial-gradient(1px 1px at 56% 32%, #fff8 50%, transparent 55%);
-    background-size: 380px 300px, 520px 410px, 300px 260px, 240px 200px;
-    opacity: 0.5;
-    will-change: translate; /* 마우스를 따라 밀림 (components/Sky.tsx) */
-    animation: twinkle 6s ease-in-out infinite alternate;
-  }
-  .sky-near {
-    background-image:
-      radial-gradient(1.6px 1.6px at 41% 63%, #fff 50%, transparent 55%),
-      radial-gradient(1.4px 1.4px at 23% 87%, #dfe6ff 50%, transparent 55%),
-      radial-gradient(2px 2px at 93% 91%, #fff 50%, transparent 55%),
-      radial-gradient(1.8px 1.8px at 7% 52%, #c8d5ff 50%, transparent 55%);
-    background-size: 690px 560px, 460px 380px, 820px 640px, 980px 720px;
-    opacity: 0.8;
-    will-change: translate;
-    animation: twinkle 4.5s ease-in-out infinite alternate-reverse;
-  }
-  @keyframes twinkle { from { opacity: 0.35; } to { opacity: 0.9; } }
-
-  /* 별똥별 (아무 화면, 아무 때나) */
-  .shoot {
-    position: fixed;
-    z-index: 0;
-    height: 1.6px;
-    border-radius: 2px;
-    pointer-events: none;
-    transform-origin: left center;
-    background: linear-gradient(90deg, transparent, rgb(200 213 255 / 0.4) 50%, #fff);
-    box-shadow: 0 0 10px rgb(157 180 255 / 0.8);
-  }
-  .page-head::after { display: none; }
-
-  /* 제목 띠의 성운이 천천히 숨 쉰다 */
-  .page-head::before { animation: aurora 9s ease-in-out infinite alternate; }
-  @keyframes aurora { from { opacity: 0.78; } to { opacity: 1; } }
   .head-sky { will-change: translate; } /* 마우스를 따라 밀림 (components/Sky.tsx) */
 
   /* 제목: 우주에서 떠오르듯 */
@@ -3305,9 +3166,9 @@ tbody tr:last-child :is(th, td) {
   /* 로고: 네 모둠원이 천천히 빛을 주고받는다 */
 
   @media (prefers-reduced-motion: reduce) {
-    .sky-far, .sky-near, .page-head::before, .page-head h1, .page-head h1 + p, .page-head .crew, .page-head .row,
+    .page-head h1, .page-head h1 + p, .page-head .crew, .page-head .row,
     main > .card, main > section, .grid > *, .team-grid > li, .doc-layout > *, .logo svg * { animation: none !important; }
-    .sky-far, .sky-near, .head-sky { transform: none; }
+    .head-sky { transform: none; }
   }
 }
 @layer components {
@@ -3323,17 +3184,10 @@ tbody tr:last-child :is(th, td) {
 @layer components { body { overflow-x: clip; } }
 
 /* =====================================================================
-   이펙트 떡칠: 실시간 성운, 별가루, 도는 빛 테두리, 제목 빛 훑기, 워프
+   이펙트: 도는 빛 테두리, 제목 빛 훑기
    ===================================================================== */
 @property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @layer components {
-  .nebula { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -3; pointer-events: none; display: block; filter: saturate(1.15); }
-  html.gl-sky body::before { display: none; }
-  html.gl-sky .sky-layers { opacity: 0.45; }
-  html.gl-sky body { background: transparent; }
-  html.gl-sky { background: #070818; }
-  .stardust { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 150; pointer-events: none; }
-
   /* 카드 테두리를 따라 도는 빛 (테두리 1px에만, 안쪽은 유리 그대로) */
   .card, .paper { position: relative; }
   .card::before, .paper::before {
@@ -3370,22 +3224,6 @@ tbody tr:last-child :is(th, td) {
   }
   @keyframes sweep { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0 0; } }
 
-  /* 제목 띠: 별빛 링이 천천히 퍼진다 */
-  .page-head > div:first-child::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    left: -120px;
-    top: -140px;
-    width: 520px;
-    height: 520px;
-    border-radius: 50%;
-    pointer-events: none;
-    background: radial-gradient(closest-side, rgb(111 141 255 / 0.22), rgb(150 110 255 / 0.08) 55%, transparent);
-    animation: halo 7s ease-in-out infinite alternate;
-  }
-  @keyframes halo { from { transform: scale(0.85); opacity: 0.6; } to { transform: scale(1.15); opacity: 1; } }
-
   /* 버튼: 누르기 전부터 빛이 흐른다 */
   .btn-primary, button:not([data-slot])[type="submit"], .bg-hl {
     position: relative;
@@ -3404,21 +3242,6 @@ tbody tr:last-child :is(th, td) {
   @keyframes btn-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
   .btn-primary:hover, button:not([data-slot])[type="submit"]:hover { box-shadow: 0 0 0 1px #fff, 0 10px 40px -6px rgb(111 141 255 / 0.95), 0 0 60px -10px rgb(190 160 255 / 0.8); transform: translateY(-1px); }
 
-  /* 워프 */
-  .warp {
-    position: fixed;
-    inset: -50vmax;
-    z-index: 140;
-    pointer-events: none;
-    transform-origin: var(--wx) var(--wy);
-    background:
-      repeating-conic-gradient(from 0deg at calc(var(--wx) + 50vmax) calc(var(--wy) + 50vmax), rgb(255 255 255 / 0.55) 0deg 0.35deg, transparent 0.35deg 4.2deg),
-      repeating-conic-gradient(from 2deg at calc(var(--wx) + 50vmax) calc(var(--wy) + 50vmax), rgb(157 180 255 / 0.5) 0deg 0.5deg, transparent 0.5deg 7deg);
-    -webkit-mask: radial-gradient(circle at calc(var(--wx) + 50vmax) calc(var(--wy) + 50vmax), transparent 4vmax, #000 18vmax, transparent 70vmax);
-    mask: radial-gradient(circle at calc(var(--wx) + 50vmax) calc(var(--wy) + 50vmax), transparent 4vmax, #000 18vmax, transparent 70vmax);
-    mix-blend-mode: screen;
-  }
-
   /* 위 메뉴 아래 빛 줄이 흐른다 */
   .topbar::after { background: linear-gradient(90deg, transparent, #9db4ff, #c8a0ff, #ff9cc8, #9db4ff, transparent); background-size: 200% 100%; animation: flow 8s linear infinite; opacity: 0.7; }
   @keyframes flow { to { background-position: -200% 0; } }
@@ -3427,7 +3250,7 @@ tbody tr:last-child :is(th, td) {
   .avatar { box-shadow: 0 0 0 1.5px rgb(7 8 24 / 0.9), 0 0 14px -2px var(--c); }
 
   @media (prefers-reduced-motion: reduce) {
-    .card::before, .paper::before, .page-head h1, .hero-sky h1, .big-h2, .page-head > div:first-child::before,
+    .card::before, .paper::before, .page-head h1, .hero-sky h1, .big-h2,
     .btn-primary::after, button[type="submit"]::after, .bg-hl::after, .topbar::after { animation: none !important; }
   }
 }
@@ -3435,8 +3258,7 @@ tbody tr:last-child :is(th, td) {
 /* 자동 테스트 브라우저에서는 계속 도는 꾸밈만 멈춘다 (기능 검사를 느리게 하지 않게) */
 html.still .card, html.still .paper, html.still .page-head h1, html.still .hero-sky h1, html.still .big-h2,
 html.still .btn-primary::after, html.still button[type="submit"]::after, html.still .bg-hl::after,
-html.still .topbar::after, html.still .sky-far, html.still .sky-near, html.still .page-head::before,
-html.still .page-head > div:first-child::before, html.still .crew .avatar { animation-iteration-count: 1 !important; }
+html.still .topbar::after, html.still .crew .avatar { animation-iteration-count: 1 !important; }
 html.still .card::before, html.still .paper::before { animation: none !important; }
 
 /* ---------- 별자리 모드: 웅장하게 ---------- */
@@ -4211,8 +4033,8 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
   *, ::before, ::after { animation: none !important; transition: none !important; backdrop-filter: none !important; } /* 나타나는 중인 칸이 빈칸으로 찍히지 않게 */
   html, body { background: #fff !important; color: #111; min-height: 0; }
   main { padding: 0; max-width: none; }
-  .topbar, .no-print, button, .crumb, .head-sky, .sky-layers, .nebula, .stardust, body::before, body::after, .page-head::before, .page-head::after,
-  .page-head > div:first-child::before, .card::before, .card::after, .paper::before, .paper::after { display: none !important; } /* 카드 테두리의 빛은 인쇄하면 글씨를 덮는다 */
+  .topbar, .no-print, button, .crumb, .head-sky,
+  .card::before, .card::after, .paper::before, .paper::after { display: none !important; } /* 카드 테두리의 빛은 인쇄하면 글씨를 덮는다 */
   .card, .paper, .table-wrap, pre { background: #fff !important; box-shadow: none !important; color: #111; border: 1px solid #ddd; }
   .card, .table-wrap, .deed-list > div, .timeline li { break-inside: avoid; }
   h2, .card-head { break-after: avoid; }

@@ -12,8 +12,6 @@ import { unreadCount } from "@/lib/notify";
 import { GraduationCap, LogOut, Plug, Search, Users } from "lucide-react";
 import Burst from "@/components/Burst";
 import Sky from "@/components/Sky";
-import Nebula from "@/components/Nebula";
-import Stardust from "@/components/Stardust";
 import ScrollTop from "@/components/ScrollTop";
 import ServiceWorker from "@/components/ServiceWorker";
 import NetError from "@/components/NetError";
@@ -98,8 +96,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {children}
         <Burst />
         <Sky />
-        <Nebula />
-        <Stardust />
       </body>
     </html>
   );
