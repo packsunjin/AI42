@@ -29,6 +29,7 @@ export default async function InvitePage({ params }: Props) {
       </AuthShell>
     );
   if (user && roleIn(team.id, user.id)) redirect(`/teams/${team.id}`);
+  // 이름은 들어온 뒤에만 보여 준다. 초대 링크가 단톡방 밖으로 퍼져도 학생 이름이 새지 않게 (모둠 이름과 몇 명인지만)
   const n = listMembers(team.id).filter((m) => m.role !== "teacher").length;
   return (
     <AuthShell>

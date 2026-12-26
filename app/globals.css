@@ -3469,6 +3469,8 @@ html.still .card::before, html.still .paper::before { animation: none !important
 
   /* 제목 뒤 별자리를 조금 더 밝고 크게 */
   .head-sky { opacity: 1; filter: saturate(1.2) brightness(1.15); }
+  /* 폰: 제목 띠가 좁아서 별자리가 이름·버튼 위에 겹친다. 흐리게 두고 낱말은 뺀다 */
+  @media (max-width: 760px) { .head-sky { opacity: 0.35; } .head-sky svg text { display: none; } }
 
   @media (prefers-reduced-motion: reduce) {
     .galaxy .g-pop, .galaxy .g-draw, .galaxy .g-flow, .galaxy .g-pulse, .galaxy .g-flare, .galaxy .g-ripple { animation: none !important; stroke-dashoffset: 0; }
@@ -4257,3 +4259,25 @@ td.peer-seen { white-space: normal; min-width: 180px; }
 
 /* 화면이 준비되기 전에 누른 단추: 준비되면 보낸다 (components/Ready.tsx) */
 button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+
+/* 모일 시간 표 (components/MeetGrid.tsx). 칸 색: --n = 되는 사람 / 모둠원. 좁은 폰에서도 7일이 한 화면에 */
+.meet-wrap { overflow-x: auto; }
+.meet-grid { width: 100%; max-width: 560px; table-layout: fixed; border-collapse: collapse; user-select: none; -webkit-user-select: none; margin-bottom: 8px; }
+.meet-grid thead th:first-child { width: 36px; }
+.meet-grid th, .meet-grid td { padding: 1px; font-weight: 600; }
+.meet-grid th button:not([data-slot]) { min-height: 0; padding: 2px 4px; font-size: 12px; line-height: 1.25; border: 0; background: none; border-radius: 4px; }
+.meet-grid th button:not([data-slot]) { width: 100%; padding: 2px 0; }
+.meet-grid button.meet-cell, .meet-grid button.meet-cell:hover {
+  width: 100%; height: 28px; min-height: 0; padding: 0; font-size: 12px; border-radius: 4px; border-color: var(--grid);
+  background: color-mix(in srgb, var(--ok) calc(var(--n) * 85%), var(--paper)); transition: none; transform: none;
+}
+.meet-grid button.meet-cell[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: -3px; }
+.meet-grid button.meet-cell:disabled { opacity: 0.3; }
+.meet-who { min-height: 1.6em; }
+.meet-best { border: 0; padding: 0; margin: 0 0 8px; }
+.meet-best label { display: flex; gap: 8px; align-items: center; font-weight: 400; min-height: 36px; }
+.meet-best input[type="radio"] { width: 18px; height: 18px; padding: 0; margin: 0; flex: none; }
+@media (max-width: 640px) { .meet-card { padding: 16px 10px; } }
+
+/* 출처 확인 (components/SourceCheck.tsx): 긴 주소도 폰 화면 안에서 줄을 바꾼다 */
+.sources .gap small { overflow-wrap: anywhere; }

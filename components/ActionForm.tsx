@@ -16,6 +16,7 @@ type Field = {
   auto?: string; // 브라우저 자동 완성 종류 (email, current-password 등)
   hint?: string;
   value?: string; // 처음 값
+  placeholder?: string; // 무엇을 적을지 모를 때 보이는 예
 };
 
 /** 서버 액션에 연결된 폼. 실패하면 { error } 를 보여주고 입력값은 유지한다. */
@@ -43,7 +44,8 @@ export default function ActionForm({
           <label>
             {f.label}
             {f.options ? (
-              <select name={f.name} defaultValue={state?.values?.[f.name]}>
+              // key: 막혀서 돌아온 값으로 다시 그린다 (React는 처음 뒤에 바뀐 defaultValue를 고르기 칸에 안 넣어서, 폼을 비울 때 처음 값으로 돌아간다)
+              <select key={state?.values?.[f.name] ?? f.value} name={f.name} defaultValue={state?.values?.[f.name] ?? f.value}>
                 {f.options.map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
@@ -60,6 +62,7 @@ export default function ActionForm({
                 inputMode={f.mode}
                 name={f.name}
                 type={f.type ?? "text"}
+                placeholder={f.placeholder}
                 accept={f.accept}
                 required={f.required}
                 defaultValue={f.type === "file" ? undefined : (state?.values?.[f.name] ?? f.value)}

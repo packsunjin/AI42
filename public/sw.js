@@ -4,8 +4,10 @@
  *   남긴 게 없으면 /offline. 로그인 화면이 열리면(로그아웃했거나 로그인이 풀림) 남긴 페이지를 지운다.
  * - /_next/static (내용이 바뀌면 이름도 바뀌는 파일), 글자리 AI 모델, 아이콘: 이 기기에 있으면 그것을 쓴다.
  * - 같이 쓰는 컴퓨터로 로그인하면 화면이 이 서비스 워커를 끄고 남긴 페이지를 지운다.
+ * - 보내기(POST, PUT …)는 이 서비스 워커를 거치지 않고 바로 서버로 간다 (되는 브라우저에서만, 아래 addRoutes).
+ *   거치면 화면을 닫거나 다른 페이지로 가는 순간 보낸 것(sendBeacon, keepalive)이 서버에 안 간다 (크롬에서 확인).
  */
-const V = 1;
+const V = 2;
 const PAGES = "geuljari-pages";
 const SHELL = `geuljari-shell-${V}`;
 const STATIC = "geuljari-static";
@@ -24,8 +26,16 @@ async function shell() {
 }
 let fresh = false;
 
+// 받기(GET)가 아닌 요청은 서비스 워커를 깨우지도 않고 바로 인터넷으로
+const direct = (e) =>
+  e.addRoutes
+    ? e.addRoutes({ condition: { not: { requestMethod: "GET" } }, source: "network" }).catch(() =>
+        e.addRoutes(["POST", "PUT", "PATCH", "DELETE"].map((m) => ({ condition: { requestMethod: m }, source: "network" }))).catch(() => {}),
+      )
+    : Promise.resolve();
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(shell().then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([direct(e), shell()]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

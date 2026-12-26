@@ -20,6 +20,7 @@ import Suggestions from "./Suggestions";
 import AiPanel from "./AiPanel";
 import Rubric from "./Rubric";
 import Spell from "./Spell";
+import SourceCheck from "./SourceCheck";
 import { editsOf } from "@/lib/spell";
 import { parseRubric, rubricNeeds } from "@/lib/rubric";
 import Presence from "./Presence";
@@ -187,7 +188,8 @@ export default function DocEditor({
       return out;
     };
     const recount = () => {
-      setCount(countText(el.value));
+      const heads = headingLines(el.value); // 양식 소제목은 내가 쓴 글이 아니니 안 센다 (빈 양식이 "146자"로 보이지 않게)
+      setCount(countText(el.value.split("\n").filter((_, i) => !heads.has(i)).join("\n").trim()));
       setFlags(checkRecord(el.value));
       setPlain(el.value);
       setView({ value: el.value, clients: ownersOf(clientsOf(), text.toString(), el.value, doc.clientID), me: doc.clientID });
@@ -711,7 +713,7 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <span className="spacer" />
-          <span className="counter" title="NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
+          <span className="counter" title="소제목은 빼고 세요. NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
             {count.chars.toLocaleString()}자,{" "}
             <b className={limit && count.bytes > limit ? "over" : ""}>
               {count.bytes.toLocaleString()}
@@ -966,6 +968,19 @@ export default function DocEditor({
             onCount={setSpellLeft}
           />
         )}
+        <SourceCheck
+          docId={docId}
+          text={calm}
+          onLine={(line) => {
+            const el = ta.current;
+            if (!el) return;
+            const lines = el.value.split("\n");
+            const at = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+            el.focus({ preventScroll: true });
+            el.setSelectionRange(at, at + (lines[line]?.length ?? 0));
+            showLine(line, true);
+          }}
+        />
         {!readOnly && (
           <AiPanel
             serverAi={serverAi}

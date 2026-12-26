@@ -29,7 +29,9 @@ import Now from "@/components/Now";
 import Stars from "@/components/Stars";
 import HeadIcon from "@/components/HeadIcon";
 import { quoted } from "@/lib/josa";
-import { Activity, Check, FileText, ListChecks, Orbit, BarChart3, Users, X } from "lucide-react";
+import { upcomingMeets } from "@/lib/meet";
+import { whenLabel } from "@/lib/when";
+import { Activity, CalendarClock, Check, FileText, ListChecks, Orbit, BarChart3, Users, X } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +107,7 @@ export default async function TeamPage({
     { label: "첫 문서 만들기", done: docs.length > 0, href: "#docs", hint: "탐구 보고서를 고르면 쓸 칸이 미리 들어가요." },
     { label: "채팅으로 인사하기", done: messages.length > 0, href: "#chat", hint: "@이름으로 부르면 그 친구에게 알림이 가요." },
   ];
+  const meet = upcomingMeets(team.id)[0];
   const until = pass.expires_at ? new Date(pass.expires_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "";
 
   return (
@@ -146,8 +149,17 @@ export default async function TeamPage({
           <Link href={`/teams/${team.id}/contrib`} className="btn">
             <BarChart3 size={16} aria-hidden /> 기여도 보고서
           </Link>
+          <Link href={`/teams/${team.id}/meet`} className="btn">
+            <CalendarClock size={16} aria-hidden /> 모일 시간
+          </Link>
         </div>
       </div>
+      {meet && (
+        <p className="banner">
+          다음 모임: {whenLabel(meet.day, meet.from, meet.to)}
+          {meet.place && `, ${meet.place}`} <Link href={`/teams/${team.id}/meet`}>모일 시간</Link>
+        </p>
+      )}
       {justPaid && pass.active && (
         <p className="banner">결제가 끝났어요. 이 모둠은 {until}까지 모둠 패스를 써요.</p>
       )}
@@ -201,7 +213,7 @@ export default async function TeamPage({
               </small>
             </div>
             {tasks.length === 0 ? (
-              <p className="empty">누가 무엇을 언제까지 할지 적어 두세요. 끝낸 할 일은 기여도 보고서에 들어가요.</p>
+              <p className="empty">{teacher ? "아직 할 일을 나누지 않았어요." : "누가 무엇을 언제까지 할지 적어 두세요. 끝낸 할 일은 기여도 보고서에 들어가요."}</p>
             ) : (
               <ul className="list tasks">
                 {tasks.map((t) => (
@@ -240,7 +252,7 @@ export default async function TeamPage({
                   submit="할 일 추가"
                   inline
                   fields={[
-                    { name: "title", label: "할 일", required: true },
+                    { name: "title", label: "할 일", required: true, placeholder: "예: 결과 칸 쓰기, 실험 사진 올리기" },
                     {
                       name: "assignee",
                       label: "맡을 사람",

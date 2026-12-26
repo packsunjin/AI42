@@ -55,6 +55,8 @@ export function spacing(sentence: string): Promise<string | null | undefined> {
 export function polish(answer: string): Promise<string | null> {
   const a = answer.replace(/\s+/g, " ").trim();
   if ([...a].length > LONGEST) return Promise.resolve(null);
+  // 이미 보고서 말투(…다)로 끝난 답은 그대로 둔다. 다듬다가 "효모 3g을" → "효모가 3g을"처럼 망친 적이 있다
+  if (/[가-힣]다[.!]?$/.test(a)) return Promise.resolve(null);
   if (!memo.has(a)) {
     const p = ask(a).then((r) => {
       if (r.failed) memo.delete(a);

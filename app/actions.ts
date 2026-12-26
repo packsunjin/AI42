@@ -10,7 +10,7 @@ import { clientIp, enterTeam, onward, SLOW_DOWN } from "@/lib/enter";
 import { fail, str, type FormState } from "@/lib/form";
 import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
-import { db, logActivity } from "@/lib/db";
+import { all, db, logActivity } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, safeNext, verifyPassword } from "@/lib/auth";
 import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
@@ -23,6 +23,9 @@ import { importText } from "@/lib/importDoc";
 import { markRead, notify, onDeed, onTaskAssigned, today } from "@/lib/notify";
 import { peerReport } from "@/lib/peer";
 import { renewCalToken } from "@/lib/cal";
+import { addMeet, dropMeet } from "@/lib/meet";
+import { postMessage } from "@/lib/collab";
+import { whenLabel } from "@/lib/when";
 
 export type { FormState };
 
@@ -392,6 +395,38 @@ export async function savePeer(teamId: number, _: FormState, form: FormData): Pr
   revalidatePath(`/teams/${teamId}/contrib`);
   return { message: "냈어요. 다시 내면 고쳐져요." };
 }
+
+/** 모일 시간 정하기. pick: 추천한 때 ("2026-12-28|14|17"), 없으면 직접 고른 day, from, to */
+export async function setMeet(teamId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await teamWriter(teamId);
+  if (!user) return { error: "모둠원만 정할 수 있어요." };
+  const [day, from, to] = str(form, "pick") ? str(form, "pick").split("|") : [str(form, "day"), str(form, "from"), str(form, "to")];
+  if (!day) return { error: "언제 모일지 골라 주세요." };
+  const place = str(form, "place");
+  const m = addMeet(teamId, user.id, day, Number(from), Number(to), place);
+  if (typeof m === "string") return fail(form, m, ["day", "from", "to", "place"]);
+  const when = whenLabel(m.day, m.from, m.to) + (m.place ? `, ${m.place}` : "");
+  postMessage(teamId, user.id, `모일 시간을 정했어요: ${when}`, false);
+  notify(students(teamId, user.id), teamId, "meet", `${user.name}님이 모일 시간을 정했어요: ${when}`, `/teams/${teamId}/meet`);
+  revalidatePath(`/teams/${teamId}`);
+  revalidatePath(`/teams/${teamId}/meet`);
+  return { message: `정했어요: ${when}. 모둠원에게 알렸고 폰 달력에도 들어가요.` };
+}
+
+export async function cancelMeet(teamId: number, meetId: number) {
+  const user = await teamWriter(teamId);
+  if (!user) return;
+  const m = dropMeet(teamId, user.id, meetId);
+  if (!m) return;
+  const when = whenLabel(m.day, m.from, m.to);
+  postMessage(teamId, user.id, `모임을 취소했어요: ${when}`, false);
+  notify(students(teamId, user.id), teamId, "meet", `${user.name}님이 모임을 취소했어요: ${when}`, `/teams/${teamId}/meet`);
+  revalidatePath(`/teams/${teamId}`);
+  revalidatePath(`/teams/${teamId}/meet`);
+}
+
+/** 나 빼고 모둠 학생들 */
+const students = (teamId: number, me: number) => all<{ id: number }>("SELECT user_id id FROM team_members WHERE team_id = ? AND role != 'teacher' AND user_id != ?", teamId, me).map((m) => m.id);
 
 /** 선생님: 아직 서로 평가를 안 낸 학생에게 알린다 (하루 한 번) */
 export async function askPeer(teamId: number, _: FormState): Promise<FormState> {

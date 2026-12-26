@@ -3,6 +3,7 @@ import { all, db, get } from "./db";
 import { quoted } from "./josa";
 import { pushTo, pushUsers } from "./push";
 import { daysTo } from "./tasks";
+import { hoursLabel } from "./when";
 
 /*
  * 알림: @이름으로 불렸을 때, 선생님 피드백, 내 문서에 달린 댓글, 내게 맡겨진 할 일, 마감 임박/지남,
@@ -30,6 +31,7 @@ export const NOTICE_LABEL: Record<string, string> = {
   login: "로그인",
   poke: "콕 찌르기",
   peer: "서로 평가",
+  meet: "모일 시간",
 };
 
 /** 같은 dedup 키는 한 번만 들어간다 (마감 알림처럼 여러 번 계산되는 것). push: 폰으로도 보낸다. 새로 넣은 수를 돌려준다 */
@@ -153,6 +155,8 @@ export function onJoin(teamId: number, userId: number, role: string) {
 }
 
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+/** 지금 한국 시각의 시 (0~23) */
+export const kstHour = () => Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(new Date()));
 
 /** 내게 맡겨진 안 끝난 할 일 중 마감이 내일·오늘·지난 것과, 내일·오늘 내는 문서를 알림으로 만든다 (단계마다 한 번).
  *  push: 폰으로도 보낸다. 글자리를 보고 있는 사람에게 셀 때는 보내지 않는다 */
@@ -178,6 +182,20 @@ export function dueReminders(userId: number, push = false) {
   );
   for (const d of docs)
     notify([userId], d.team_id, "due", `${d.due === t0 ? "오늘" : "내일"} 내는 날: "${d.title}"`, `/docs/${d.id}`, `doc:${d.id}:${d.due}:${d.due === t0 ? "today" : "soon"}`, push);
+  // 정한 모임 (lib/meet.ts): 전날과 그날. 이미 끝난 모임은 알리지 않는다
+  const meets = all<{ id: number; team_id: number; day: string; from_h: number; to_h: number; place: string }>(
+    `SELECT e.id, e.team_id, e.day, e.from_h, e.to_h, e.place FROM meets e JOIN team_members m ON m.team_id = e.team_id AND m.user_id = ? AND m.role != 'teacher'
+     WHERE e.day BETWEEN ? AND date(?, '+1 day')`,
+    userId,
+    t0,
+    t0,
+  );
+  const hour = kstHour();
+  for (const e of meets) {
+    if (e.day === t0 && e.to_h <= hour) continue;
+    const when = e.day === t0 ? "today" : "soon";
+    notify([userId], e.team_id, "meet", `${when === "today" ? "오늘" : "내일"} ${hoursLabel(e.from_h, e.to_h)}에 모여요${e.place ? ` (${e.place})` : ""}`, `/teams/${e.team_id}/meet`, `meet:${e.id}:${when}`, push);
+  }
 }
 
 /** 폰 알림을 켠 사람들의 마감 알림을 미리 만들어 폰으로 보낸다. 아침 7시~밤 10시(한국 시간)에 10분에 한 번.

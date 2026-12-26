@@ -38,6 +38,13 @@ export default async function TeamsPage() {
                 : `맡은 할 일이 ${mine.length}개 남았어요${soon ? `. 가장 가까운 마감은 ${dday(soon.due!)}예요` : ""}.`}
           </p>
         </div>
+        {teams.length > 0 && (
+          <div className="row">
+            <Link href="/me/record" className="btn">
+              내 활동 모음
+            </Link>
+          </div>
+        )}
       </div>
 
       <Carry />

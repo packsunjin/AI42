@@ -345,6 +345,24 @@ function migrate(db: DatabaseSync): DatabaseSync {
   )`);
   addColumn(db, "users", "cal_token", "TEXT"); // 폰 달력 주소의 열쇠 (lib/cal.ts)
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_cal_token ON users(cal_token)");
+  // 모일 시간 (lib/meet.ts). slot: "2026-12-28T14" = 그날 오후 2시~3시 (한국 시간)
+  db.exec(`CREATE TABLE IF NOT EXISTS meet_free (
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    slot    TEXT NOT NULL,
+    PRIMARY KEY (team_id, user_id, slot)
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS meets (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id    INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    day        TEXT NOT NULL,
+    from_h     INTEGER NOT NULL,
+    to_h       INTEGER NOT NULL,
+    place      TEXT NOT NULL DEFAULT '',
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  db.exec("CREATE INDEX IF NOT EXISTS meets_team ON meets(team_id, day)");
   return db;
 }
 

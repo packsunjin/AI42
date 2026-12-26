@@ -108,7 +108,7 @@ export default function Chat({
       </div>
       <div ref={logRef} className="chat-log">
         {messages.length === 0 && (
-          <p className="empty">메시지가 없어요. 먼저 인사해 보세요!</p>
+          <p className="empty">{readOnly ? "아직 채팅이 없어요." : "메시지가 없어요. 먼저 인사해 보세요!"}</p>
         )}
         {messages.map((m) => (
           <p

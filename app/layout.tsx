@@ -19,6 +19,7 @@ import ServiceWorker from "@/components/ServiceWorker";
 import NetError from "@/components/NetError";
 import Calm from "@/components/Calm";
 import Ready from "@/components/Ready";
+import GuestNav from "@/components/GuestNav";
 import { CALM_FIRST, HOLD_SUBMIT } from "@/lib/first";
 
 export const metadata: Metadata = {
@@ -89,12 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </form>
                 </>
               ) : (
-                <>
-                  <Link href="/login">로그인</Link>
-                  <Link href="/signup" className="btn btn-primary btn-sm">
-                    가입하기
-                  </Link>
-                </>
+                <GuestNav />
               )}
             </nav>
           </div>

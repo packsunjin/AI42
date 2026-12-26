@@ -34,7 +34,7 @@ export default async function NotificationsPage() {
       <section className="card cal-card" id="cal">
         <h2>폰 달력에 넣기</h2>
         <p className="muted">
-          모둠 문서의 내는 날과 내가 맡은 할 일 마감이 폰 달력에 들어가고, 바뀌면 달력도 따라 바뀌어요. 전날 오전 9시에 달력 앱이 알려 줘요(달력 앱 설정에 따라 다를 수 있어요).
+          모둠 문서의 내는 날, 내가 맡은 할 일 마감, 정한 모임이 폰 달력에 들어가고, 바뀌면 달력도 따라 바뀌어요. 마감은 전날 오전 9시, 모임은 한 시간 전에 달력 앱이 알려 줘요(달력 앱 설정에 따라 다를 수 있어요).
         </p>
         <CalLink token={calToken(user.id)} />
         <p className="muted">

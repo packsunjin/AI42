@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listTeams } from "@/lib/teams";
 import ActionForm from "@/components/ActionForm";
@@ -20,6 +21,14 @@ export default async function MePage() {
         </div>
       </div>
       <div className="stack">
+        <section className="card">
+          <h2>내 활동 모음</h2>
+          <p className="muted">모둠마다 내가 한 일을 모아 봐요. 생기부 자기평가나 면접 준비에 옮겨 쓰기 좋아요.</p>
+          <Link href="/me/record" className="btn btn-sm">
+            내 활동 모음 보기
+          </Link>
+        </section>
+
         <section className="card" id="number">
           <h2>다른 컴퓨터에서 로그인</h2>
           <p className="muted">학교 컴퓨터에서 비밀번호를 치지 않아도 돼요. 그 컴퓨터의 로그인 화면에서 &quot;휴대폰 숫자로 로그인&quot;을 누르고 여기 뜨는 숫자를 넣으세요.</p>
