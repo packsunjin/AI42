@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "AI 초안을 우리 보고서로. 같이 쓰고, 한글 파일과 발표 자료로 받고, 누가 무엇을 했는지 남겨요.",
     start_url: "/teams",
     display: "standalone",
-    background_color: "#070819",
-    theme_color: "#070819",
+    background_color: "#f4f5fa",
+    theme_color: "#ffffff",
     lang: "ko",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },

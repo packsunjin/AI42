@@ -61,7 +61,7 @@ export function Playground() {
         <Tabs value={item.id} onValueChange={(v) => setItem(ITEMS.find((x) => x.id === v)!)}>
           <TabsList aria-label="생기부 항목" className="w-max max-w-none flex-nowrap">
             {ITEMS.map((x) => (
-              <TabsTrigger key={x.id} value={x.id} className="px-2.5 text-[#b4bde6] data-[state=active]:bg-[#dfe6ff] data-[state=active]:text-[#10132e] sm:px-4">
+              <TabsTrigger key={x.id} value={x.id} className="px-2.5 sm:px-4">
                 {x.label}
               </TabsTrigger>
             ))}
