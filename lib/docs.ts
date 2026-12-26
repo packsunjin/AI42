@@ -80,6 +80,19 @@ export function initDoc(docId: number, text: string) {
 export const docState = (docId: number) => Y.encodeStateAsUpdate(load(docId));
 export const docText = (docId: number) => load(docId).getText("body").toString();
 
+/** 글만 읽기 (찾기처럼 여러 문서를 훑을 때). 열려 있지 않은 문서는 메모리에 남기지 않는다 */
+export function peekText(docId: number): string {
+  const open = cache.get(docId);
+  if (open) return open.getText("body").toString();
+  const row = get<{ state: Uint8Array | null }>("SELECT state FROM docs WHERE id = ?", docId);
+  if (!row?.state) return "";
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, row.state);
+  const text = doc.getText("body").toString();
+  doc.destroy();
+  return text;
+}
+
 const store = (docId: number, doc: Y.Doc) =>
   db.prepare("UPDATE docs SET state = ?, updated_at = datetime('now') WHERE id = ?").run(Y.encodeStateAsUpdate(doc), docId);
 

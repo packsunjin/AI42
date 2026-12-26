@@ -29,6 +29,7 @@ export const NOTICE_LABEL: Record<string, string> = {
   suggest: "AI 제안",
   login: "로그인",
   poke: "콕 찌르기",
+  peer: "서로 평가",
 };
 
 /** 같은 dedup 키는 한 번만 들어간다 (마감 알림처럼 여러 번 계산되는 것). push: 폰으로도 보낸다. 새로 넣은 수를 돌려준다 */

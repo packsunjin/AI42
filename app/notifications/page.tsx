@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listNotices, NOTICE_LABEL } from "@/lib/notify";
-import { readAllNotices } from "@/app/actions";
+import { readAllNotices, renewCal } from "@/app/actions";
+import { calToken } from "@/lib/cal";
+import CalLink from "@/components/CalLink";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Time from "@/components/Time";
 import PushSwitch from "@/components/PushSwitch";
 
@@ -28,6 +31,22 @@ export default async function NotificationsPage() {
         )}
       </div>
       <PushSwitch />
+      <section className="card cal-card" id="cal">
+        <h2>폰 달력에 넣기</h2>
+        <p className="muted">
+          모둠 문서의 내는 날과 내가 맡은 할 일 마감이 폰 달력에 들어가고, 바뀌면 달력도 따라 바뀌어요. 전날 오전 9시에 달력 앱이 알려 줘요(달력 앱 설정에 따라 다를 수 있어요).
+        </p>
+        <CalLink token={calToken(user.id)} />
+        <p className="muted">
+          안드로이드는 구글 캘린더에 넣기를 누르세요. 폰에서 안 되면 컴퓨터에서 누르면 폰에도 같이 들어가요. 구글 캘린더는 바뀐 것을 몇 시간 늦게 받아요.
+        </p>
+        <p className="muted">
+          이 주소를 아는 사람은 내 일정을 볼 수 있어요. 남에게 보냈다면 주소를 바꾸세요. 바꾸면 예전 주소로 넣은 달력은 더 안 바뀌니 달력 앱에서 지우고 다시 넣어 주세요.
+        </p>
+        <form action={renewCal}>
+          <ConfirmSubmit label="주소 바꾸기" question="달력 주소를 바꿀까요? 예전 주소로 넣은 달력은 더 안 바뀌어요." className="btn-sm" />
+        </form>
+      </section>
       {items.length === 0 ? (
         <section className="card empty-state">
           <h2>아직 알림이 없어요</h2>

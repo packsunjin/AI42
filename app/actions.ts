@@ -20,7 +20,9 @@ import { tooMany } from "@/lib/limit";
 import { randomBytes } from "node:crypto";
 import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
 import { importText } from "@/lib/importDoc";
-import { markRead, onDeed, onTaskAssigned, today } from "@/lib/notify";
+import { markRead, notify, onDeed, onTaskAssigned, today } from "@/lib/notify";
+import { peerReport } from "@/lib/peer";
+import { renewCalToken } from "@/lib/cal";
 
 export type { FormState };
 
@@ -376,6 +378,32 @@ export async function seeTask(teamId: number, taskId: number) {
   revalidatePath(`/teams/${teamId}/contrib`);
 }
 
+/** 서로 평가를 낸다 (다시 내면 고친다). 지금 모둠에 있는 학생 모두(나도) 세 가지를 다 골라야 한다 */
+export async function savePeer(teamId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await teamWriter(teamId);
+  if (!user) return { error: "모둠원만 낼 수 있어요." };
+  const rows = peerReport(teamId).lines.map((m) => ({ id: m.id, s: [0, 1, 2].map((k) => Number(form.get(`s${k}-${m.id}`))), note: str(form, `note-${m.id}`).slice(0, 100) }));
+  if (rows.some((r) => r.s.some((n) => ![1, 2, 3].includes(n)))) return { error: "모둠원마다 세 가지를 다 골라 주세요." };
+  const put = db.prepare(
+    `INSERT INTO peer_reviews (team_id, from_id, to_id, a, b, c, note) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (team_id, from_id, to_id) DO UPDATE SET a = excluded.a, b = excluded.b, c = excluded.c, note = excluded.note, updated_at = datetime('now')`,
+  );
+  for (const r of rows) put.run(teamId, user.id, r.id, r.s[0], r.s[1], r.s[2], r.note);
+  revalidatePath(`/teams/${teamId}/contrib`);
+  return { message: "냈어요. 다시 내면 고쳐져요." };
+}
+
+/** 선생님: 아직 서로 평가를 안 낸 학생에게 알린다 (하루 한 번) */
+export async function askPeer(teamId: number, _: FormState): Promise<FormState> {
+  const user = await requireUser();
+  if (roleIn(teamId, user.id) !== "teacher") return { error: "선생님만 할 수 있어요." };
+  const p = peerReport(teamId);
+  const ids = p.missing.map((m) => m.id);
+  if (!ids.length) return { message: "모두 냈어요." };
+  const n = notify(ids, teamId, "peer", `${user.name} 선생님이 서로 평가를 내 달래요. 모둠원마다 세 가지를 골라 주세요.`, `/teams/${teamId}/contrib#peer`, `peer:${today()}`);
+  return n ? { message: `${n}명에게 알렸어요.` } : { error: "오늘은 이미 알렸어요." };
+}
+
 export async function removeTask(teamId: number, taskId: number) {
   const user = await teamWriter(teamId);
   if (!user) return;
@@ -385,6 +413,13 @@ export async function removeTask(teamId: number, taskId: number) {
 }
 
 /* ---------- 알림 ---------- */
+
+/** 폰 달력 주소 바꾸기: 예전 주소로 넣은 달력은 더 안 바뀐다 */
+export async function renewCal() {
+  const user = await requireUser();
+  renewCalToken(user.id);
+  revalidatePath("/notifications");
+}
 
 export async function readAllNotices() {
   const user = await requireUser();

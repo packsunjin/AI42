@@ -46,7 +46,7 @@ function closeTeam(teamId: number) {
   for (const f of all<{ stored_name: string; size: number }>("SELECT stored_name, size FROM files WHERE team_id = ?", teamId)) void dropFile(f.stored_name, f.size).catch(() => {});
   fs.rmSync(path.join(UPLOAD_DIR, String(teamId)), { recursive: true, force: true });
   if (!get("SELECT 1 FROM orders WHERE team_id = ? AND status IN ('paid', 'refunded')", teamId)) return db.prepare("DELETE FROM teams WHERE id = ?").run(teamId);
-  for (const t of ["docs", "files", "messages", "activity", "tasks", "notifications", "passes"]) db.prepare(`DELETE FROM ${t} WHERE team_id = ?`).run(teamId);
+  for (const t of ["docs", "files", "messages", "activity", "tasks", "notifications", "passes", "peer_reviews"]) db.prepare(`DELETE FROM ${t} WHERE team_id = ?`).run(teamId);
   db.prepare("UPDATE teams SET name = '지운 모둠', description = '', class_id = NULL, share_token = NULL WHERE id = ?").run(teamId);
   renewCodes(teamId);
 }
@@ -61,5 +61,6 @@ export function eraseAccount(userId: number) {
   db.prepare("UPDATE teams SET class_id = NULL WHERE class_id IN (SELECT id FROM classes WHERE teacher_id = ?)").run(userId);
   db.prepare("DELETE FROM classes WHERE teacher_id = ?").run(userId);
   for (const t of ["sessions", "api_tokens", "notifications", "drills"]) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(userId);
-  db.prepare("UPDATE users SET name = '탈퇴한 사람', email = ?, password_hash = '', career = '' WHERE id = ?").run(`gone-${userId}-${randomBytes(4).toString("hex")}`, userId);
+  db.prepare("DELETE FROM peer_reviews WHERE from_id = ?1 OR to_id = ?1").run(userId); // 서로 평가는 쓴 것도 받은 것도
+  db.prepare("UPDATE users SET name = '탈퇴한 사람', email = ?, password_hash = '', career = '', cal_token = NULL WHERE id = ?").run(`gone-${userId}-${randomBytes(4).toString("hex")}`, userId);
 }

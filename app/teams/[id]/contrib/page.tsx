@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getTeamFor, roleIn } from "@/lib/teams";
+import { getTeamFor, listMembers, roleIn } from "@/lib/teams";
+import { myPeer, PEER_ASKS, PEER_SCORES, peerReport } from "@/lib/peer";
 import { hasPass } from "@/lib/plan";
 import { today } from "@/lib/notify";
 import { COLUMNS, DEEDS, docShares, partName, summarySentence, teamReport } from "@/lib/contrib";
-import { addDeed, seeTask } from "@/app/actions";
+import { addDeed, askPeer, savePeer, seeTask } from "@/app/actions";
+import PeerForm from "@/components/PeerForm";
 import ActionForm from "@/components/ActionForm";
 import CopyButton from "@/components/CopyButton";
 import Deeds from "@/components/Deeds";
@@ -24,6 +26,15 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
   const teacher = roleIn(team.id, user.id) === "teacher";
   const did = report.flatMap((r) => r.did.map((t) => ({ ...t, name: r.name })));
   const nameOf = new Map(report.map((r) => [r.id, r.name]));
+  const peer = peerReport(team.id);
+  const mine = myPeer(team.id, user.id);
+  const hasTeacher = listMembers(team.id).some((m) => m.role === "teacher");
+  // 선생님이 보는 서로 평가 옆에 앱이 본 일을 나란히
+  const seen = (id: number) => {
+    const r = report.find((x) => x.id === id);
+    return r ? DEEDS.filter((d) => d.n(r)).map((d) => `${d.name} ${d.say(r)}`).join(", ") || "아직 없음" : "";
+  };
+  const one = (v: number | null) => (v === null ? "-" : v.toFixed(1));
 
   return (
     <main>
@@ -99,6 +110,99 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
           </div>
         )}
       </section>
+
+      {teacher ? (
+        <section className="card" id="peer">
+          <h2>서로 평가</h2>
+          <p className="muted">
+            학생 {peer.total}명 중 {peer.gave}명이 냈어요{peer.missing.length > 0 && ` (아직: ${peer.missing.map((m) => m.name).join(", ")})`}. 점수는 1~3, 동료가 준 것의 평균이에요. 학생들은 서로의 평가를 볼 수 없어요.
+          </p>
+          {peer.missing.length > 0 && (
+            <div className="no-print peer-remind">
+              <ActionForm action={askPeer.bind(null, team.id)} fields={[]} submit="아직 안 낸 학생에게 알리기" inline />
+            </div>
+          )}
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>이름</th>
+                  {PEER_ASKS.map(([short]) => (
+                    <th key={short}>{short}</th>
+                  ))}
+                  <th>자기 평가</th>
+                  <th className="peer-seen">앱이 본 일</th>
+                </tr>
+              </thead>
+              <tbody>
+                {peer.lines.map((l) => (
+                  <tr key={l.id}>
+                    <td>{l.name}</td>
+                    {l.avg.map((v, k) => (
+                      <td key={k}>{one(v)}</td>
+                    ))}
+                    <td>
+                      {l.self ? l.self.join(" / ") : "-"}
+                      {l.gap && <small> 동료 평균보다 1점 넘게 높음</small>}
+                    </td>
+                    <td className="peer-seen">{seen(l.id)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {peer.lines.map(
+            (l) =>
+              (l.got.length > 0 || l.selfNote) && (
+                <details key={l.id} className="peer-got">
+                  <summary>
+                    {l.name}: 받은 평가 {l.got.length}개
+                  </summary>
+                  <ul>
+                    {l.got.map((g, i) => (
+                      <li key={i}>
+                        {g.from}: {g.s.join(" / ")}
+                        {g.note && ` "${g.note}"`}
+                      </li>
+                    ))}
+                    {l.selfNote && <li>자기 평가: &quot;{l.selfNote}&quot;</li>}
+                  </ul>
+                </details>
+              ),
+          )}
+        </section>
+      ) : (
+        peer.total > 0 && (
+          <section className="card no-print" id="peer">
+            <h2>서로 평가</h2>
+            <p className="muted">
+              모둠원마다(나도) 세 가지를 골라 주세요. {hasTeacher ? "낸 평가는 선생님만 보고, 선생님은 누가 썼는지도 봐요." : "선생님이 이 모둠에 들어오면 선생님만 봐요. 선생님은 누가 썼는지도 봐요."} 모둠원끼리는 서로 볼 수 없어요. 학생 {peer.total}명 중 {peer.gave}명이 냈어요.
+            </p>
+            <PeerForm action={savePeer.bind(null, team.id)} submit={mine.at ? "고쳐서 내기" : "평가 내기"}>
+              {peer.lines.map((m) => (
+                <fieldset key={m.id} className="peer-one">
+                  <legend>{m.id === user.id ? "나 (자기 평가)" : m.name}</legend>
+                  {PEER_ASKS.map(([short, ask], k) => (
+                    <p key={short} className="peer-ask" role="radiogroup" aria-label={`${m.id === user.id ? "나" : m.name}: ${ask}`}>
+                      <span>{ask}</span>
+                      {[1, 2, 3].map((n) => (
+                        <label key={n}>
+                          <input type="radio" name={`s${k}-${m.id}`} value={n} required defaultChecked={mine.of.get(m.id)?.s[k] === n} /> {PEER_SCORES[n]}
+                        </label>
+                      ))}
+                    </p>
+                  ))}
+                  <label>
+                    한 줄 (안 써도 돼요)
+                    <input name={`note-${m.id}`} maxLength={100} defaultValue={mine.of.get(m.id)?.note ?? ""} placeholder={m.id === user.id ? "내가 잘한 것, 아쉬운 것" : "잘한 것, 고마운 것, 아쉬운 것"} />
+                  </label>
+                </fieldset>
+              ))}
+            </PeerForm>
+            {mine.at && <small>마지막으로 낸 때: {Number(mine.at.slice(5, 7))}월 {Number(mine.at.slice(8, 10))}일 {mine.at.slice(11, 16)}</small>}
+          </section>
+        )
+      )}
 
       {shares.length > 0 && (
         <section className="card part-shares">

@@ -331,6 +331,20 @@ function migrate(db: DatabaseSync): DatabaseSync {
   )`);
   db.exec("CREATE INDEX IF NOT EXISTS push_subs_user ON push_subs(user_id)");
   db.exec("CREATE TABLE IF NOT EXISTS app_keys (name TEXT PRIMARY KEY, value TEXT NOT NULL)"); // 서버 열쇠 (폰 알림)
+  // 서로 평가 (lib/peer.ts). a, b, c: 맡은 일, 같이 하기, 글·자료 (1~3)
+  db.exec(`CREATE TABLE IF NOT EXISTS peer_reviews (
+    team_id    INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    from_id    INTEGER NOT NULL REFERENCES users(id),
+    to_id      INTEGER NOT NULL REFERENCES users(id),
+    a          INTEGER NOT NULL,
+    b          INTEGER NOT NULL,
+    c          INTEGER NOT NULL,
+    note       TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (team_id, from_id, to_id)
+  )`);
+  addColumn(db, "users", "cal_token", "TEXT"); // 폰 달력 주소의 열쇠 (lib/cal.ts)
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_cal_token ON users(cal_token)");
   return db;
 }
 

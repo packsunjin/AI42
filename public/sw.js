@@ -51,7 +51,7 @@ async function page(e) {
     const res = await fetch(req);
     if (!fresh) (fresh = true), e.waitUntil(shell().catch(() => (fresh = false)));
     if (path === "/login" && res.ok) e.waitUntil(caches.delete(PAGES));
-    else if (res.ok && res.type === "basic" && !/^\/(signup|offline)/.test(path)) {
+    else if (res.ok && res.type === "basic" && !/^\/(signup|offline|search)/.test(path)) {
       const copy = res.clone();
       e.waitUntil(caches.open(PAGES).then((c) => c.put(req.url, copy)).then(() => trim(PAGES, 30)));
     }

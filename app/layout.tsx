@@ -9,7 +9,7 @@ import { logout } from "./actions";
 import Bell from "@/components/Bell";
 import Logo from "@/components/Logo";
 import { unreadCount } from "@/lib/notify";
-import { GraduationCap, LogOut, Plug, Users } from "lucide-react";
+import { GraduationCap, LogOut, Plug, Search, Users } from "lucide-react";
 import Burst from "@/components/Burst";
 import Sky from "@/components/Sky";
 import Nebula from "@/components/Nebula";
@@ -17,7 +17,9 @@ import Stardust from "@/components/Stardust";
 import ScrollTop from "@/components/ScrollTop";
 import ServiceWorker from "@/components/ServiceWorker";
 import NetError from "@/components/NetError";
-import Calm, { CALM_FIRST } from "@/components/Calm";
+import Calm from "@/components/Calm";
+import Ready from "@/components/Ready";
+import { CALM_FIRST, HOLD_SUBMIT } from "@/lib/first";
 
 export const metadata: Metadata = {
   title: "글자리 — 무임승차 없는 모둠 과제",
@@ -42,12 +44,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="ko" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: CALM_FIRST }} />
+        <script dangerouslySetInnerHTML={{ __html: HOLD_SUBMIT }} />
       </head>
       <body>
         <ScrollTop />
         <ServiceWorker />
         <NetError />
         <Calm />
+        <Ready />
         <header className="topbar">
           <div className="topbar-in">
             <Link href={user ? "/teams" : "/"} className="logo" aria-label="글자리 처음으로">
@@ -67,6 +71,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <Link href="/settings" aria-label="AI 연결">
                     <Plug size={16} aria-hidden className="nav-ic" />
                     <span className="nav-t">AI 연결</span>
+                  </Link>
+                  <Link href="/search" aria-label="찾기">
+                    <Search size={16} aria-hidden className="nav-ic" />
+                    <span className="nav-t">찾기</span>
                   </Link>
                   <Bell initial={unreadCount(user.id)} />
                   <Link href="/me" className="me" aria-label="내 계정">

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { classBoard, classFor, liveSession, sessions } from "@/lib/classes";
 import { teamProgress } from "@/lib/next";
+import { peerReport } from "@/lib/peer";
 import { toggleClass } from "@/app/actions";
 import CopyButton from "@/components/CopyButton";
 import Dday from "@/components/Dday";
@@ -56,11 +57,13 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                 <th>빈 곳</th>
                 <th>내는 날</th>
                 <th>지금 쓰는 사람</th>
+                <th>서로 평가</th>
               </tr>
             </thead>
             <tbody>
               {board.map((t) => {
                 const p = teamProgress(t.team_id);
+                const peer = peerReport(t.team_id);
                 return (
                   <tr key={t.team_id}>
                     <td>
@@ -72,6 +75,11 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                     <td>{p.of ? `${p.gaps}개` : ""}</td>
                     <td>{p.due && <Dday due={p.due} />}</td>
                     <td>{t.members.filter((m) => m.recent).map((m) => m.name).join(", ")}</td>
+                    <td>
+                      <Link href={`/teams/${t.team_id}/contrib#peer`}>
+                        {peer.gave}/{peer.total}명 냄
+                      </Link>
+                    </td>
                   </tr>
                 );
               })}
