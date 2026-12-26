@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Ellipsis } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentUser, requireUser } from "@/lib/auth";
@@ -43,48 +44,43 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
 
   return (
     <main className={isBlank(text) ? "doc-page doc-blank" : "doc-page"}>
-      {/* 적는 칸이 위에 오게: 모둠 이름 한 줄, 제목·종류·단추·문서 관리가 한 줄 (globals.css "적는 칸을 위로") */}
-      <Link href={`/teams/${doc.team_id}`} className="crumb">
-        {team.name}
-      </Link>
+      {/* 맨 윗줄: 모둠 이름과 종류(왼쪽), 이 문서의 다른 화면과 ⋯(오른쪽). 제목은 그 아래 혼자 (globals.css "제목은 혼자") */}
       <div className="page-head doc-head">
-        <div>
-          <h1>{doc.title}</h1>
-          <p>{kindOf(doc.kind).label}</p>
-        </div>
-        <HeadSky text={text} />
-        {!teacher && <Prefetch files={laterFiles(LATER)} />}
-        <div className="row">
-          <Link href={`/docs/${doc.id}/paper`} className="btn btn-primary">
-            완성본
+        <div className="doc-top">
+          <Link href={`/teams/${doc.team_id}`} className="crumb">
+            {team.name}
           </Link>
-          {!NO_DECK.includes(doc.kind) && (
-            <Link href={`/docs/${doc.id}/slides`} className="btn">
-              발표
+          <span className="doc-kind">{kindOf(doc.kind).label}</span>
+          <nav className="doc-views" aria-label="이 문서의 다른 화면">
+            <Link href={`/docs/${doc.id}/paper`}>완성본</Link>
+            {!NO_DECK.includes(doc.kind) && <Link href={`/docs/${doc.id}/slides`}>발표</Link>}
+            <Link href={`/docs/${doc.id}/practice`}>질문 연습</Link>
+          </nav>
+          {/* 볼 때만 들르는 기록과 문서 관리는 ⋯ 안에 */}
+          <Menu className="doc-manage" label={teacher ? "기록" : "문서 관리"} icon={<Ellipsis size={22} aria-hidden />}>
+            <Link href={`/docs/${doc.id}/history`} className="menu-link">
+              버전 기록
             </Link>
-          )}
-          <Link href={`/docs/${doc.id}/practice`} className="btn">
-            질문 연습
-          </Link>
-          {/* 기록은 볼 때만 들르는 곳이라 글자 단추로 (완성본 > 발표·질문 연습 > 기록) */}
-          <Link href={`/docs/${doc.id}/history`} className="doc-link">
-            버전 기록
-          </Link>
-          <Link href={`/docs/${doc.id}/ai-log`} className="doc-link">
-            AI 활용 내역
-          </Link>
-        </div>
-        {!teacher && (
-          <Menu className="doc-manage" label="문서 관리">
-            <ActionForm action={renameDoc.bind(null, doc.id)} submit="이름 바꾸기" inline fields={[{ name: "title", label: "새 제목", required: true }]} />
-            <ActionForm action={setDue.bind(null, doc.id)} submit="저장" inline fields={[{ name: "day", label: "내는 날", type: "date", value: doc.due ?? "" }]} />
-            {(doc.creator_id === user.id || role === "owner") && (
-              <form action={deleteDoc.bind(null, doc.id)}>
-                <ConfirmSubmit label="문서 지우기" question="문서를 지울까요? 목록에서 사라지지만 쓴 사람의 기여 기록은 남아요." className="btn-sm btn-quiet" />
-              </form>
+            <Link href={`/docs/${doc.id}/ai-log`} className="menu-link">
+              AI 활용 내역
+            </Link>
+            {!teacher && (
+              <>
+                <hr />
+                <ActionForm action={renameDoc.bind(null, doc.id)} submit="이름 바꾸기" inline fields={[{ name: "title", label: "새 제목", required: true }]} />
+                <ActionForm action={setDue.bind(null, doc.id)} submit="저장" inline fields={[{ name: "day", label: "내는 날", type: "date", value: doc.due ?? "" }]} />
+                {(doc.creator_id === user.id || role === "owner") && (
+                  <form action={deleteDoc.bind(null, doc.id)}>
+                    <ConfirmSubmit label="문서 지우기" question="문서를 지울까요? 목록에서 사라지지만 쓴 사람의 기여 기록은 남아요." className="btn-sm btn-quiet" />
+                  </form>
+                )}
+              </>
             )}
           </Menu>
-        )}
+        </div>
+        <h1>{doc.title}</h1>
+        <HeadSky text={text} />
+        {!teacher && <Prefetch files={laterFiles(LATER)} />}
       </div>
       {teacher && <p className="banner">선생님 보기 화면이에요. 학생들이 고치는 내용이 바로 보여요. 글은 고칠 수 없고, 글을 드래그해 댓글로 피드백을 남길 수 있어요.</p>}
       <DocEditor

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { lazyView } from "./Later";
-import { Bot, ImageIcon, Pencil, SquareDashed, Table2 } from "lucide-react";
+import { Bot, ImageIcon, Pencil, Table2, TriangleAlert } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, writeHint, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
@@ -780,51 +780,55 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <div className="paper-tools">
-            {/* 하는 일끼리 묶는다: 채우기(빈 곳, AI) / 넣기(표, 사진) / 보기(키워드 우주, 쓴 사람 색). 묶음마다 모양이 다르다 (globals.css "별자리 원고") */}
+            {/* 하는 일끼리 묶는다: 채우기(빈 곳, AI) / 넣기(표, 사진) / 보기(키워드 우주, 쓴 사람 색).
+                도구는 상자 없이 그림 위에 이름, 켜진 도구는 이름 아래 금별 (globals.css "제목은 혼자") */}
             {!readOnly && (
               <span className="tool-set" role="group" aria-label="채우기">
-                <button type="button" className="btn-sm gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
-                  <SquareDashed size={14} /> 빈 곳 <b>{gaps.length}</b>
+                <button type="button" className="tool gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
+                  <b className="gap-count">{gaps.length}</b>
+                  <span>빈 곳</span>
                 </button>
-                <button type="button" className="btn-sm ai-btn" aria-label="쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
-                  <Bot size={14} /> AI
+                <button type="button" className="tool ai-btn" aria-label="쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
+                  <Bot size={20} strokeWidth={1.75} />
+                  <span>AI</span>
                 </button>
               </span>
             )}
             {!readOnly && (
-              <span className={record ? "tool-set tool-put hide-sm" : "tool-set tool-put"} role="group" aria-label="넣기">
-                <button type="button" className="btn-sm" aria-label="표 넣기" onClick={() => openBlock("table")}>
-                  <Table2 size={14} /> 표
+              <span className={record ? "tool-set hide-sm" : "tool-set"} role="group" aria-label="넣기">
+                <button type="button" className="tool" aria-label="표 넣기" onClick={() => openBlock("table")}>
+                  <Table2 size={20} strokeWidth={1.75} />
+                  <span>표</span>
                 </button>
-                <button type="button" className="btn-sm" aria-label="사진 넣기" onClick={() => openBlock("photo")}>
-                  <ImageIcon size={14} /> 사진
+                <button type="button" className="tool" aria-label="사진 넣기" onClick={() => openBlock("photo")}>
+                  <ImageIcon size={20} strokeWidth={1.75} />
+                  <span>사진</span>
                 </button>
               </span>
             )}
             <span className="tool-set" role="group" aria-label="보기">
-              <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
-                <svg className="sky-mark" width="18" height="14" viewBox="0 0 18 14" aria-hidden>
-                  <path d="M2.5 10.5 8 3.5l7.5 4" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
-                  <circle cx="2.5" cy="10.5" r="2" fill="#ff4d8d" />
-                  <circle cx="8" cy="3.5" r="1.8" fill="#ffb020" />
-                  <circle cx="15.5" cy="7.5" r="2.2" fill="#3d7bff" />
-                </svg>{" "}
-                <span className="hide-sm">키워드</span> 우주
+              <button type="button" className="tool space-btn" onClick={() => setSpace(true)}>
+                {/* 밤하늘 동그라미 안에 로고의 별자리 */}
+                <svg className="sky-disc" width="22" height="22" viewBox="0 0 22 22" aria-hidden>
+                  <path d="M5.5 14.5 10.5 7l6 4.5" fill="none" stroke="#fff" strokeWidth="1" opacity="0.5" />
+                  <circle cx="5.5" cy="14.5" r="2" fill="#ff4d8d" />
+                  <circle cx="10.5" cy="7" r="1.8" fill="#ffb020" />
+                  <circle cx="16.5" cy="11.5" r="2.1" fill="#3d7bff" />
+                </svg>
+                <span>
+                  <span className="hide-sm">키워드 </span>우주
+                </span>
               </button>
               {!alone && (
-                <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
-                  <i className="who-dots" aria-hidden /> <span className="hide-sm">쓴 사람 색</span>
+                <button type="button" className="tool who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
+                  <i className="who-dots" aria-hidden />
+                  <span>쓴 사람</span>
                 </button>
               )}
             </span>
             {flags.length > 0 && (
-              <button
-                type="button"
-                className="btn-sm flag-btn"
-                aria-expanded={showFlags}
-                onClick={() => setShowFlags((v) => !v)}
-              >
-                기재 주의 {flags.length}곳
+              <button type="button" className="flag-btn" aria-expanded={showFlags} onClick={() => setShowFlags((v) => !v)}>
+                <TriangleAlert size={16} aria-hidden /> 기재 주의 {flags.length}곳
               </button>
             )}
             {(record || kind === "free") && (
