@@ -3966,15 +3966,22 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 .sources .gap small { overflow-wrap: anywhere; }
 
 /* ---------- 별자리 원고: 밝은 종이 위에 키워드 우주와 같은 말 (남색 잉크, 별, 별을 잇는 선) ----------
-   칸은 학교 양식처럼 선이 또렷하게. 칸마다 왼쪽에 별 하나: 글이 들어가면 별이 켜지고, 켜진 별 아래 선이 이어진다
+   칸은 학교 양식처럼 나누되 옅게 (칸 이름은 옅은 글자, 예시는 작게). 칸마다 왼쪽에 별 하나: 글이 들어가면 별이 켜지고, 켜진 별 아래 선이 이어진다
    (components/DocEditor.tsx 의 lit, sky). 목차도 같은 별. 단추 모양은 아래 "제목은 혼자" */
 @layer components {
   :root { --sky-line: #8f97bd; --sky-dim: #c3c8de; --sky-dawn: #e9edf9; --star-gold: #ffb020; --star-edge: #dc9200; }
   .doc-page .paper { box-shadow: 0 0 0 1px var(--grid); }
 
-  /* 칸: 선은 진하게, 칸 머리는 새벽빛, 모서리는 덜 둥글게 */
-  .ink { --cell: var(--sky-line); --sky-x: -21px; }
-  .bd-h { background: var(--sky-dawn); }
+  /* 칸: 선은 옅게, 모서리는 덜 둥글게. 칸 이름 줄과 그 아래 적는 줄 사이엔 선이 없다 (한 칸으로 읽히게) */
+  .ink { --cell: var(--sky-dim); --sky-x: -21px; }
+  .bd-h { background: #f6f7fc; box-shadow: inset 1px 0 var(--cell), inset -1px 0 var(--cell), inset 0 1px var(--cell); }
+  .bd-h.bd-end { box-shadow: inset 0 0 0 1px var(--cell); }
+  /* 칸 이름 글자는 옅게: 글은 textarea 하나라 줄마다 색을 못 준다. 그 줄 위에 옅은 색을 lighten 으로 덮으면
+     짙은 글자만 그 색이 되고, 그보다 밝은 바탕·선택 색·쓴 사람 색은 그대로 (도구 줄 z-index 5 아래) */
+  .bd-ink { position: absolute; inset: 0; z-index: 1; background: var(--muted); mix-blend-mode: lighten; pointer-events: none; }
+  @media (forced-colors: active) { .bd-ink { display: none; } } /* 고대비 화면에선 바탕이 바뀌어 글자를 지울 수 있다 */
+  /* 예시 글은 적을 글보다 작게, 줄 가운데에 (줄 높이는 그대로라 글자 자리가 안 어긋난다) */
+  .bd-empty::after { top: 50%; bottom: auto; translate: 0 -50%; font-size: 14px; line-height: 1.5; }
   .bd-top { border-radius: 6px 6px 0 0; }
   .bd-end { border-radius: 0 0 6px 6px; }
   .bd-top.bd-end { border-radius: 6px; }

@@ -752,6 +752,7 @@ export default function DocEditor({
           data-hint={hints.get(i)}
         >
           {body}
+          {head && <i className="bd-ink" />}
           {at.get(i)?.from === i && blockButton(at.get(i)!)}
         </div>
       );
