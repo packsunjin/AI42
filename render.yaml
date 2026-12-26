@@ -1,0 +1,14 @@
+# Render 원클릭 배포 설정 (README의 "Deploy to Render" 버튼이 이 파일을 읽는다)
+services:
+  - type: web
+    name: ai42-workspace
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # 옛 Node 22(22.13 미만)에서도 node:sqlite가 켜지게
+      - key: NODE_OPTIONS
+        value: "--experimental-sqlite --max-old-space-size=460"
