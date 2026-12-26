@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SquareDashed } from "lucide-react";
 import HeadIcon from "./HeadIcon";
-import OneByOne, { type Big } from "./OneByOne";
+import type { Big } from "./OneByOne";
 import type { GapRequest, QuestionsT, WovenT } from "@/lib/gapAi";
 import { GROUPS, newNumbers, type Extra, type Gap } from "@/lib/gaps";
 import { box } from "@/lib/box";
@@ -13,6 +13,9 @@ import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
 import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
 import { polish, warm } from "@/lib/polishClient";
+import { lazyView } from "./Later";
+
+const OneByOne = lazyView(() => import("./OneByOne")); // "한 문제씩"을 누를 때 받는다
 
 /** 빈 곳 하나를 채운 결과. 못 했으면 이유(string) */
 export type Filled = { undo: () => boolean; text: string } | string;

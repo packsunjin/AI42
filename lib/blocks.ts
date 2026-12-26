@@ -111,6 +111,9 @@ export function tableText(t: Pick<Table, "title" | "rows" | "charts">): string {
 export const photoText = (name: string, title: string) => `[사진: ${name}] ${word(title)}`.trim();
 
 /** 자료실에 올릴 사진 이름: 설명을 이름으로 쓴다. 글에서 어느 사진인지 읽힌다 */
+/** 문서에 넣은 사진 주소 */
+export const photoUrl = (docId: number, name: string) => `/api/docs/${docId}/photo?name=${encodeURIComponent(name)}`;
+
 export const photoName = (title: string, ext: string) => (title.replace(/[\\/:*?"<>|[\]\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "사진") + "." + ext;
 
 /* ---------- 숫자 읽기 ---------- */

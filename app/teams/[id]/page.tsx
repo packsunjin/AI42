@@ -23,6 +23,7 @@ import Avatar from "@/components/Avatar";
 import { limitsFor, passOf } from "@/lib/plan";
 import { KINDS, kindOf } from "@/lib/templates";
 import Presence from "@/components/Presence";
+import PokeButton from "@/components/PokeButton";
 import Dday from "@/components/Dday";
 import Now from "@/components/Now";
 import Stars from "@/components/Stars";
@@ -355,6 +356,7 @@ export default async function TeamPage({
                     {m.role === "owner" && <span className="badge badge-brand role-badge">팀장</span>}
                     {m.role === "teacher" && <span className="badge badge-teacher role-badge">선생님</span>}
                   </span>
+                  {!teacher && m.role !== "teacher" && m.id !== user.id && <PokeButton teamId={team.id} to={m.id} name={m.name} />}
                   {m.role !== "teacher" && <small>채팅 {msgCounts.get(m.id) ?? 0}</small>}
                 </li>
               ))}

@@ -81,3 +81,38 @@ self.addEventListener("fetch", (e) => {
   if (u.pathname.startsWith("/ai/")) return e.respondWith(kept(e, AI, 2));
   if (/^\/(icon[\w.-]*|manifest\.webmanifest|offline\.js)$/.test(u.pathname)) return e.respondWith(kept(e, SHELL, 0));
 });
+
+/* 폰 알림 (lib/push.ts 가 보낸다). 누르면 그 알림이 가리키는 화면을 연다 */
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch {}
+  const opts = { body: d.body || "새 알림이 있어요.", icon: "/icon-192.png", lang: "ko", data: { url: d.url || "/notifications" } };
+  if (d.tag) Object.assign(opts, { tag: d.tag, renotify: true });
+  e.waitUntil(self.registration.showNotification(d.title || "글자리", opts));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "/notifications", location.origin).href;
+  e.waitUntil(
+    (async () => {
+      const w = (await clients.matchAll({ type: "window", includeUncontrolled: true })).find((c) => new URL(c.url).origin === location.origin);
+      if (!w) return clients.openWindow(url);
+      await w.focus().catch(() => {}); // 앞으로 못 가져와도 화면은 바꾼다
+      return w.navigate(url).catch(() => clients.openWindow(url));
+    })(),
+  );
+});
+
+// 브라우저가 받는 주소를 바꾸면 다시 적는다
+self.addEventListener("pushsubscriptionchange", (e) => {
+  const key = e.oldSubscription?.options?.applicationServerKey;
+  if (!key) return;
+  e.waitUntil(
+    self.registration.pushManager
+      .subscribe({ userVisibleOnly: true, applicationServerKey: key })
+      .then((s) => fetch("/api/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: s.toJSON() }) })),
+  );
+});

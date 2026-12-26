@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
+import { lazyView } from "./Later";
 import { Bot, ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
-import OtherAi, { type ToPut } from "./OtherAi";
-import TableDialog from "./TableDialog";
-import PhotoDialog, { photoUrl } from "./PhotoDialog";
-import { blocksOf, type Block } from "@/lib/blocks";
+import type { ToPut } from "./OtherAi";
+import { blocksOf, photoUrl, type Block } from "@/lib/blocks";
 import { pastedRows } from "@/lib/pasteTable";
 import { toneOf } from "@/lib/tone";
 import { memberColor } from "./Avatar";
@@ -40,6 +39,11 @@ function tapped(): [number, number] | null {
   const t = document.activeElement;
   return t instanceof HTMLTextAreaElement && t.matches(".ink textarea") ? [t.selectionStart, t.selectionEnd] : null;
 }
+
+// 처음 열 때는 안 쓰는 창: 쓸 때 받는다. 브라우저가 한가할 때 미리 받아 두어서 누르면 바로 열리고, 인터넷이 끊겨도 열린다
+const TableDialog = lazyView(() => import("./TableDialog"));
+const PhotoDialog = lazyView(() => import("./PhotoDialog"));
+const OtherAi = lazyView(() => import("./OtherAi"));
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.

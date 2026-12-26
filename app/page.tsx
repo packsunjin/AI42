@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "@/components/landing/Icons";
 import { currentUser } from "@/lib/auth";
 import { LIMITS, PASS, serverAiEnabled } from "@/lib/plan";
 import Wongoji from "@/components/Wongoji";

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell as BellIcon } from "lucide-react";
 import Time from "./Time";
+import { lazyView, nothing } from "./Later";
+
+const PushSwitch = lazyView(() => import("./PushSwitch"), nothing); // 종을 열 때 받는다
 
 type Item = { id: number; kind: string; body: string; read_at: string | null; created_at: string; team_name: string | null };
 
@@ -107,6 +110,7 @@ export default function Bell({ initial }: { initial: number }) {
               ))}
             </ul>
           )}
+          <PushSwitch />
           <Link href="/notifications" className="bell-all" onClick={() => setOpen(false)}>
             알림 모두 보기
           </Link>

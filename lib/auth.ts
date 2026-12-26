@@ -58,6 +58,13 @@ export async function keepSession() {
     await setCookie(token, expires);
 }
 
+/** 지금 로그인. 폰 알림을 받는 기기를 이 로그인에 묶는다 (lib/push.ts) */
+export async function currentSession() {
+  const token = (await cookies()).get(COOKIE)?.value;
+  const row = token ? db.prepare("SELECT token, user_id, shared FROM sessions WHERE token = ?").get(token) : undefined;
+  return row ? { ...(row as { token: string; user_id: number; shared: number }) } : null;
+}
+
 export async function destroySession() {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;

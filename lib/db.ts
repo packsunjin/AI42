@@ -320,6 +320,17 @@ function migrate(db: DatabaseSync): DatabaseSync {
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
   db.exec("CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id)");
+  // 폰 알림을 받을 기기 (lib/push.ts). 로그아웃해서 로그인이 지워지면 같이 지워진다
+  db.exec(`CREATE TABLE IF NOT EXISTS push_subs (
+    endpoint   TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session    TEXT REFERENCES sessions(token) ON DELETE CASCADE,
+    p256dh     TEXT NOT NULL,
+    auth       TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  db.exec("CREATE INDEX IF NOT EXISTS push_subs_user ON push_subs(user_id)");
+  db.exec("CREATE TABLE IF NOT EXISTS app_keys (name TEXT PRIMARY KEY, value TEXT NOT NULL)"); // 서버 열쇠 (폰 알림)
   return db;
 }
 

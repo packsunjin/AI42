@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Sheet from "./Sheet";
-import { photoName, photoText, type Photo } from "@/lib/blocks";
+import { photoName, photoText, photoUrl, type Photo } from "@/lib/blocks";
 
 const IMAGE = /\.(png|jpe?g|webp|gif)$/i;
-export const photoUrl = (docId: number, name: string) => `/api/docs/${docId}/photo?name=${encodeURIComponent(name)}`;
 
 /** 사진을 줄이고 다시 저장한다. 휴대폰 사진에 든 찍은 곳(위치) 정보도 이때 빠진다 */
 async function shrink(file: File): Promise<Blob> {

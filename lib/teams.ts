@@ -18,7 +18,9 @@ export function newInviteCode(): string {
   // 8 chars, no confusing 0/O/1/I
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = randomBytes(8);
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  const code = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  // T·C·R로 시작하는 건 선생님·학급·추천 코드 (teacherCode, lib/classes.ts, refCode). 모둠 코드는 그 글자로 시작하지 않게
+  return /^[TCR]/.test(code) ? newInviteCode() : code;
 }
 
 export function isMember(teamId: number, userId: number): boolean {

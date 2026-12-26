@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { MonitorPlay, Presentation, Smartphone } from "lucide-react";
-import { photoUrl } from "./PhotoDialog";
+import { photoUrl } from "@/lib/blocks";
 import RoomCode from "./RoomCode";
 import Show from "./Show";
 import SlideView from "./SlideView";

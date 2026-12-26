@@ -11,9 +11,14 @@ import { isBlank } from "@/lib/request";
 import { kindOf } from "@/lib/templates";
 import { NO_DECK } from "@/lib/deckStore";
 import DocEditor from "@/components/DocEditor";
+import Prefetch from "@/components/Prefetch";
+import { laterFiles } from "@/lib/laterFiles";
 import ActionForm from "@/components/ActionForm";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { deleteDoc, renameDoc, setDue } from "@/app/actions";
+
+// 문서 화면에서 쓸 때 받는 창 (components/Later.tsx). 화면이 다 뜨면 받아만 둔다
+const LATER = ["DocEditor.tsx -> ./TableDialog", "DocEditor.tsx -> ./PhotoDialog", "DocEditor.tsx -> ./OtherAi", "GapPanel.tsx -> ./OneByOne", "KeywordMap.tsx -> ./SpaceView"].map((n) => `components/${n}`);
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +51,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <p>{kindOf(doc.kind).label}</p>
         </div>
         <HeadSky text={text} />
+        {!teacher && <Prefetch files={laterFiles(LATER)} />}
         <div className="row">
           <Link href={`/docs/${doc.id}/paper`} className="btn btn-primary">
             완성본

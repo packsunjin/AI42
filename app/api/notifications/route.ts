@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser, keepSession } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
-import { listNotices, markRead, unreadCount } from "@/lib/notify";
+import { dueJob, listNotices, markRead, unreadCount } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,7 @@ export async function GET() {
   const user = await currentUser();
   if (!user) return jsonError(401, "로그인이 필요해요.");
   await keepSession(); // 화면이 20초마다 부르는 곳이라 여기서 늘린다
+  dueJob(); // 폰 알림을 켠 사람들의 마감 알림
   return NextResponse.json({ unread: unreadCount(user.id), items: listNotices(user.id, 8) });
 }
 

@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { listNotices, NOTICE_LABEL } from "@/lib/notify";
 import { readAllNotices } from "@/app/actions";
 import Time from "@/components/Time";
+import PushSwitch from "@/components/PushSwitch";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "알림 — 글자리" };
@@ -26,6 +27,7 @@ export default async function NotificationsPage() {
           </form>
         )}
       </div>
+      <PushSwitch />
       {items.length === 0 ? (
         <section className="card empty-state">
           <h2>아직 알림이 없어요</h2>

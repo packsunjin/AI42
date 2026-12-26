@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { photoUrl } from "@/components/PhotoDialog";
+import { photoUrl } from "@/lib/blocks";
 import { chartHeight, chartPng } from "./chartDraw";
 import type { PaperBlock, Pic } from "./paper";
 import type { PdfImage } from "./pdf";
