@@ -66,10 +66,11 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           <Link href={`/docs/${doc.id}/practice`} className="btn">
             질문 연습
           </Link>
-          <Link href={`/docs/${doc.id}/history`} className="btn">
+          {/* 기록은 볼 때만 들르는 곳이라 글자 단추로 (완성본 > 발표·질문 연습 > 기록) */}
+          <Link href={`/docs/${doc.id}/history`} className="doc-link">
             버전 기록
           </Link>
-          <Link href={`/docs/${doc.id}/ai-log`} className="btn">
+          <Link href={`/docs/${doc.id}/ai-log`} className="doc-link">
             AI 활용 내역
           </Link>
         </div>

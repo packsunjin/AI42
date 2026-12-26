@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { lazyView } from "./Later";
-import { Bot, ImageIcon, Palette, Pencil, Sparkles, SquareDashed, Table2 } from "lucide-react";
+import { Bot, ImageIcon, Pencil, SquareDashed, Table2 } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, writeHint, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
@@ -682,6 +682,11 @@ export default function DocEditor({
     const lines = view.value.split("\n");
     // 칸: 소제목 줄이 칸 머리, 다음 소제목 앞까지가 쓰는 칸. 첫 소제목 앞 줄은 칸 밖
     const top = heads.size ? Math.min(...heads) : -1;
+    // 별자리: 칸마다 왼쪽에 별 하나. 글이 들어간 칸은 별이 켜지고, 별과 별 사이를 선으로 잇는다 (globals.css "별자리 원고")
+    const order = [...heads].sort((a, b) => a - b);
+    const lit = new Set(order.filter((k, n) => lines.slice(k + 1, order[n + 1] ?? lines.length).some((l) => l.trim())));
+    const last = order.length ? order[order.length - 1] : -1;
+    let cur = -1; // 이 줄이 든 칸의 소제목 줄
     // 아직 빈 칸에는 소제목 바로 아래 줄에 뭘 쓰면 되는지와 예시를 흐리게 (lib/gaps.ts 의 writeHint)
     const hints = new Map<number, string>();
     if (!readOnly)
@@ -695,7 +700,7 @@ export default function DocEditor({
       const start = pos;
       pos += line.length + 1;
       const head = heads.has(i);
-      if (head) h++;
+      if (head) (h++, (cur = i));
       let body: React.ReactNode = line || "\u200b";
       if (who && line) {
         const parts: React.ReactNode[] = [];
@@ -736,6 +741,9 @@ export default function DocEditor({
               head ? "bd-h" : top >= 0 && i > top ? "bd-in" : "",
               !head && at.has(i) ? (line.includes("\t") ? "bd-t bd-row" : "bd-t") : "",
               i === top ? "bd-top" : "",
+              head && lit.has(i) ? "lit" : "",
+              head && i === last ? "bd-last" : "",
+              !head && cur >= 0 && i < last ? (lit.has(cur) ? "sky lit" : "sky") : "",
               top >= 0 && i === lines.length - 1 ? "bd-end" : "",
               hints.has(i) ? "bd-empty" : "",
             ].filter(Boolean).join(" ") || undefined
@@ -772,34 +780,43 @@ export default function DocEditor({
           </span>
           <Presence teamId={teamId} docId={docId} meId={meId} />
           <div className="paper-tools">
+            {/* 하는 일끼리 묶는다: 채우기(빈 곳, AI) / 넣기(표, 사진) / 보기(키워드 우주, 쓴 사람 색). 묶음마다 모양이 다르다 (globals.css "별자리 원고") */}
             {!readOnly && (
-              <button type="button" className="btn-sm gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
-                <SquareDashed size={14} /> 빈 곳 {gaps.length}
-              </button>
-            )}
-            {!readOnly && (
-              <button type="button" className="btn-sm" aria-label="쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
-                <Bot size={14} /> AI
-              </button>
-            )}
-            {!readOnly && (
-              <>
-                <button type="button" className={record ? "btn-sm hide-sm" : "btn-sm"} aria-label="표 넣기" onClick={() => openBlock("table")}>
-                  <Table2 size={14} /> <span className="hide-sm">표</span>
+              <span className="tool-set" role="group" aria-label="채우기">
+                <button type="button" className="btn-sm gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
+                  <SquareDashed size={14} /> 빈 곳 <b>{gaps.length}</b>
                 </button>
-                <button type="button" className={record ? "btn-sm hide-sm" : "btn-sm"} aria-label="사진 넣기" onClick={() => openBlock("photo")}>
-                  <ImageIcon size={14} /> <span className="hide-sm">사진</span>
+                <button type="button" className="btn-sm ai-btn" aria-label="쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
+                  <Bot size={14} /> AI
                 </button>
-              </>
+              </span>
             )}
-            <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
-              <Sparkles size={14} /> <span className="hide-sm">키워드</span> 우주
-            </button>
-            {!alone && (
-              <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
-                <Palette size={14} /> <span className="hide-sm">쓴 사람 색</span>
+            {!readOnly && (
+              <span className={record ? "tool-set tool-put hide-sm" : "tool-set tool-put"} role="group" aria-label="넣기">
+                <button type="button" className="btn-sm" aria-label="표 넣기" onClick={() => openBlock("table")}>
+                  <Table2 size={14} /> 표
+                </button>
+                <button type="button" className="btn-sm" aria-label="사진 넣기" onClick={() => openBlock("photo")}>
+                  <ImageIcon size={14} /> 사진
+                </button>
+              </span>
+            )}
+            <span className="tool-set" role="group" aria-label="보기">
+              <button type="button" className="btn-sm space-btn" onClick={() => setSpace(true)}>
+                <svg className="sky-mark" width="18" height="14" viewBox="0 0 18 14" aria-hidden>
+                  <path d="M2.5 10.5 8 3.5l7.5 4" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
+                  <circle cx="2.5" cy="10.5" r="2" fill="#ff4d8d" />
+                  <circle cx="8" cy="3.5" r="1.8" fill="#ffb020" />
+                  <circle cx="15.5" cy="7.5" r="2.2" fill="#3d7bff" />
+                </svg>{" "}
+                <span className="hide-sm">키워드</span> 우주
               </button>
-            )}
+              {!alone && (
+                <button type="button" className="btn-sm who-btn" aria-label="쓴 사람 색" title="쓴 사람 색" aria-pressed={who} onClick={() => setWho((v) => !v)}>
+                  <i className="who-dots" aria-hidden /> <span className="hide-sm">쓴 사람 색</span>
+                </button>
+              )}
+            </span>
             {flags.length > 0 && (
               <button
                 type="button"

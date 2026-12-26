@@ -3992,3 +3992,126 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 
 /* 출처 확인 (components/SourceCheck.tsx): 긴 주소도 폰 화면 안에서 줄을 바꾼다 */
 .sources .gap small { overflow-wrap: anywhere; }
+
+/* ---------- 별자리 원고: 밝은 종이 위에 키워드 우주와 같은 말 (남색 잉크, 별, 별을 잇는 선) ----------
+   칸은 학교 양식처럼 선이 또렷하게. 칸마다 왼쪽에 별 하나: 글이 들어가면 별이 켜지고, 켜진 별 아래 선이 이어진다
+   (components/DocEditor.tsx 의 lit, sky). 목차도 같은 별.
+   도구는 하는 일끼리 묶고 묶음마다 모양을 다르게: 빈 곳은 점선(빈 칸), AI 는 파랑, 표·사진은 붙은 두 단추, 키워드 우주는 밤하늘 한 조각.
+   제목 줄 단추도 위아래를 둔다: 완성본(진한 단추) > 발표·질문 연습(테두리) > 버전 기록·AI 활용 내역(글자) */
+@layer components {
+  :root { --sky-line: #8f97bd; --sky-dim: #c3c8de; --sky-dawn: #e9edf9; --star-gold: #ffb020; --star-edge: #dc9200; }
+  .doc-page .paper { box-shadow: 0 0 0 1px var(--grid); }
+
+  /* 칸: 선은 진하게, 칸 머리는 새벽빛, 모서리는 덜 둥글게 */
+  .ink { --cell: var(--sky-line); --sky-x: -21px; }
+  .bd-h { background: var(--sky-dawn); }
+  .bd-top { border-radius: 6px 6px 0 0; }
+  .bd-end { border-radius: 0 0 6px 6px; }
+  .bd-top.bd-end { border-radius: 6px; }
+
+  /* 왼쪽 여백의 별자리: 선(::before)과 별(::after). 첫 별에서 시작해 마지막 별에서 끝난다 */
+  .bd-h::before,
+  .bd-in.sky::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--sky-x) - 0.75px);
+    top: 0;
+    bottom: 0;
+    width: 0;
+    font-size: inherit;
+    border-left: 1.5px dashed var(--sky-dim);
+  }
+  .bd-h.lit::before,
+  .bd-in.sky.lit::before { border-left: 1.5px solid var(--sky-line); }
+  .bd-top::before { top: 0.95em; }
+  .bd-last::before { bottom: auto; height: 0.95em; }
+  .bd-top.bd-last::before { display: none; }
+  .bd-h::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--sky-x) - 6px);
+    top: calc(0.95em - 6px);
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1.5px solid var(--sky-line);
+    background: var(--paper);
+  }
+  .bd-h.lit::after { background: var(--star-gold); border-color: var(--star-edge); box-shadow: 0 0 0 3px rgb(255 176 32 / 0.24); }
+
+  /* 목차: 같은 별을 선으로 잇는다 (켜진 별 다음 선은 이어진 선) */
+  .paper-sum .doc-outline { gap: 0; }
+  .doc-outline .doc-outline-item { position: relative; min-height: 32px; border: 0; border-radius: 8px; background: none; padding: 3px 8px 3px 4px; } /* .doc-outline 을 붙여야 단추 기본 모양(button:not([data-slot]))을 이긴다 */
+  .doc-outline .doc-outline-item:hover { border: 0; background: var(--grid-soft); }
+  .doc-outline-item + .doc-outline-item { margin-left: 18px; }
+  .doc-outline-item + .doc-outline-item::before { content: ""; position: absolute; right: calc(100% + 1px); top: 50%; width: 16px; border-top: 1.5px dashed var(--sky-dim); }
+  .doc-outline-item.filled + .doc-outline-item::before { border-top: 1.5px solid var(--sky-line); }
+  .doc-outline-item i { width: 12px; height: 12px; font-size: 0; border: 1.5px solid var(--sky-line); background: var(--paper); }
+  .doc-outline-item.filled i { background: var(--star-gold); border: 1.5px solid var(--star-edge); box-shadow: 0 0 0 3px rgb(255 176 32 / 0.24); }
+  .doc-outline-item.filled small { color: var(--ink-2); }
+
+  /* 저장 표시는 조용히 (글자만) */
+  .paper-bar .status-pill { background: none; padding: 0 2px 0 0; min-width: 70px; font-weight: 500; color: var(--muted); }
+
+  /* 도구 묶음: 묶음 사이에 짧은 세로 줄 */
+  .paper-bar .paper-tools { gap: 0; }
+  .tool-set { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .tool-set + .tool-set { margin-left: 15px; }
+  .tool-set + .tool-set::before { content: ""; position: absolute; left: -8px; top: 50%; height: 18px; margin-top: -9px; border-left: 1px solid #d5d9e8; }
+  .paper-tools > .tool-set ~ :not(.tool-set) { margin-left: 12px; }
+  .paper-tools > select { margin-left: auto !important; }
+
+  /* 빈 곳: 점선 = 아직 빈 칸 */
+  .paper-bar button.gap-btn:not([aria-pressed="true"]) { border: 1.5px dashed var(--sky-line); background: var(--paper); }
+  .paper-bar button.gap-btn:not([aria-pressed="true"]):hover { border-color: var(--ink-2); background: var(--grid-soft); }
+  .gap-btn b { font-weight: 800; font-variant-numeric: tabular-nums; }
+  /* AI: 파랑 (AI가 한 일은 앱 어디서나 파랑) */
+  .paper-bar button.ai-btn { background: var(--ai-soft); border-color: transparent; color: var(--ai); font-weight: 700; }
+  .paper-bar button.ai-btn:hover { background: #dce4ff; border-color: transparent; }
+  /* 표·사진: 넣는 것 둘은 붙은 한 덩어리 */
+  .tool-put { gap: 0; }
+  .paper-bar .tool-put button.btn-sm { margin: 0; border-radius: 0; }
+  .paper-bar .tool-put button.btn-sm:first-child { border-radius: 10px 0 0 10px; }
+  .paper-bar .tool-put button.btn-sm + button.btn-sm { margin-left: -1px; border-radius: 0 10px 10px 0; }
+  .paper-bar .tool-put button.btn-sm:hover { position: relative; }
+  /* 키워드 우주: 밤하늘 한 조각과 로고의 별자리 */
+  .paper-bar .space-btn { background: linear-gradient(135deg, #1c2154, #04040d 70%) !important; border-color: transparent !important; }
+  .paper-bar .space-btn:hover { filter: brightness(1.25); }
+  .sky-mark { flex: none; }
+  /* 쓴 사람 색: 그림 대신 사람 색 점 셋. 켜기 전에는 테두리 없이 */
+  .who-dots {
+    display: inline-block;
+    width: 17px;
+    height: 7px;
+    background:
+      radial-gradient(circle at 3.5px 3.5px, #ff4d8d 0 3px, transparent 3.5px),
+      radial-gradient(circle at 8.5px 3.5px, #ffb020 0 3px, transparent 3.5px),
+      radial-gradient(circle at 13.5px 3.5px, #14c38e 0 3px, transparent 3.5px);
+  }
+  .paper-bar button.who-btn:not([aria-pressed="true"]) { border-color: transparent; background: none; color: var(--ink-2); }
+  .paper-bar button.who-btn:not([aria-pressed="true"]):hover { background: var(--grid-soft); }
+
+  /* 제목 줄: 완성본(진한 단추) > 발표·질문 연습(테두리 단추) > 기록(글자 단추) */
+  .doc-head .doc-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px; border-radius: 8px; font-size: 14px; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+  .doc-head .doc-link:hover { color: var(--ink); background: var(--grid-soft); }
+
+  /* 오른쪽 맨 위 "지금 할 것"은 새벽빛 칸 (원고지와 다른 종이) */
+  .doc-layout .rail > .gaps { background: #f3f5fc; border-color: #e1e5f3; border-radius: 12px; }
+
+  @media (max-width: 640px) {
+    /* 폰: 여백이 좁아 별자리는 목차에만 */
+    .bd-h::before, .bd-h::after, .bd-in.sky::before { display: none; }
+    .tool-set + .tool-set { margin-left: 11px; }
+    .tool-set + .tool-set::before { left: -6px; }
+    .paper-tools .tool-set.hide-sm { display: none; }
+    .tool-put svg { display: none; } /* 폰: 표·사진은 글자로 (그림만으로는 뭔지 모른다) */
+    .paper-bar .tool-put button.btn-sm { padding-inline: 10px; }
+    .paper-bar .status-pill.ok { min-width: 0; padding: 0 4px 0 0; }
+  }
+  @media (max-width: 400px) {
+    .paper-bar .gap-btn svg, .paper-bar .ai-btn svg { display: none; } /* 아주 좁은 폰: 점선 테두리와 파랑만으로도 알아본다 */
+    .tool-set + .tool-set { margin-left: 9px; }
+    .tool-set + .tool-set::before { left: -5px; }
+  }
+}
