@@ -4,5 +4,6 @@ data/
 next-env.d.ts
 *.tsbuildinfo
 .env*
-blender/end/
-blender/wide/
+sculta/end/
+sculta/wide/
+sculta/out/

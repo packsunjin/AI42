@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** 첫 장면 영상 (블렌더로 만든 원고지 도시). 먼저 사진을 보여 주고, 영상은 준비되면 그 위에 겹친다 */
+/** 첫 장면 영상 (Sculta 부품으로 만든 원고지 도시, sculta/ 에서 만든다). 먼저 사진을 보여 주고, 영상은 준비되면 그 위에 겹친다 */
 export default function Film() {
   const ref = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState("");
@@ -19,7 +19,7 @@ export default function Film() {
     };
   }, []);
   useEffect(() => {
-    // 움직임을 줄이라고 했거나, 데이터를 아끼는 중이거나, 인터넷이 느리거나(3Mbps 밑, 영상이 0.9~2.7MB), 느린 기기면 사진만
+    // 움직임을 줄이라고 했거나, 데이터를 아끼는 중이거나, 인터넷이 느리거나(3Mbps 밑, 영상이 1~2.9MB), 느린 기기면 사진만
     const net = (navigator as Navigator & { connection?: { saveData?: boolean; downlink?: number } }).connection;
     if (net?.saveData || (net?.downlink ?? 10) < 3 || document.documentElement.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setSrc(innerWidth < 760 ? "/intro/hero-s.mp4" : "/intro/hero.mp4");

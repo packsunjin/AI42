@@ -3154,7 +3154,7 @@ html.still .g-twinkle { animation: none !important; opacity: 0.6; } /* 느린 �
   }
 }
 
-/* ---------- 소개 화면: 블렌더로 만든 원고지 도시 ---------- */
+/* ---------- 소개 화면: Sculta 부품으로 만든 원고지 도시 ---------- */
 @layer components {
   .film { position: absolute; inset: 0; z-index: 0; }
   .film img, .film video {
