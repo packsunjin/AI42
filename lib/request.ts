@@ -15,6 +15,8 @@ export const JOBS: { id: Job; label: string; say: string }[] = [
   { id: "fit", label: "길이 맞추기", say: "숫자와 직접 한 일은 남기고 길이만 맞춰 달라고 부탁해요." },
 ];
 export const AIS = ["챗GPT", "제미나이", "클로드", "뤼튼", "퍼플렉시티", "코파일럿", "다른 AI"];
+/** 이 기기에서 도는 글 쓰는 AI (lib/writer.ts) */
+export const LOCAL_AI = "글자리 AI";
 
 /** 아직 아무것도 안 쓴 글인지 (양식만 있어도) */
 export function isBlank(text: string): boolean {
@@ -22,7 +24,8 @@ export function isBlank(text: string): boolean {
   return text.split("\n").slice(0, secs[0]?.line).every((l) => !l.trim()) && secs.every((s) => !s.chars || OURS.test(s.title));
 }
 
-const RECORDS = ["setuk", "autonomy", "club", "career", "behavior"];
+/** 생기부에 옮겨 적는 글: 말끝이 ~함, ~음 */
+export const RECORDS = ["setuk", "autonomy", "club", "career", "behavior"];
 const name = (kind: string, title: string) => `\n제목: ${title}${kind === "free" ? "" : `\n종류: ${standardOf(kind).label}`}`;
 const list = (xs: string[]) => xs.map((x, i) => `${i + 1}. ${x}`).join("\n");
 

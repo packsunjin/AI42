@@ -1,11 +1,12 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { box } from "@/lib/box";
 import Sheet from "./Sheet";
 import { addedIn, partsOf } from "@/lib/added";
 import { lostNumbers, placeDraft, type Where } from "@/lib/draft";
-import { AIS, isBlank, JOBS, lengths, requestOf, type Job } from "@/lib/request";
+import { AIS, isBlank, JOBS, lengths, LOCAL_AI, RECORDS, requestOf, type Job } from "@/lib/request";
+import { canWrite, draft, loadWriter, whyFailed, WRITER_SIZE } from "@/lib/writer";
 
 /** 서버에 넣어 달라고 보내는 것 (app/api/docs/[docId]/draft) */
 export type ToPut = { text: string; via: string; job: Job | ""; more: string; where?: Where };
@@ -59,6 +60,9 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [share, setShare] = useState(false);
+  const [here, setHere] = useState<"" | "ask" | "load" | "write">(""); // 이 기기 AI: 받을지 묻기, 받는 중, 쓰는 중
+  const [load, setLoad] = useState(0); // 받은 만큼 (0~1)
+  const stop = useRef<AbortController | null>(null);
 
   // 휴대폰은 다른 앱에 다녀오면 화면을 새로 열기도 한다. 하던 부탁을 기억해 둔다
   useEffect(() => {
@@ -88,6 +92,38 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
   function take(ai: string) {
     copy(request);
     took(ai, `부탁글을 복사했어요. ${ai}에 붙여 넣고, 써 준 글을 통째로 복사해 오세요.`);
+  }
+
+  /** 이 기기 AI로 칸마다 쓴다 (lib/writer.ts). 쓰는 글이 받은 글 칸에 바로 보이고, 넣는 길은 쓰던 AI와 같다 */
+  async function writeHere(sure = false) {
+    setMsg("");
+    const can = await canWrite().catch(() => ({ ok: false as const, why: "이 기기에서 글 쓰는 AI를 못 돌려요." }));
+    if (!can.ok) return setMsg(can.why);
+    if (!can.kept && !sure) return setHere("ask"); // 처음이면 큰 파일을 받을지 먼저 묻는다
+    try {
+      setHere("load");
+      await loadWriter(can.model, setLoad);
+      setHere("write");
+      setVia(LOCAL_AI);
+      setWhere(undefined);
+      setRaw("");
+      setStep(1);
+      stop.current = new AbortController();
+      setMsg("글자리 AI가 쓰는 중이에요.");
+      const style = RECORDS.includes(kind) ? "eum" : "da";
+      const out = await draft(text, style, (t, at, of) => (setRaw(t), setMsg(`글자리 AI가 쓰는 중이에요 (${at}/${of}칸)`)), stop.current.signal);
+      setMsg(
+        stop.current.signal.aborted
+          ? "여기까지 썼어요. 못 쓴 칸은 메모 그대로예요. 읽어 보고 넣을 곳을 고르세요."
+          : !out.of
+            ? "다듬을 메모가 없어서 빈 칸에 쓸 것만 적었어요. 칸마다 메모를 적고 다시 해 보세요."
+            : `다 썼어요. 메모 ${out.of}문장 가운데 ${out.ai}문장을 AI가 다듬었고, 뜻이 바뀔 만한 문장은 말끝만 고쳤어요. 읽어 보고 넣을 곳을 고르세요.`,
+      );
+    } catch (e) {
+      setMsg(whyFailed(e));
+    } finally {
+      setHere("");
+    }
   }
 
   const late = useDeferredValue(raw);
@@ -152,7 +188,22 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
             </label>
           )}
           {job === "fit" && lengths(text, bytes).map((l) => <small key={l}>{l}</small>)}
-          <p>누르면 부탁글이 복사되고 그 AI가 열려요.</p>
+          {job !== "fit" && <div className="here-write">
+            {here === "ask" ? (
+              <p>
+                처음 한 번 글 쓰는 AI({WRITER_SIZE})를 받아요. 와이파이에서 받으세요. 받은 뒤에는 인터넷 없이도 쓰고, 글은 이 기기 밖으로 나가지 않아요.{" "}
+                <button type="button" className="btn-primary" onClick={() => writeHere(true)}>받고 쓰기</button>
+              </p>
+            ) : here === "load" ? (
+              <p role="status">
+                글 쓰는 AI 받는 중 <progress value={load} max={1} /> {Math.round(load * 100)}%
+              </p>
+            ) : (
+              <button type="button" className="btn-primary" disabled={here === "write"} onClick={() => writeHere()}>이 기기 AI로 쓰기</button>
+            )}
+            <small>돈도 키도 필요 없어요. 칸마다 적은 메모를 문장으로 다듬고, 없는 내용은 지어내지 않아요. 작은 AI라 틀릴 수 있으니 꼭 읽어 보세요.</small>
+          </div>}
+          <p>또는 쓰던 AI에 부탁하기: 누르면 부탁글이 복사되고 그 AI가 열려요.</p>
           <div className="row">
             {AIS.map((a) =>
               SITES[a] ? (
@@ -182,7 +233,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
           <label>
             글을 써 준 AI
             <select value={via} onChange={(e) => (setVia(e.target.value), keep({ via: e.target.value }))}>
-              {AIS.map((a) => (
+              {[LOCAL_AI, ...AIS].map((a) => (
                 <option key={a}>{a}</option>
               ))}
             </select>
@@ -239,8 +290,13 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
       <div className="row sheet-foot">
         <span role="status">{msg}</span>
         <span className="spacer" />
+        {here === "write" && (
+          <button type="button" className="btn-sm" onClick={() => stop.current?.abort()}>
+            그만 쓰기
+          </button>
+        )}
         {step === 1 && (
-          <button type="button" className="btn-primary" disabled={busy || !look?.edits.length} onClick={put}>
+          <button type="button" className="btn-primary" disabled={busy || here === "write" || !look?.edits.length} onClick={put}>
             글에 넣기
           </button>
         )}

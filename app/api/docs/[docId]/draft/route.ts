@@ -6,7 +6,7 @@ import { logActivity } from "@/lib/db";
 import { docText, putDraft, undoDraft } from "@/lib/docs";
 import { placeDraft, type Where } from "@/lib/draft";
 import { publish } from "@/lib/events";
-import { AIS, JOBS } from "@/lib/request";
+import { AIS, JOBS, LOCAL_AI } from "@/lib/request";
 
 const MAX = 60_000;
 
@@ -37,7 +37,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ docId: 
   if (!put.edits.length) return jsonError(400, "넣을 글을 찾지 못했어요. AI가 써 준 글을 통째로 붙여 넣어 주세요.");
   const added = addedIn(`${now}\n${more}`, put.text);
   const { id, update } = putDraft(doc.id, user.id, put.edits, {
-    via: AIS.includes(d?.via) ? d.via : "다른 AI",
+    via: [LOCAL_AI, ...AIS].includes(d?.via) ? d.via : "다른 AI",
     job: JOBS.some((j) => j.id === d?.job) ? d.job : "",
     request: more,
     places: put.got,

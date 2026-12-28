@@ -17,15 +17,17 @@ import Fold from "./Fold";
  * - 내 Claude API 키를 넣었으면: 이 브라우저에서 바로 부른다 (키는 서버로 가지 않음)
  */
 
-type Here = "spell" | "gaps" | "polish" | "one";
+type Here = "spell" | "gaps" | "polish" | "one" | "draft";
 /** 부탁 → 이 기기 AI가 할 일 */
 const hereOf = (r: string): Here | null =>
   /맞춤법|띄어|오타|틀린|문법|말끝|어미|말투|존댓|반말|다로\s?끝/.test(r) ? "spell"
   : /빠진|빈\s?곳|빈\s?칸|부족|뭘\s?더|무엇을\s?더|보충|채워|채울|더\s?쓸|추가할/.test(r) ? "gaps"
   : /질문|물어|인터뷰|같이\s?써/.test(r) ? "one"
-  : /다듬|문장으로|매끄|자연스|정리|개조|고쳐|바꿔|좋게|잘\s?써/.test(r) ? "polish"
+  : /다듬|문장으로|매끄|자연스|개조/.test(r) ? "polish"
+  : /초안|통째|처음부터|새로\s?써|써\s?줘|써\s?달|써\s?주|작성/.test(r) ? "draft"
+  : /정리|고쳐|바꿔|좋게|잘\s?써/.test(r) ? "polish"
   : null;
-const QUICK: [string, Here][] = [["맞춤법·말끝 고치기", "spell"], ["빠진 내용 찾기", "gaps"], ["메모를 문장으로", "polish"], ["질문에 답하며 쓰기", "one"]];
+const QUICK: [string, Here][] = [["초안 쓰기", "draft"], ["맞춤법·말끝 고치기", "spell"], ["빠진 내용 찾기", "gaps"], ["메모를 문장으로", "polish"], ["질문에 답하며 쓰기", "one"]];
 /** 문장으로 안 끝난 메모 줄 ("결과 빨간빛 제일 잘 자람") */
 // 이미 문장으로 끝난 줄. "~많음", "~됨"처럼 끝난 줄은 메모라서 다듬는다
 const SENTENCE = /(다|요|까)[.!?…]*$|[!?)"”」』]$/;
@@ -102,14 +104,12 @@ export default function AiPanel({
     const tone = toneOf(text) === "nida" ? "nida" : "da"; // 메모(~함)가 많은 글이어도 문장은 "~다"로
     let ok = 0;
     for (const { l } of notes) {
-      let to = await polish(l);
-      const base = to ?? l;
-      if (!SENTENCE.test(base)) {
-        // AI가 자신 없으면 말끝만 규칙으로: "실험 3번 반복함" → "실험 3번 반복했다." 이름만 적은 줄("다음 실험 계획")은 그대로
-        const last = base.replace(/[\s.!?~…]+$/, "").slice(-1);
-        const memo = /[가-힣]/.test(last) && (last.charCodeAt(0) - 0xac00) % 28 === 16; // 받침 ㅁ: ~함, ~됨, ~짐, ~음, ~큼
-        to = memo && parse(base).kind === "clause" ? toSentence(base, tone) : null;
-      } else if (to && !/[.!?]$/.test(to)) to += ".";
+      // 글자리 AI는 띄어쓰기와 조사만, 말끝은 규칙으로: "실험 전에 가설 세움" → "실험 전에 가설을 세웠다." 이름만 적은 줄("다음 실험 계획")은 그대로
+      const base = ((await polish(l)) ?? l).replace(/[ㄱ-ㅎㅏ-ㅣ]+|\p{Extended_Pictographic}/gu, " ").replace(/\s+/g, " ").trim(); // ㅋㅋ, 이모지
+      const end = base.replace(/[\s.!?~…]+$/, "");
+      const j = (at: number) => (end.charCodeAt(end.length - at) - 0xac00) % 28; // 받침
+      const memo = /[가-힣]$/.test(end) && (j(1) === 16 || j(1) === 10 || (/[어음지네]$/.test(end) && (j(2) === 20 || j(2) === 18))); // ~함, ~됨, 만듦, 나눴어, 없어
+      const to = memo && parse(base).kind === "clause" ? toSentence(base, tone) : null;
       if (!to || to === l) continue;
       const r = await fetch(`/api/docs/${docId}/suggestions`, {
         method: "POST",
@@ -126,7 +126,8 @@ export default function AiPanel({
     if (what === "spell") return setStatus(here.spell() ? "내기 전 점검을 열었어요. 고칠 곳을 하나씩 고치거나 한 번에 고칠 수 있어요." : "글을 조금 더 쓰면(80자쯤) 맞춤법과 말끝을 볼 수 있어요.");
     if (what === "gaps") return here.gaps(), setStatus("빈 곳 찾기를 열었어요. 칸마다 빠진 내용을 질문으로 물어봐요.");
     if (what === "one") return here.one(), setStatus("질문에 답하면 글자리 AI가 문장으로 다듬어 칸에 넣어요.");
-    if (what === null) return setStatus("이 기기 AI는 맞춤법·말끝 고치기, 빠진 내용 찾기, 메모를 문장으로 다듬기를 해요. 새 글을 통째로 써 달라는 부탁은 아래 ‘쓰던 AI로 쓰기’로 해 주세요.");
+    if (what === "draft") return onOther(), setStatus("‘이 기기 AI로 쓰기’를 누르면 적어 둔 재료로 초안을 써요.");
+    if (what === null) return setStatus("이 기기 AI는 초안 쓰기, 맞춤법·말끝 고치기, 빠진 내용 찾기, 메모를 문장으로 다듬기를 해요. 위에서 하나를 골라 주세요.");
     setBusy(true);
     setStatus("글자리 AI가 메모를 읽는 중이에요. 처음엔 AI를 받느라 조금 걸려요.");
     try {
@@ -155,7 +156,7 @@ export default function AiPanel({
   const ready = serverAi || key;
   const other = (
     <>
-      <p className="muted">새 글을 통째로 써 달라는 건 쓰던 챗GPT나 제미나이에 붙여 넣을 부탁글로 만들어 줘요. 받은 글은 칸마다 나눠 넣고, AI가 보탠 것은 진짜인지 물어봐요.</p>
+      <p className="muted">초안은 이 기기 AI가 무료로 쓰거나, 쓰던 챗GPT·제미나이에 붙여 넣을 부탁글로 만들어 줘요. 받은 글은 칸마다 나눠 넣고, AI가 보탠 것은 진짜인지 물어봐요.</p>
       <button type="button" onClick={onOther}>쓰던 AI로 쓰기</button>
     </>
   );
