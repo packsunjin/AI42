@@ -22,6 +22,7 @@ const STOP = new Set(
     "우리 저희 자신 이것 그것 저것 여기 거기 무엇 어떤 어떻게 누가 누구 모든 각각 서로 가장 매우 많이 조금 더욱 아주 정말 " +
     "있다 없다 있는 없는 있음 없음 같은 같이 같다 하다 되다 이다 아니 이상 이하 사용 활용 진행 내용 부분 생각 결과 방법 " +
     "보다 따라 따른 의한 보고 미치 위쪽 아래쪽 싶다 하여 중요 필요 다양 " +
+    "자라 없이 똑같이 같이 깨끗이 가까이 새로 표로 표에 자로 않음 않은 않고 않아 않게 되어 동안 " +
     "the and for with that this from are was were have has"
   ).split(" "),
 );
@@ -44,7 +45,7 @@ const GENERIC = new Set(
     "수행평가 세특 과제 숙제 계기 궁금증 궁금 관심 흥미 노력 기회 경험 이해 설명 정리 확인 시작 마무리 처음 마지막 " +
     "문제 질문 대답 의견 느낌 마음 가지 측면 바탕 위주 대상 목적 목표 계획 준비 단계 순서 기간 하루 오전 오후 " +
     "사실 자체 실제 직접 주로 특히 역시 대부분 일부 전체 모습 상황 상태 부족 문장 단어 소제목 예시 공부 탐색 번째 이용 " +
-    "일주일 이틀 한달 일년 하루 매일 요즘 최근 나중 앞으로 한쪽 이야기 " +
+    "일주일 이틀 한달 일년 하루 매일 요즘 최근 나중 앞으로 한쪽 이야기 아침 저녁 한계 평소 일정 " +
     "알게 배운 배움 느낀 깨달음 알아보기 찾아보기 해결 시도 도움 사용법 방식 형태 개념 주변 일상 생활 사회 우리나라"
   ).split(" "),
 );
@@ -69,6 +70,13 @@ const HEADINGS = new Set(
 
 /** 동사·형용사로 끝나는 말 (먹었다, 많았다, 높을수록, 먹으면서) */
 const VERBY = /(었다|았다|였다|인다|는다|싶다|면서|수록|으면|어서|아서|었고|았고|였고|지만|으며|겠다|ㄴ다)$/;
+
+/** 한 글자지만 뜻이 큰 말: "빛의", "물과", "빛보다"는 "빛", "물"로 센다 */
+const ONE = new Set("빛 물 키 콩 싹 흙 잎 꽃 열 땅 돌 불 별 비 몸 피 뼈 뇌 균 알 털 땀 쌀 밥 벼 풀 숲 섬 철 납 빵 술 벌 닭 쥐 뱀 책 산 강 눈 색 맛 향 힘 공 잠 꿈 돈 법 집 손 발".split(" "));
+/** 한 글자 말에 조사가 붙은 것 같지만 다른 낱말 */
+const NOT_ONE = new Set("별로 별도 불과 피로 강도 열도 물가 불만 비만 철도 풀이 벌이 강의 산만 불도 공과 공로".split(" "));
+/** 동사 줄기 끝 글자: 배우다, 자라다, 가르다 */
+const VSTEM = "우이리기히치키르하되지주두쓰크보오가추라으";
 
 /** 받침 번호 (없으면 0, ㅆ = 20) */
 const jong = (ch: string) => {
@@ -95,6 +103,22 @@ export function isVerbForm(w: string): boolean {
   return false;
 }
 
+/** 꼴로 보아 키워드가 아닌 말: 하나씩, 노랗게, 다를까, 바꿔서, 나눠, 못한, 배우다가, 만든, 보니 */
+function notWord(w: string) {
+  const n = w.length, last = w[n - 1], prev = w[n - 2] ?? "";
+  if (last === "씩") return true;
+  if (last === "게" && jong(prev) === 27) return true; // 노랗게, 그렇게 (ㅎ 받침)
+  if (last === "까" && jong(prev) === 8) return true; // 다를까, 될까
+  if (/(꿔|봐|와|줘|써|돼|켜|펴|둬|춰|워|려|쳐|겨|혀|뤄|눠|재|세|떼|매|깨|패|채)서$/.test(w)) return true; // 바꿔서, 재서
+  if (/(꿔|눠|춰|줘|봐|둬|뤄)$/.test(w)) return true; // 나눠, 맞춰
+  if (/^(못|안)(한|해|했|하|함|된|돼|됐)/.test(w)) return true; // 못한, 안 했다
+  if (n >= 3 && /다가?$/.test(w) && !/(보다|마다)$/.test(w) && VSTEM.includes(w[w.lastIndexOf("다") - 1])) return true; // 배우다가, 자라다 (바다가, 숫자보다는 남긴다)
+  if (n === 2 && /[든던]$/.test(w)) return true; // 만든, 하던
+  if (/(었|았|였|했|됐)[던는고지음기다]?$/.test(w)) return true; // 있었던, 많았고 (낱말에는 이 글자가 안 들어간다)
+  if (/[깊높많좋같넓짧얕늦옅짙굵얇밝맑붉]$/.test(stem(w))) return true; // 뜻깊은, 수많은: 꼴이 형용사
+  return /^(보니|하니|되니)$/.test(w);
+}
+
 function stem(w: string) {
   if (/^[a-z0-9]+$/i.test(w)) return w.toLowerCase();
   for (const e of EOMI) if (w.length - e.length >= 2 && w.endsWith(e)) return w.slice(0, -e.length);
@@ -105,6 +129,9 @@ function stem(w: string) {
 /** 글에 나온 말 하나 → 키워드. 키워드가 아니면 null */
 function toWord(raw: string): string | null {
   if (/^\d/.test(raw)) return null; // 30도에서, 20마리: 숫자와 단위
+  if (ONE.has(raw) && raw !== "열" && raw !== "알") return raw; // 빛, 물 (열, 알은 "열 번", "알 수"일 때가 많다)
+  if (ONE.has(raw[0]) && JOSA.includes(raw.slice(1)) && !NOT_ONE.has(raw)) return raw[0]; // 빛의, 물과, 키를 → 빛, 물, 키
+  if (notWord(raw)) return null;
   if (raw.length === 2 && /[은는을를]$/.test(raw)) return null; // 높은, 먹는, 먹을, 나를: 앞이 한 글자라 낱말이 아니다
   if (raw.length === 2 && /^[개명번권장마층곳채][로를을가이는은에와과도만]$/.test(raw)) return null; // 두 개로, 세 명이: 세는 말
   if (THING.test(raw)) return null;
@@ -114,11 +141,12 @@ function toWord(raw: string): string | null {
     if (head.length < 2 || !NOUN_POLITE.test(end)) return null;
     raw = head;
   } else if (VERBY.test(raw) || isVerbForm(raw)) return null;
+  if (raw.length >= 3 && raw.endsWith("다") && !/(마다|보다)$/.test(raw) && jong(raw[raw.length - 2]) === 0) raw = raw.slice(0, -1); // 한계다 → 한계 (받침 없는 말 뒤 '다'는 '이다')
   if (JOSA.includes(raw)) return null; // "3%에서"의 에서
   if (CHAT.has(raw) || (raw.length === 2 && raw[1] === "를")) return null; // 표를, 나를
   const w = stem(raw);
   if (THING.test(w) || GENERIC.has(raw) || w.endsWith("으")) return null; // "한거는" → 한거, "앞으로" → 앞으
-  if (w !== raw && (VERBY.test(w) || isVerbForm(w))) return null; // 조사를 떼니 동사: 이야기하다가, 키운다는
+  if (w !== raw && (VERBY.test(w) || isVerbForm(w) || w.endsWith("르"))) return null; // 조사를 떼니 동사: 이야기하다가, 키운다는, 거르는
   if (w.length < 2 || STOP.has(w) || STOP.has(raw) || CHAT.has(w)) return null;
   if (/^[a-z0-9]+$/.test(w) && (w.length < 3 || /^(.)\1+$/.test(w))) return null; // mm, cm 같은 단위와 dddd
   if (w.length === 2 && /[고게며에]$/.test(raw) && raw === w) return null; // 먹고, 넣고, 개에
@@ -154,7 +182,8 @@ function ranked(text: string, skip: string[]) {
     const ws = raws.map((r, i) => {
       // "치우칠 수", "볼 때": 뒤에 수·때·것이 오는 ㄹ 꼴은 동사
       const w = toWord(r);
-      if (w === r && jong(r[r.length - 1]) === 8 && /^(수|때|것|거|줄|뿐|만큼|예정|계획)(이|은|는|도|을|를|에|만|도)?$/.test(raws[i + 1] ?? "")) return null;
+      if (w === r && jong(r[r.length - 1]) === 8 && /^(수|때|것|거|줄|뿐|만큼|예정|계획)/.test(raws[i + 1] ?? "")) return null;
+      if (w === r && r.endsWith("지") && /^(못|않|말|마)/.test(raws[i + 1] ?? "")) return null; // 맞추지 못한
       return w && !names.has(w) ? w : null;
     });
     ws.forEach((w, i) => {
