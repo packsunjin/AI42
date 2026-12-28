@@ -143,14 +143,17 @@ function openStem(a: string): Parsed | null {
 const PAST: Record<string, string> = { 옴: "왔", 씀: "썼", 짐: "졌", 남: "났", 냄: "냈", 꿈: "꿨", 눔: "눴", 김: "겼", 림: "렸", 침: "쳤", 춤: "췄", 봄: "봤", 감: "갔", 줌: "줬", 뀜: "뀌었", 튐: "튀었", 뜸: "떴", 셈: "셌", 잼: "쟀", 뺌: "뺐", 둠: "뒀", 삼: "샀", 탐: "탔", 깸: "깼", 듦: "들었", 듬: "들었", 킴: "켰", 름: "" };
 
 /** ㅁ 으로 끝나는 꼴 (높음, 달라짐, 나옴) */
+/** -ㅁ 으로 끝난 그림씨: 빠름, 다름, 큼, 느림, 예쁨, 아픔, 쌈 */
+const ADJ_M = /(빠|다|게으|서투|푸|무)름$|(나|바|예)쁨$|(아|슬|고)픔$|(느|흐)림$|(^|\s)큼$|비쌈$|(^|\s)쌈$/;
+
 function mStem(a: string): Parsed | null {
   if (/[가-힣]봄$/.test(a) && !/(새|올|늦)봄$/.test(a)) return clause(a.slice(0, -1), "봤");
   if (BIEUP_UM.test(a)) return bieup(a); // 구하기 쉬움 → 쉽
   if (/([을를도]|다|직접|까지|같이|혼자) 그림$/.test(a)) return clause(a.slice(0, -1), "렸");
   if (/[을를] (느낌|배움)$/.test(a)) return clause(a.slice(0, -1), a.endsWith("낌") ? "꼈" : "웠"); // 중요하다는 것을 느낌
   if (/(안|못|자꾸|계속|잘) 움직임$/.test(a)) return clause(a.slice(0, -1), "였");
-  // "소금이 많으면 늦게 남"처럼 늘 그렇다는 말은 지금 꼴로: 늦게 난다
-  if (/(면|수록) /.test(a) && jong(a[a.length - 1]) === 16 && !HADA_ADJ.test(a.slice(0, -1)) && !/([음임]|(생각|예상|예측|추측|짐작)함)$/.test(a) && !NOUN_M.test(a.replace(/ (?=\S$)/, "")))
+  // "소금이 많으면 늦게 남"처럼 늘 그렇다는 말은 지금 꼴로: 늦게 난다. "빠름", "큼"은 그림씨라 아래에서 (빠른다 ✗)
+  if (/(면|수록) /.test(a) && jong(a[a.length - 1]) === 16 && !HADA_ADJ.test(a.slice(0, -1)) && !ADJ_M.test(a) && !/([음임]|(생각|예상|예측|추측|짐작)함)$/.test(a) && !NOUN_M.test(a.replace(/ (?=\S$)/, "")))
     return clause(a.slice(0, -1), String.fromCharCode(a.charCodeAt(a.length - 1) - 16), true);
   if (/ 남$/.test(a)) return clause(a.slice(0, -1), /(안|못|게|빨리|거의|싹이|잘|먼저|리가|새가|차이가?|열이|오류가|고장이?) 남$/.test(a) ? "났" : "남았");
   if (/( |^)[줌뀜둠]$|[을를이가에로씩번도] [튐뜸셈잼뺌삼탐깸옴감]$/.test(a)) return clause(a.slice(0, -1), PAST[a[a.length - 1]]); // 많이 줌 → 많이 줬
@@ -158,7 +161,7 @@ function mStem(a: string): Parsed | null {
   const cut = (n: number, add: string, verb = false) => clause(a.slice(0, -n), add, verb);
   if (/야 [함됨]$/.test(a)) return cut(1, a.endsWith("함") ? "하" : "되", true); // 여러 번 해야 됨 → 해야 된다
   const now: [RegExp, string, boolean?][] = [
-    [/자람$/, "라", true], [/(^|\s)큼$/, "크"], [/비쌈$|(값|가격)[이도은] ?쌈$|(^|\s)쌈$/, "싸"], [/(빠|다|게으|서투|푸|무)름$/, "르"], [/모름$/, "르", true],
+    [/자람$/, "라", true], [/(빨리|잘|쑥쑥|금방|많이) 큼$/, "컸"], [/(^|\s)큼$/, "크"], [/비쌈$|(값|가격)[이도은] ?쌈$|(^|\s)쌈$/, "싸"], [/(빠|다|게으|서투|푸|무)름$/, "르"], [/모름$/, "르", true],
     [/(나|바|예)쁨$/, "쁘"], [/(아|슬|고)픔$/, "프"], [/(느|흐)림$/, "리"], [/(키|채|피|비|세|태|깨|재|외|끼|메)움$/, "웠"], [/[주하오가시치보키]심$/, "셨"],
   ];
   for (const [re, add, verb] of now) if (re.test(a)) return cut(1, add, verb);

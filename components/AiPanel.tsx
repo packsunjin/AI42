@@ -98,9 +98,18 @@ export default function AiPanel({
     const notes = lines.map((l, i) => ({ l: l.trim(), i })).filter(({ l, i }) => !skip.has(i) && l.length >= 4 && /[가-힣]/.test(l) && !SENTENCE.test(l)).slice(0, 12);
     if (!notes.length) return "문장으로 바꿀 메모 줄이 없어요. ‘질문에 답하며 쓰기’로 칸을 채워 보세요.";
     const { polish } = await later(import("@/lib/polishClient"));
+    const { parse, toneOf, toSentence } = await later(import("@/lib/tone"));
+    const tone = toneOf(text) === "nida" ? "nida" : "da"; // 메모(~함)가 많은 글이어도 문장은 "~다"로
     let ok = 0;
     for (const { l } of notes) {
-      const to = await polish(l);
+      let to = await polish(l);
+      const base = to ?? l;
+      if (!SENTENCE.test(base)) {
+        // AI가 자신 없으면 말끝만 규칙으로: "실험 3번 반복함" → "실험 3번 반복했다." 이름만 적은 줄("다음 실험 계획")은 그대로
+        const last = base.replace(/[\s.!?~…]+$/, "").slice(-1);
+        const memo = /[가-힣]/.test(last) && (last.charCodeAt(0) - 0xac00) % 28 === 16; // 받침 ㅁ: ~함, ~됨, ~짐, ~음, ~큼
+        to = memo && parse(base).kind === "clause" ? toSentence(base, tone) : null;
+      } else if (to && !/[.!?]$/.test(to)) to += ".";
       if (!to || to === l) continue;
       const r = await fetch(`/api/docs/${docId}/suggestions`, {
         method: "POST",
