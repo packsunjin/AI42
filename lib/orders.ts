@@ -5,6 +5,7 @@ import { PASS } from "./plan";
 import { publish } from "./events";
 import { all } from "./db";
 import { saveNow } from "./cloud";
+import { notify } from "./notify";
 import { cancelPayment, confirmPayment, lookup, type Result } from "./toss";
 
 export type Order = { id: string; team_id: number; user_id: number; amount: number; status: string; ref_team_id?: number | null;
@@ -67,7 +68,12 @@ export function markPaid(order: Order, paymentKey: string, method: string, recei
     }
     db.exec("COMMIT");
     if (res.changes > 0) publish(order.team_id, { type: "members" }); // 팀원 화면 새로고침
-    if (refTo) publish(refTo, { type: "members" });
+    if (refTo) {
+      publish(refTo, { type: "members" });
+      // 활동 기록 대신 알림으로: 추천 코드를 준 모둠 팀장에게
+      const owner = get<{ owner_id: number }>("SELECT owner_id FROM teams WHERE id = ?", refTo)?.owner_id;
+      if (owner) notify([owner], refTo, "pass", `추천 코드로 다른 모둠이 패스를 사서 이 모둠 패스가 ${REF_DAYS}일 늘었어요.`, `/teams/${refTo}/pass`);
+    }
   } catch (e) {
     db.exec("ROLLBACK");
     throw e;

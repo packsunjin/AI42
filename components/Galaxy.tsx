@@ -176,6 +176,7 @@ export default function Galaxy({
   onSelect,
   compact = false,
   goal = "",
+  skip,
   owners,
   people,
   colorBy = "idea",
@@ -220,6 +221,8 @@ export default function Galaxy({
   onSelect?: (word: string | null) => void;
   compact?: boolean;
   goal?: string;
+  /** 키워드로 안 볼 이름들 (모둠원) */
+  skip?: string[];
   /** 낱말 → 가장 많이 쓴 사람 id */
   owners?: Record<string, number>;
   people?: Record<number, { name: string; h: number }>;
@@ -232,9 +235,10 @@ export default function Galaxy({
 }) {
   const W = width;
   const H = height;
+  const skipKey = (skip ?? []).join(",");
   const graph = useMemo(
-    () => given ?? (ai ? aiGraph(text, ai, goal) : keywordGraph(text, max, goal)),
-    [given, text, max, goal, ai],
+    () => given ?? (ai ? aiGraph(text, ai, goal) : keywordGraph(text, max, goal, skipKey ? skipKey.split(",") : [])),
+    [given, text, max, goal, ai, skipKey],
   );
   const sig =
     graph.nodes.map((k) => k.word + k.n).join(",") + "|" + graph.edges.map((e) => `${e.a}-${e.b}-${e.w}`).join(",") + colorBy + (ai ? "ai" : "");

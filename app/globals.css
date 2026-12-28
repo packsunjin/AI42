@@ -4145,3 +4145,87 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
     .paper-bar .paper-tools button.tool { min-width: 40px; padding-inline: 3px; }
   }
 }
+
+/* ---------- 모둠 화면: 옅은 바탕 위에 보고서 종이, 오른쪽에 채팅 (흰 바탕 하나라 구역이 안 보이던 것) ---------- */
+@layer components {
+  body:has(main.team-page) { background: #f3f5fa; }
+  .team-head { margin-bottom: 6px; }
+  .crew-invite { gap: 6px !important; }
+  .team-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 0 0 22px; font-size: 14px; }
+  .team-links a { padding: 6px 0; color: var(--ink-2); text-decoration: none; }
+  .team-links a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+  /* 보고서: 이 화면의 주인공. 문서 한 장이 종이 한 장 */
+  .docs-zone .card-head h2 { font-size: 22px; }
+  .docs-empty { margin: 0 0 14px; color: var(--ink-2); max-width: 40em; }
+  .doc-sheets { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .doc-sheets > li { display: flex; gap: 18px; align-items: center; padding: 18px 20px; background: #fff; border: 1px solid #e1e4ef; border-radius: 14px; box-shadow: 0 1px 2px rgb(23 26 51 / 0.04), 0 10px 26px -18px rgb(23 26 51 / 0.25); }
+  .doc-sheets .grow { display: grid; gap: 3px; min-width: 0; }
+  .doc-sheets .doc-kind { font-size: 13px; font-weight: 600; color: var(--star-2); }
+  .doc-sheets .title { font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  .doc-sheets .title:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .doc-go { display: flex; align-items: center; gap: 12px; flex: none; }
+  .doc-go .btn { white-space: nowrap; }
+
+  /* 새 보고서: 문서가 있으면 점선 한 칸, 누르면 만드는 칸이 열린다 */
+  .new-doc { margin-top: 12px; }
+  details.new-doc > summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border: 1.5px dashed #c3c9de; border-radius: 14px; color: var(--ink-2); font-weight: 600; cursor: pointer; }
+  details.new-doc > summary::-webkit-details-marker { display: none; }
+  details.new-doc > summary::before { content: "+"; font-size: 21px; font-weight: 400; line-height: 1; }
+  details.new-doc > summary:hover { border-color: var(--star); color: var(--star-2); background: rgb(255 255 255 / 0.7); }
+  details.new-doc[open] > summary { margin-bottom: 10px; }
+  .new-doc .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; padding: 18px 20px; background: #fff; border: 1px solid #e1e4ef; border-radius: 14px; }
+  .new-doc .form > p:nth-child(4), .new-doc .form > [role], .new-doc .form > button { grid-column: 1 / -1; }
+  .new-doc .form > button { justify-self: start; background: var(--board); border-color: var(--board); color: #fff; }
+
+  /* 할 일·자료·모둠원은 바탕 위에 선으로만 */
+  .task-hint { margin: 8px 0 0; font-size: 14px; max-width: 46em; }
+
+  /* 채팅: 모둠 화면 넓은 화면에서는 오른쪽에 펴 두고, 문서 화면과 휴대폰에서는 오른쪽 아래 단추로 (카톡처럼) */
+  .chat-rail { top: 76px; }
+  .chat-pane { background: #fff; border: 1px solid #e1e4ef; border-radius: 16px; padding: 14px 16px 12px; box-shadow: 0 16px 44px -20px rgb(23 26 51 / 0.4); }
+  .chat-pane .card { margin: 0; padding: 0; border: 0; background: none; }
+  .chat-pane .card-head h2 { font-size: 17px; }
+  .chat-pane .chat-log { height: min(56vh, 560px); padding: 2px; border: 0; }
+  .chat-close { display: none; }
+  .chat-dock:not(.open) .chat-pane { display: none; }
+  .chat-dock.open .chat-pane { position: fixed; z-index: 81; right: 20px; bottom: calc(86px + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 40px)); }
+  .chat-dock.open .chat-close { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--ink-2); }
+  .chat-dock.open .card-head { padding-right: 40px; }
+  .chat-fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 80; display: inline-flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 20px 0 17px; border: 0; border-radius: 999px; background: var(--board); color: #fff; font-weight: 700; box-shadow: 0 12px 30px -10px rgb(23 26 51 / 0.6); }
+  .chat-fab:hover { background: var(--board-2); }
+  .chat-fab b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--red); color: #fff; font-size: 12px; }
+  .doc-page, .team-page { padding-bottom: 96px; }
+  @media (min-width: 981px) {
+    .chat-dock[data-docked] .chat-fab, .chat-dock[data-docked] .chat-close { display: none; }
+    .chat-dock[data-docked] .chat-pane { display: block; position: static; width: auto; box-shadow: none; }
+    .chat-dock[data-docked] .chat-log { height: calc(100vh - 220px); min-height: 360px; }
+    .team-page { padding-bottom: 40px; }
+  }
+  @media (max-width: 640px) {
+    .doc-sheets > li { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+    .doc-go { justify-content: space-between; }
+    .doc-go .btn { flex: 1 1 auto; justify-content: center; }
+    .new-doc .form { grid-template-columns: 1fr; padding: 16px; }
+    .chat-fab { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+    .chat-dock.open .chat-pane { left: 0; right: 0; bottom: 0; width: auto; border-radius: 18px 18px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    .chat-dock.open .chat-log { height: 56vh; }
+    .chat-dock.open .chat-fab { display: none; }
+  }
+
+  /* 채팅에서 뽑은 할 일: 말풍선 아래 한 줄 */
+  .msg-task { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 4px 4px 0; font-size: 12px; color: var(--ink-2); }
+  .msg-task::before { content: ""; flex: none; width: 11px; height: 11px; border: 1.5px solid var(--star); border-radius: 3px; }
+  .msg-task.done::before { background: var(--star); }
+  .msg-task b { color: var(--ink); }
+  .msg-task button { min-height: 0; padding: 2px 2px; border: 0; background: none; color: var(--star-2); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .msg-task button:hover { background: none; color: var(--ink); }
+}
+
+/* ---------- 칸 동그라미: 노란 동그라미 하나가 여러 뜻이던 것 → 채운 칸은 쓴 사람 색과 첫 글자(아바타와 같게), 빈 칸은 빈 동그라미, 켜진 도구는 밑줄 ---------- */
+@layer components {
+  .bd-h.lit::after { content: attr(data-by); left: calc(var(--sky-x) - 9px); top: calc(0.95em - 9px); width: 18px; height: 18px; border: 0; background: var(--c, var(--sky-line)); box-shadow: 0 0 0 3px var(--paper); color: #1b1b1f; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .doc-outline-item i { display: inline-grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; font-style: normal; border: 1.5px solid var(--sky-dim); }
+  .doc-outline-item.filled i { background: var(--c, var(--sky-line)); border: 0; box-shadow: none; color: #1b1b1f; font-size: 11px; font-weight: 700; }
+  .paper-bar .paper-tools button.tool[aria-pressed="true"]::after { bottom: 0; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: var(--ink); box-shadow: none; }
+}

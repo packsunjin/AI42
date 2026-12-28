@@ -27,7 +27,10 @@ export type ChatMessage = {
   body: string;
   via_ai: number;
   created_at: string;
+  made?: TaskChip[]; // 이 채팅에서 뽑은 할 일
+  did?: TaskChip[]; // 이 채팅으로 끝낸 할 일
 };
+export type TaskChip = { id: number; title: string; who: string | null; due: string | null };
 
 const g = globalThis as unknown as { __bus?: EventEmitter };
 const bus = g.__bus ?? (g.__bus = new EventEmitter().setMaxListeners(0));

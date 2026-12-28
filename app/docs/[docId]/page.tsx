@@ -13,6 +13,8 @@ import { isBlank } from "@/lib/request";
 import { kindOf } from "@/lib/templates";
 import { NO_DECK } from "@/lib/deckStore";
 import DocEditor from "@/components/DocEditor";
+import ChatDock from "@/components/ChatDock";
+import { recentMessages } from "@/lib/messages";
 import Prefetch from "@/components/Prefetch";
 import { laterFiles } from "@/lib/laterFiles";
 import ActionForm from "@/components/ActionForm";
@@ -20,6 +22,15 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { deleteDoc, renameDoc, setDue } from "@/app/actions";
 
 // 문서 화면에서 쓸 때 받는 창 (components/Later.tsx). 화면이 다 뜨면 받아만 둔다
+/** 받은 양식의 칸마다 안내 (lib/formFit.ts). 없거나 깨졌으면 빈 것 */
+const guideOf = (s: string): Record<string, string> => {
+  try {
+    return s ? JSON.parse(s) : {};
+  } catch {
+    return {};
+  }
+};
+
 const LATER = ["DocEditor.tsx -> ./TableDialog", "DocEditor.tsx -> ./PhotoDialog", "DocEditor.tsx -> ./OtherAi", "GapPanel.tsx -> ./OneByOne", "KeywordMap.tsx -> ./SpaceView"].map((n) => `components/${n}`);
 
 export const dynamic = "force-dynamic";
@@ -41,6 +52,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
   const teacher = role === "teacher";
   const team = getTeamFor(doc.team_id, user.id)!;
   const text = docText(doc.id);
+  const members = listMembers(doc.team_id);
 
   return (
     <main className={isBlank(text) ? "doc-page doc-blank" : "doc-page"}>
@@ -79,7 +91,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
           </Menu>
         </div>
         <h1>{doc.title}</h1>
-        <HeadSky text={text} />
+        <HeadSky text={text} skip={members.map((m) => m.name)} />
         {!teacher && <Prefetch files={laterFiles(LATER)} />}
       </div>
       {teacher && <p className="banner">선생님 보기 화면이에요. 학생들이 고치는 내용이 바로 보여요. 글은 고칠 수 없고, 글을 드래그해 댓글로 피드백을 남길 수 있어요.</p>}
@@ -96,11 +108,15 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         career={user.career}
         readOnly={teacher}
         meName={user.name}
+        crew={members.map((m) => m.name)}
         blank={isBlank(text)}
-        alone={listMembers(doc.team_id).filter((m) => m.role !== "teacher").length < 2}
+        alone={members.filter((m) => m.role !== "teacher").length < 2}
         rubric={doc.rubric}
+        guide={guideOf(doc.guide)}
         due={doc.due}
       />
+      {/* 쓰다가 나가지 않고 채팅 (카톡처럼 오른쪽 아래) */}
+      <ChatDock teamId={doc.team_id} docId={doc.id} meId={user.id} initial={recentMessages(doc.team_id)} readOnly={teacher} names={members.filter((m) => m.id !== user.id).map((m) => m.name)} />
     </main>
   );
 }

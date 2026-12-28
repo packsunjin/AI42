@@ -31,7 +31,7 @@ export default async function SettingsPage() {
         <section className="card">
           <h2>문서 화면에서 바로 쓰기</h2>
           <p className="muted">
-            문서를 열면 오른쪽에 &quot;AI에게 부탁하기&quot;가 있어요. 내 Claude API 키를 넣거나, 모둠 패스가 있는 모둠이면 키 없이 바로 쓸 수 있어요.
+            문서를 열면 오른쪽에 &quot;AI에게 부탁하기&quot;가 있어요. 맞춤법·말끝 고치기, 빠진 내용 찾기, 메모를 문장으로 다듬기는 이 기기에서 도는 글자리 AI가 따로 살 것 없이 해요. 글을 새로 쓰는 부탁은 내 Claude API 키를 넣으면 여기서 바로 할 수 있어요.
           </p>
         </section>
 

@@ -7,7 +7,8 @@ import Galaxy, { analyze } from "./Galaxy";
 import Cosmos, { newView } from "./Cosmos";
 import ZoomButtons from "./ZoomButtons";
 import { aiGraph, keywordGraph, sentencesWith } from "@/lib/keywords";
-import { analyze as runAi, cachedAnalysis, savePng } from "@/lib/galaxyClient";
+import { analyze as runAi, cachedAnalysis, KEY_STORAGE, savePng } from "@/lib/galaxyClient";
+import { box } from "@/lib/box";
 import { shareGalaxy } from "@/app/actions";
 import type { AnalysisT } from "@/lib/galaxyAi";
 import { setCareer } from "@/app/actions";
@@ -27,6 +28,7 @@ export default function SpaceView({
   onFind,
   target,
   serverAi = false,
+  skip = [],
 }: {
   title: string;
   text: string;
@@ -40,6 +42,7 @@ export default function SpaceView({
   /** AI 분석 대상 */
   target: { docId?: number; teamId?: number };
   serverAi?: boolean;
+  skip?: string[]; // 키워드로 안 볼 이름들 (모둠원)
 }) {
   const [pick, setPick] = useState<string | null>(null);
   const [flat, setFlat] = useState(false);
@@ -50,6 +53,8 @@ export default function SpaceView({
   const tkey = target.docId ? `d${target.docId}` : `t${target.teamId}`;
   const [ai, setAi] = useState<AnalysisT | null>(null);
   const [useAi, setUseAi] = useState(true);
+  const [canAi, setCanAi] = useState(serverAi); // Claude 를 부를 수 있나 (모둠 패스 또는 내 키). 없으면 글자리가 고른 키워드만
+  useEffect(() => setCanAi(serverAi || !!box().getItem(KEY_STORAGE)), [serverAi]);
   const [aiBusy, setAiBusy] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [sharing, setSharing] = useState(false);
@@ -101,7 +106,8 @@ export default function SpaceView({
   }, [target.docId]);
   useEffect(() => setAi(cachedAnalysis(tkey, text, goal)), [tkey, text, goal]);
   const on = useAi && ai ? ai : null;
-  const graph = useMemo(() => (on ? aiGraph(text, on, goal) : keywordGraph(text, 40, goal)), [text, goal, on]);
+  const skipKey = skip.join(",");
+  const graph = useMemo(() => (on ? aiGraph(text, on, goal) : keywordGraph(text, 40, goal, skipKey ? skipKey.split(",") : [])), [text, goal, on, skipKey]);
   const info = useMemo(() => analyze(graph), [graph]);
   const last = versions.length; // 이 번호 = 지금
   const at = step < 0 ? last : step;
@@ -273,9 +279,11 @@ export default function SpaceView({
               </button>
             </div>
           )}
-          <button type="button" className="space-ai" onClick={runAnalysis} disabled={aiBusy}>
-            <Sparkles size={14} /> {aiBusy ? "분석 중" : ai ? "AI로 다시 분석" : "AI로 분석"}
-          </button>
+          {canAi && (
+            <button type="button" className="space-ai" onClick={runAnalysis} disabled={aiBusy}>
+              <Sparkles size={14} /> {aiBusy ? "분석 중" : ai ? "AI로 다시 분석" : "AI로 분석"}
+            </button>
+          )}
           <button
             type="button"
             className="space-ghost"
@@ -329,6 +337,7 @@ export default function SpaceView({
           selected={pick}
           onSelect={choose}
           goal={goal}
+          skip={skip}
           owners={owners}
           people={people}
           colorBy={colorBy}

@@ -4,7 +4,43 @@ import { publish } from "./events";
 import { messageById } from "./messages";
 import { applyReplace, docText, locate, type DocRow } from "./docs";
 import { toB64 } from "./b64";
-import { onChat, onComment, onSuggestion } from "./notify";
+import { onChat, onComment, onSuggestion, onTaskAssigned, today } from "./notify";
+import { doneIn, overlap, tasksIn } from "./chatTask";
+
+/** 채팅에서 할 일 넣기·끝내기. told: 할 일을 맡았다고 알림을 받은 사람 (같은 채팅의 @부름 알림은 안 보낸다) */
+function tasksFromChat(teamId: number, userId: number, body: string, msgId: number): { changed: boolean; told: number[] } {
+  const crew = all<{ id: number; name: string }>(
+    "SELECT u.id, u.name FROM team_members m JOIN users u ON u.id = m.user_id WHERE m.team_id = ? AND m.role != 'teacher'", teamId,
+  );
+  const told: number[] = [];
+  if (!crew.some((c) => c.id === userId)) return { changed: false, told }; // 선생님 말은 빼고
+  let changed = false;
+  for (const t of tasksIn(body, userId, crew, today())) {
+    if (get("SELECT 1 FROM tasks WHERE team_id = ? AND done = 0 AND title = ?", teamId, t.title)) continue; // 이미 있는 일
+    db.prepare("INSERT INTO tasks (team_id, title, assignee_id, due, created_by, msg_id) VALUES (?, ?, ?, ?, ?, ?)").run(teamId, t.title, t.who, t.due, userId, msgId);
+    logActivity(teamId, userId, "task.add", t.title);
+    onTaskAssigned(teamId, userId, t.who, t.title, t.due);
+    if (t.who && t.who !== userId) told.push(t.who);
+    changed = true;
+  }
+  const said = doneIn(body);
+  if (said) {
+    // 내 일이나 맡은 사람이 없는 일 가운데, 말에 이름이 나온 것. 없으면 "다 했어!"처럼 짧고 내 일이 하나뿐일 때 그것
+    const open = all<{ id: number; title: string; assignee_id: number | null }>(
+      "SELECT id, title, assignee_id FROM tasks WHERE team_id = ? AND done = 0 AND msg_id IS NOT ? AND (assignee_id = ? OR assignee_id IS NULL) ORDER BY id",
+      teamId, msgId, userId,
+    );
+    const best = open.map((t) => ({ t, n: overlap(t.title, said.text) + (t.assignee_id === userId ? 0.5 : 0) })).sort((a, b) => b.n - a.n)[0];
+    const mine = open.filter((t) => t.assignee_id === userId);
+    const hit = best && best.n >= 1 ? best.t : said.strong && mine.length === 1 && said.text.length <= 12 ? mine[0] : null;
+    if (hit) {
+      db.prepare("UPDATE tasks SET done = 1, done_by = ?, done_at = datetime('now'), done_msg = ? WHERE id = ?").run(userId, msgId, hit.id);
+      logActivity(teamId, userId, "task.done", hit.title);
+      changed = true;
+    }
+  }
+  return { changed, told };
+}
 
 /*
  * 사람(브라우저)과 AI(MCP) 둘 다 쓰는 팀 작업들.
@@ -17,9 +53,11 @@ export function postMessage(teamId: number, userId: number, body: string, viaAi:
   const { lastInsertRowid } = db
     .prepare("INSERT INTO messages (team_id, user_id, body, via_ai) VALUES (?, ?, ?, ?)")
     .run(teamId, userId, body, viaAi ? 1 : 0);
+  const t = viaAi ? { changed: false, told: [] } : tasksFromChat(teamId, userId, body, Number(lastInsertRowid));
+  if (t.changed) publish(teamId, { type: "docs" });
   const message = messageById(Number(lastInsertRowid));
   publish(teamId, { type: "message", message });
-  onChat(teamId, userId, body, viaAi);
+  onChat(teamId, userId, body, viaAi, t.told);
   return message;
 }
 

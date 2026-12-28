@@ -13,6 +13,7 @@ export type DocRow = {
   kind: string;
   due: string | null; // 내는 날
   rubric: string; // 붙여 넣은 채점 기준표
+  guide: string; // 받은 양식의 칸마다 안내 (JSON, lib/formFit.ts)
   created_at: string;
   updated_at: string;
 };
@@ -31,14 +32,14 @@ export type Comment = {
 
 export function getDoc(docId: number): DocRow | undefined {
   return get<DocRow>(
-    "SELECT id, team_id, title, creator_id, kind, due, rubric, created_at, updated_at FROM docs WHERE id = ? AND deleted_at IS NULL",
+    "SELECT id, team_id, title, creator_id, kind, due, rubric, guide, created_at, updated_at FROM docs WHERE id = ? AND deleted_at IS NULL",
     docId,
   );
 }
 
 export function listDocs(teamId: number) {
   return all<DocRow & { creator_name: string }>(
-    `SELECT d.id, d.team_id, d.title, d.creator_id, d.kind, d.due, d.rubric, d.created_at, d.updated_at, u.name AS creator_name
+    `SELECT d.id, d.team_id, d.title, d.creator_id, d.kind, d.due, d.rubric, d.guide, d.created_at, d.updated_at, u.name AS creator_name
      FROM docs d JOIN users u ON u.id = d.creator_id WHERE d.team_id = ? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC`,
     teamId,
   );

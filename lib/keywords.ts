@@ -1,4 +1,5 @@
 import { withoutMarkers } from "./blocks";
+import { headingLines } from "./docView";
 import { KINDS } from "./templates";
 
 /**
@@ -7,7 +8,7 @@ import { KINDS } from "./templates";
  */
 const JOSA = [
   "으로부터", "에서부터", "에게서", "으로써", "으로서", "이라는", "에서는", "에서도", "에게는", "으로는", "이라고",
-  "라는", "에서", "에게", "까지", "부터", "처럼", "보다", "으로", "이랑", "이나", "에는", "에도", "와의", "과의", "들이", "들을", "들의", "들은",
+  "라는", "에서", "에게", "까지", "부터", "처럼", "보다", "으로", "이랑", "이나", "에는", "에도", "와의", "과의", "들이", "들을", "들의", "들은", "마다", "별로", "별",
   "은", "는", "이", "가", "을", "를", "에", "의", "로", "와", "과", "도", "만", "랑", "나", "들",
 ];
 const EOMI = [
@@ -35,6 +36,23 @@ const CHAT = new Set(
     "ㅋㅋ ㅎㅎ"
   ).split(" "),
 );
+/** 보고서마다 나오는 말 (조사, 인터넷, 탐구, 결과…): 무엇을 탐구했는지 알려 주지 않으니 키워드가 아니다. 직접 고른 목록 */
+const GENERIC = new Set(
+  (
+    "조사 인터넷 검색 자료 사이트 블로그 유튜브 네이버 구글 영상 기사 뉴스 출처 참고 참고자료 정보 웹사이트 홈페이지 " +
+    "활동 수업 시간 과정 생각 이유 경우 사람 사람들 주제 탐구 보고서 발표 모둠 모둠원 친구 친구들 선생님 학생 학생들 학교 " +
+    "수행평가 세특 과제 숙제 계기 궁금증 궁금 관심 흥미 노력 기회 경험 이해 설명 정리 확인 시작 마무리 처음 마지막 " +
+    "문제 질문 대답 의견 느낌 마음 가지 측면 바탕 위주 대상 목적 목표 계획 준비 단계 순서 기간 하루 오전 오후 " +
+    "사실 자체 실제 직접 주로 특히 역시 대부분 일부 전체 모습 상황 상태 부족 문장 단어 소제목 예시 공부 탐색 번째 이용 " +
+    "일주일 이틀 한달 일년 하루 매일 요즘 최근 나중 앞으로 한쪽 이야기 " +
+    "알게 배운 배움 느낀 깨달음 알아보기 찾아보기 해결 시도 도움 사용법 방식 형태 개념 주변 일상 생활 사회 우리나라"
+  ).split(" "),
+);
+/** 뜻은 있지만 어디에나 나오는 말: 앞말과 붙어 나오면 같이 ("온도 변화"), 혼자면 뒤로 */
+const WEAK = new Set("변화 차이 영향 관계 비교 실험 분석 연구 측정 관찰 효과 원인 특징 종류 역할 기능 원리 현상 가설 조건 변인 그래프 결론 서론 본론 이론 실생활".split(" "));
+/** "한 거", "할 것" 을 붙여 쓴 말 (한거, 조사한것, 하는거) */
+const THING = /^(그|이|저|뭔|어떤|무슨|본|볼|쓴|쓸|간|갈|온|올|준|줄|산|살)(거|건|걸|게|것)$|(한|할|된|될|하는|되는|했던|하던|은|던)(거|건|걸|게|것)$/;
+
 /** 존댓말 끝: "탐구했습니다" → 탐구, "학생입니다" → 학생, "안녕하세요" → 안녕 */
 const POLITE =
   /(하였습니다|되었습니다|시켰습니다|했습니다|됐습니다|이었습니다|였습니다|습니다|합니다|됩니다|입니다|습니까|입니까|합니까|하십시오|하세요|이에요|예요|했어요|됐어요|해요|돼요|네요|세요|어요|아요|에요|여요|지요|죠)$/;
@@ -50,7 +68,7 @@ const HEADINGS = new Set(
 );
 
 /** 동사·형용사로 끝나는 말 (먹었다, 많았다, 높을수록, 먹으면서) */
-const VERBY = /(었다|았다|였다|인다|는다|싶다|면서|수록|으면|어서|아서|었고|았고|지만|으며|겠다|ㄴ다)$/;
+const VERBY = /(었다|았다|였다|인다|는다|싶다|면서|수록|으면|어서|아서|었고|았고|였고|지만|으며|겠다|ㄴ다)$/;
 
 /** 받침 번호 (없으면 0, ㅆ = 20) */
 const jong = (ch: string) => {
@@ -62,13 +80,17 @@ export function isVerbForm(w: string): boolean {
   if (w.length < 2) return false;
   const last = w[w.length - 1];
   const prev = w[w.length - 2];
-  if (last === "다" && w.length >= 3 && (jong(prev) === 20 || "했졌웠렸됐갔왔봤줬켰쳤겼녔".includes(prev))) return true;
+  if (last === "다" && (jong(prev) === 20 || (w.length >= 3 && "했졌웠렸됐갔왔봤줬켰쳤겼녔".includes(prev)))) return true; // 셌다, 했다, 궁금해졌다
   if (/(하다|되다|지다|해지다|이다|스럽다|롭다|답다)$/.test(w) && w.length >= 3) return true;
-  if (last === "고" && w.length >= 3 && "우하되지리치기르오주두아어여워려".includes(prev) && jong(prev) === 0) return true;
+  if (last === "고" && (w.length >= 3 ? [0, 8, 20].includes(jong(prev)) : jong(prev) === 20)) return true; // 알아보고, 만들고, 생겼고, 했고
+  if (last === "면" && w.length >= 3 && "이히리기우추하되지키치르오주두려보내해꾸쓰크".includes(prev)) return true; // 쌓이면, 바꾸면 (해수면, 지표면은 명사)
+  if (/(보니|하니|오니|가니|되니|으니|니까)$/.test(w) && w.length >= 3) return true; // 찾아보니
+  if (last === "히" && w.length >= 3) return true; // 완전히, 열심히
   if (/(르게|롭게|쉽게|렵게|높게|낮게|많게|적게|크게|작게|같게|길게|짧게|하게|답게|있게|없게)$/.test(w)) return true;
   if (/(해서|해야|하면|하니|하자|해도|했을|하던|하는지|었는지|았는지|을까|ㄹ까|는지)$/.test(w)) return true;
   if (/(려면|려고|도록|는데|던데|라서|니까|면서)$/.test(w) && w.length >= 3) return true;
-  if (/[이히리기우추하되]는$/.test(w) && w.length >= 3) return true;
+  if (/[이히리기우추하되지키치]는$/.test(w) && w.length >= 3) return true;
+  if (/(지는|지고|져서|졌다|졌고|지면|지게|진다|졌던|아진|어진|해진|워진|라진)$/.test(w) && w.length >= 3) return true; // 달라지는, 높아진
   if (last === "다" && w.length <= 3 && jong(prev) === 4 && !/^(판다|만다)$/.test(w)) return true; // 된다, 한다, 간다
   return false;
 }
@@ -82,6 +104,10 @@ function stem(w: string) {
 
 /** 글에 나온 말 하나 → 키워드. 키워드가 아니면 null */
 function toWord(raw: string): string | null {
+  if (/^\d/.test(raw)) return null; // 30도에서, 20마리: 숫자와 단위
+  if (raw.length === 2 && /[은는을를]$/.test(raw)) return null; // 높은, 먹는, 먹을, 나를: 앞이 한 글자라 낱말이 아니다
+  if (raw.length === 2 && /^[개명번권장마층곳채][로를을가이는은에와과도만]$/.test(raw)) return null; // 두 개로, 세 명이: 세는 말
+  if (THING.test(raw)) return null;
   const end = raw.match(POLITE)?.[0];
   if (end) {
     const head = raw.slice(0, -end.length);
@@ -91,6 +117,8 @@ function toWord(raw: string): string | null {
   if (JOSA.includes(raw)) return null; // "3%에서"의 에서
   if (CHAT.has(raw) || (raw.length === 2 && raw[1] === "를")) return null; // 표를, 나를
   const w = stem(raw);
+  if (THING.test(w) || GENERIC.has(raw) || w.endsWith("으")) return null; // "한거는" → 한거, "앞으로" → 앞으
+  if (w !== raw && (VERBY.test(w) || isVerbForm(w))) return null; // 조사를 떼니 동사: 이야기하다가, 키운다는
   if (w.length < 2 || STOP.has(w) || STOP.has(raw) || CHAT.has(w)) return null;
   if (/^[a-z0-9]+$/.test(w) && (w.length < 3 || /^(.)\1+$/.test(w))) return null; // mm, cm 같은 단위와 dddd
   if (w.length === 2 && /[고게며에]$/.test(raw) && raw === w) return null; // 먹고, 넣고, 개에
@@ -99,22 +127,89 @@ function toWord(raw: string): string | null {
 
 export type Keyword = { word: string; n: number };
 
-export function keywords(text: string, max = 36): Keyword[] {
+const TOKEN = /\d*[가-힣]+|[A-Za-z][A-Za-z0-9]+/g; // 숫자 바로 뒤 글자(30도에서)는 숫자와 같이 잘라서 버린다
+const SENTENCE = /(?<=[.!?。])\s+|\n+/;
+
+/**
+ * 키워드 순위. AI 없이 글의 짜임으로 고른다.
+ * 나온 횟수 × (첫 줄(제목·주제)에 나온 말이면 2배) × (여러 줄에 퍼져 있으면 조금 더). 흔한 말(실험, 변화)은 뒤로, 보고서 말(조사, 인터넷)은 빼고.
+ * 조사 없이 자꾸 붙어 나오는 두 낱말은 한 키워드로 ("미세 플라스틱", "온도 변화").
+ */
+function ranked(text: string, skip: string[]) {
   text = withoutMarkers(text);
-  const counts = new Map<string, number>();
+  // 이름은 키워드가 아니다: 자기소개 이름과 모둠원 이름 (박서진, 서진, 서진이가, 서진아)
   const names = new Set([...text.matchAll(INTRO)].map((m) => m[1]));
-  for (const line of text.split("\n")) {
-    if (HEADINGS.has(line.trim())) continue; // 양식 제목은 세지 않는다
-    for (const raw of line.match(/[가-힣]+|[A-Za-z][A-Za-z0-9]+/g) ?? []) {
-      const w = toWord(raw);
-      if (!w || names.has(w)) continue;
-      counts.set(w, (counts.get(w) ?? 0) + 1);
-    }
+  for (const n of skip) {
+    const g = n.length === 3 ? n.slice(1) : n.length === 4 ? n.slice(2) : n;
+    for (const f of [n, g, g + "이", g + "아", g + "야"]) names.add(f);
   }
-  return [...counts]
-    .map(([word, n]) => ({ word, n }))
-    .sort((a, b) => b.n - a.n || b.word.length - a.word.length)
-    .slice(0, max);
+  const heads = headingLines(text);
+  const count = new Map<string, number>();
+  const spread = new Map<string, Set<number>>();
+  const pairs = new Map<string, number>();
+  let topic: Set<string> | null = null;
+  text.split("\n").forEach((line, li) => {
+    if (heads.has(li) || HEADINGS.has(line.trim())) return; // 소제목은 세지 않는다
+    const raws = line.match(TOKEN) ?? [];
+    const ws = raws.map((r, i) => {
+      // "치우칠 수", "볼 때": 뒤에 수·때·것이 오는 ㄹ 꼴은 동사
+      const w = toWord(r);
+      if (w === r && jong(r[r.length - 1]) === 8 && /^(수|때|것|거|줄|뿐|만큼|예정|계획)(이|은|는|도|을|를|에|만|도)?$/.test(raws[i + 1] ?? "")) return null;
+      return w && !names.has(w) ? w : null;
+    });
+    ws.forEach((w, i) => {
+      if (!w) return;
+      count.set(w, (count.get(w) ?? 0) + 1);
+      if (!spread.has(w)) spread.set(w, new Set());
+      spread.get(w)!.add(li);
+      const v = ws[i + 1];
+      if (v && raws[i] === w && !GENERIC.has(w)) pairs.set(w + " " + v, (pairs.get(w + " " + v) ?? 0) + 1);
+    });
+    if (!topic && ws.some(Boolean)) topic = new Set(ws.filter((w): w is string => !!w));
+  });
+  for (const [p, n] of [...pairs].sort((x, y) => y[1] - x[1])) {
+    const [a, b] = p.split(" ");
+    if (n < 2 || n * 2 < (count.get(a) ?? 0) || (count.get(a) ?? 0) < n || (count.get(b) ?? 0) < n) continue;
+    count.set(p, n);
+    spread.set(p, spread.get(a)!);
+    count.set(a, count.get(a)! - n);
+    count.set(b, count.get(b)! - n);
+  }
+  const top = topic as Set<string> | null;
+  return [...count]
+    .filter(([w, n]) => n > 0 && !GENERIC.has(w))
+    .map(([word, n]) => {
+      const parts = word.split(" ");
+      const s =
+        n *
+        (parts.every((x) => WEAK.has(x) || GENERIC.has(x)) ? 0.35 : 1) *
+        (parts.some((x) => top?.has(x)) ? 2 : 1) *
+        (1 + 0.15 * Math.min(spread.get(word)?.size ?? 1, 4)) *
+        (parts.length > 1 ? 1.3 : 1);
+      return { word, n, s };
+    })
+    .sort((a, b) => b.s - a.s || b.word.length - a.word.length);
+}
+
+/** skip: 키워드로 안 볼 이름들 (모둠원) */
+export function keywords(text: string, max = 36, skip: string[] = []): Keyword[] {
+  return ranked(text, skip)
+    .slice(0, max)
+    .map(({ word, n }) => ({ word, n }));
+}
+
+/** 문장 속 키워드 번호들. 붙어 나온 두 낱말 키워드("미세 플라스틱")도 찾는다 */
+function hits(sentence: string, index: Map<string, number>, out: Set<number>) {
+  const raws = sentence.match(TOKEN) ?? [];
+  for (let i = 0; i < raws.length; i++) {
+    const w = toWord(raws[i]) ?? "";
+    const v = i + 1 < raws.length ? toWord(raws[i + 1]) : null;
+    const pair = v && raws[i] === w ? index.get(w + " " + v) : undefined;
+    if (pair !== undefined) {
+      out.add(pair);
+      i++;
+    } else if (index.has(w)) out.add(index.get(w)!);
+  }
 }
 
 /** 낱말이 들어간 문장들 */
@@ -133,30 +228,25 @@ export type Graph = {
   groups?: { name: string; summary: string }[];
 };
 
-const TOKEN = /[가-힣]+|[A-Za-z][A-Za-z0-9]+/g;
-const SENTENCE = /(?<=[.!?。])\s+|\n+/;
-
-export function keywordGraph(text: string, max = 28, goal = ""): Graph {
+export function keywordGraph(text: string, max = 28, goal = "", skip: string[] = []): Graph {
   text = withoutMarkers(text);
   const terms = goal
     .split(/[\s,]+/)
     .map((t) => t.trim())
     .filter((t) => t.length >= 2);
   const isGoal = (w: string) => terms.some((t) => w.includes(t) || t.includes(w));
-  const nodes: Graph["nodes"] = keywords(text, max + 4)
+  const nodes: Graph["nodes"] = keywords(text, max + 4, skip)
     .filter((k) => !terms.length || !isGoal(k.word))
     .slice(0, max);
   const index = new Map(nodes.map((k, i) => [k.word, i]));
   const g = nodes.length;
   let goalHits = 0;
   const weight = new Map<string, number>();
-  for (const sentence of text.split(SENTENCE)) {
-    if (HEADINGS.has(sentence.trim())) continue;
+  const heads = headingLines(text);
+  const sentences = text.split("\n").flatMap((line, li) => (heads.has(li) || HEADINGS.has(line.trim()) ? [] : line.split(SENTENCE)));
+  for (const sentence of sentences) {
     const seen = new Set<number>();
-    for (const raw of sentence.match(TOKEN) ?? []) {
-      const i = index.get(toWord(raw) ?? "");
-      if (i !== undefined) seen.add(i);
-    }
+    hits(sentence, index, seen);
     if (terms.length && terms.some((t) => sentence.includes(t))) {
       seen.add(g);
       goalHits++;
@@ -181,13 +271,17 @@ export function ownersOf(runs: { text: string; userId: number | null }[]) {
   const by = new Map<string, Map<number, number>>();
   for (const r of runs) {
     if (r.userId === null) continue;
-    for (const raw of r.text.match(TOKEN) ?? []) {
+    const raws = r.text.match(TOKEN) ?? [];
+    raws.forEach((raw, i) => {
       const w = toWord(raw);
-      if (!w) continue;
-      const m = by.get(w) ?? new Map<number, number>();
-      m.set(r.userId, (m.get(r.userId) ?? 0) + 1);
-      by.set(w, m);
-    }
+      if (!w) return;
+      const v = i + 1 < raws.length ? toWord(raws[i + 1]) : null;
+      for (const k of v && raw === w ? [w, w + " " + v] : [w]) {
+        const m = by.get(k) ?? new Map<number, number>();
+        m.set(r.userId!, (m.get(r.userId!) ?? 0) + 1);
+        by.set(k, m);
+      }
+    });
   }
   const out: Record<string, number> = {};
   for (const [w, m] of by) out[w] = [...m].sort((a, b) => b[1] - a[1])[0][0];
@@ -211,7 +305,7 @@ export function aiGraph(
     for (let i = lower.indexOf(s.toLowerCase()); i >= 0; i = lower.indexOf(s.toLowerCase(), i + s.length)) n++;
     return n;
   };
-  const concepts = a.concepts.filter((c) => c.name.trim()).slice(0, 40);
+  const concepts = a.concepts.filter((c) => c.name.trim() && !GENERIC.has(c.name.trim())).slice(0, 40); // AI가 넣은 "조사", "인터넷"도 뺀다
   const nodes: Graph["nodes"] = concepts.map((c) => ({
     word: c.name.trim(),
     n: Math.max(1, ...[c.name, ...c.aliases].map(count)),

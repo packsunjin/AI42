@@ -12,6 +12,7 @@ import { blocksOf, photoUrl, type Block } from "@/lib/blocks";
 import { pastedRows } from "@/lib/pasteTable";
 import { toneOf } from "@/lib/tone";
 import { memberColor } from "./Avatar";
+import { guideKey } from "@/lib/formFit";
 import * as Y from "yjs";
 import { fromB64, toB64 } from "@/lib/b64";
 import { diff, shiftPos } from "@/lib/textDiff";
@@ -68,9 +69,11 @@ export default function DocEditor({
   career = "",
   readOnly = false,
   meName = "나",
+  crew = [],
   alone = false,
   blank = false,
   rubric: rubricAt = "",
+  guide = {},
   due = null,
 }: {
   docId: number;
@@ -85,9 +88,11 @@ export default function DocEditor({
   career?: string; // 키워드 우주의 진로 별
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
   meName?: string;
+  crew?: string[]; // 모둠원 이름들: 키워드 별로 안 띄운다
   alone?: boolean; // 모둠에 나 혼자
   blank?: boolean; // 열었을 때 아직 아무것도 안 쓴 문서
   rubric?: string; // 붙여 넣은 채점 기준표 (lib/rubric.ts)
+  guide?: Record<string, string>; // 받은 양식의 칸마다 안내 (lib/formFit.ts). 빈 칸에 흐리게
   due?: string | null; // 내는 날
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -149,6 +154,7 @@ export default function DocEditor({
   const rub = useMemo(() => parseRubric(rubric), [rubric]);
   const needsOf = useCallback((t: string) => (rub.items.length ? rubricNeeds(rub, t) : []), [rub]);
   const [spellLeft, setSpellLeft] = useState(-1); // 내기 전 점검에서 남은 곳 (채점 기준의 맞춤법)
+  const [spellWant, setSpellWant] = useState(false); // AI에게 "맞춤법 봐 줘" 하면 펼친다
   const gaps = useMemo(() => (readOnly ? [] : findGaps(calm, kind, kept, extra, added, needsOf(calm))), [calm, kind, kept, extra, added, readOnly, needsOf]);
   // "지금 할 것"에서 왔으면 (#ask, #gaps) 질문부터 연다. calm 이 차면 빈 곳을 다 찾은 뒤다
   useEffect(() => {
@@ -487,14 +493,14 @@ export default function DocEditor({
     return () => document.removeEventListener("selectionchange", on);
   }, [ready]);
 
-  // 처음 한 번, 그리고 모르는 사람의 글이 보이면 (15초에 한 번까지) 쓴 사람 목록을 다시 받는다
+  // 처음 한 번(칸 동그라미에 쓴 사람), 쓴 사람 색을 켤 때, 모르는 사람의 글이 보이면 (15초에 한 번까지) 쓴 사람 목록을 다시 받는다
   useEffect(() => {
-    if (who) loadAuthors(); // 켤 때마다 새로 받는다
+    loadAuthors();
   }, [who, loadAuthors]);
   useEffect(() => {
-    if (!who || Date.now() - lastFetch.current < 15000) return;
+    if (Date.now() - lastFetch.current < 15000) return;
     if (view.clients.some((c) => c !== view.me && !(String(c) in authors.clients))) loadAuthors();
-  }, [who, view, authors, loadAuthors]);
+  }, [view, authors, loadAuthors]);
 
   const ownerOf = (c: number): number | null => (c === view.me ? meId : (authors.clients[String(c)] ?? null));
   const nameOf = (id: number) => (id === meId ? meName : authors.people[String(id)]) ?? "모둠원";
@@ -511,6 +517,27 @@ export default function DocEditor({
     const total = [...n.values()].reduce((a, b) => a + b, 0) || 1;
     return [...n].sort((a, b) => b[1] - a[1]).map(([id, k]) => ({ id, pct: Math.round((k / total) * 100) }));
   }, [who, view, authors, meId]);
+
+  /** 칸마다 가장 많이 쓴 사람 (소제목 줄 → 사람 번호, 양식·AI·가져온 글이면 null). 칸 동그라미를 그 사람 색과 첫 글자로 */
+  const cellBy = useMemo(() => {
+    const v = view.value;
+    const heads = [...headingLines(v)].sort((a, b) => a - b);
+    const starts = [0];
+    for (let i = 0; i < v.length; i++) if (v[i] === "\n") starts.push(i + 1);
+    const out = new Map<number, number | null>();
+    heads.forEach((k, n) => {
+      const tally = new Map<number | null, number>();
+      for (let i = starts[k + 1] ?? v.length; i < (n + 1 < heads.length ? starts[heads[n + 1]] : v.length); i++)
+        if (!/\s/.test(v[i])) {
+          const o = ownerOf(view.clients[i] ?? view.me);
+          tally.set(o, (tally.get(o) ?? 0) + 1);
+        }
+      if (tally.size) out.set(k, [...tally].sort((a, b) => b[1] - a[1])[0][0]);
+    });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, authors, meId]);
+  const byStyle = (id: number | null | undefined) => (id == null ? undefined : ({ "--c": memberColor(nameOf(id)) } as React.CSSProperties));
 
   /** 소제목으로 가기: 그 아래 줄에 커서를 두고 화면을 옮긴다 */
   function goTo(line: number) {
@@ -693,7 +720,7 @@ export default function DocEditor({
       for (const k of heads) {
         let j = k + 1;
         while (j < lines.length && !heads.has(j) && !lines[j].trim()) j++;
-        const say = j > k + 1 && (j === lines.length || heads.has(j)) ? writeHint(lines[k].trim()) : "";
+        const say = j > k + 1 && (j === lines.length || heads.has(j)) ? guide[guideKey(lines[k])] || writeHint(lines[k].trim()) : "";
         if (say) hints.set(k + 1, say);
       }
     return lines.map((line, i) => {
@@ -750,6 +777,8 @@ export default function DocEditor({
           }
           data-n={head ? h : undefined}
           data-hint={hints.get(i)}
+          data-by={head && cellBy.get(i) != null ? nameOf(cellBy.get(i)!).charAt(0) : undefined}
+          style={head ? byStyle(cellBy.get(i)) : undefined}
         >
           {body}
           {head && <i className="bd-ink" />}
@@ -758,7 +787,7 @@ export default function DocEditor({
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, who, authors, gaps, gapsOpen, gapOn, calm, blocks, readOnly]);
+  }, [view, who, authors, gaps, gapsOpen, gapOn, calm, blocks, readOnly, cellBy]);
 
   /** 글 옆에 뜨는 작은 단추: 표 고치기, 사진 미리 보기 */
   function blockButton(b: Block) {
@@ -854,9 +883,11 @@ export default function DocEditor({
                     type="button"
                     className={x.chars > 0 ? "doc-outline-item filled" : "doc-outline-item"}
                     onClick={() => goTo(x.line)}
-                    title={`${x.title} (${x.limit ? `공백까지 ${x.all}자` : `${x.chars}자`})`}
+                    title={`${x.title} (${x.limit ? `공백까지 ${x.all}자` : `${x.chars}자`}${cellBy.get(x.line) != null ? `, 쓴 사람 ${nameOf(cellBy.get(x.line)!)}` : ""})`}
                   >
-                    <i>{n + 1}</i>
+                    <i style={byStyle(cellBy.get(x.line))} aria-hidden>
+                      {cellBy.get(x.line) != null ? nameOf(cellBy.get(x.line)!).charAt(0) : n + 1}
+                    </i>
                     <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
                     <small className={x.limit && x.all > x.limit.max ? "over" : undefined}>
                       {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}
@@ -1064,6 +1095,7 @@ export default function DocEditor({
           title={title}
           text={calm} // 치는 동안은 그대로 두고 손을 멈추면 바꾼다 (별자리를 다시 그리는 게 무겁다)
           career={career}
+          skip={crew}
           open={space}
           setOpen={setSpace}
           onFind={(w) => {
@@ -1082,7 +1114,7 @@ export default function DocEditor({
             getText={() => ta.current?.value ?? ""}
             fix={(fs) => gapEdit.current?.edit(editsOf(fs), []) ?? null}
             onCount={setSpellLeft}
-            open={gaps.length === 0}
+            open={gaps.length === 0 || spellWant}
           />
         )}
         {!readOnly && (!record || rubric) && (
@@ -1122,6 +1154,22 @@ export default function DocEditor({
             kind={kind}
             getText={() => ta.current?.value ?? ""}
             onOther={() => setOther({})}
+            here={{
+              spell: () => {
+                if (count.noSpace < 80) return false;
+                setSpellWant(true);
+                setTimeout(() => document.getElementById("spell")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50);
+                return true;
+              },
+              gaps: () => {
+                openGaps();
+                setTimeout(() => document.getElementById("gaps")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50);
+              },
+              one: () => {
+                openGaps();
+                setOne(true);
+              },
+            }}
           />
         )}
       </aside>

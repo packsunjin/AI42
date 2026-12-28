@@ -307,6 +307,9 @@ function migrate(db: DatabaseSync): DatabaseSync {
   addColumn(db, "tasks", "seen_by", "INTEGER"); // 끝낸 일을 봤다고 확인해 준 모둠원
   addColumn(db, "docs", "due", "TEXT"); // 내는 날
   addColumn(db, "docs", "rubric", "TEXT NOT NULL DEFAULT ''"); // 붙여 넣은 채점 기준표 (lib/rubric.ts)
+  addColumn(db, "docs", "guide", "TEXT NOT NULL DEFAULT ''"); // 받은 양식의 칸마다 안내 (JSON, lib/formFit.ts)
+  addColumn(db, "tasks", "msg_id", "INTEGER"); // 채팅에서 뽑은 할 일이면 그 채팅 (lib/chatTask.ts)
+  addColumn(db, "tasks", "done_msg", "INTEGER"); // 채팅에서 끝냈다고 했으면 그 채팅
   // 알림 (lib/notify.ts). dedup: 같은 알림을 두 번 만들지 않기 위한 키
   db.exec(`CREATE TABLE IF NOT EXISTS notifications (
     id         INTEGER PRIMARY KEY,

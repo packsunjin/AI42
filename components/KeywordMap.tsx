@@ -20,6 +20,7 @@ export default function KeywordMap({
   open,
   setOpen,
   onFind,
+  skip = [],
 }: {
   docId: number;
   serverAi: boolean;
@@ -29,9 +30,10 @@ export default function KeywordMap({
   open: boolean;
   setOpen: (v: boolean) => void;
   onFind: (word: string) => void;
+  skip?: string[]; // 모둠원 이름: 별로 안 띄운다
 }) {
-  const enough = useMemo(() => keywords(text).length >= 3, [text]);
-  const space = open && <SpaceView title={title} text={text} career={career} target={{ docId }} serverAi={serverAi} onClose={() => setOpen(false)} onFind={onFind} />;
+  const enough = useMemo(() => keywords(text, 36, skip).length >= 3, [text, skip.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const space = open && <SpaceView title={title} text={text} career={career} target={{ docId }} serverAi={serverAi} onClose={() => setOpen(false)} onFind={onFind} skip={skip} />;
   if (!enough) return space || null; // 문장을 몇 줄 쓰면 별이 생긴다. 그 전에는 빈 칸을 안 보인다
   return (
     <section className="card">
@@ -42,7 +44,7 @@ export default function KeywordMap({
         </button>
       </div>
       <button type="button" className="galaxy-thumb" onClick={() => setOpen(true)} aria-label="키워드 우주 크게 보기">
-        <Galaxy text={text} width={360} height={240} max={18} compact goal={career} />
+        <Galaxy text={text} width={360} height={240} max={18} compact goal={career} skip={skip} />
       </button>
       {space}
     </section>

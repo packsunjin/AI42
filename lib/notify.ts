@@ -32,6 +32,7 @@ export const NOTICE_LABEL: Record<string, string> = {
   poke: "콕 찌르기",
   peer: "서로 평가",
   meet: "모일 시간",
+  pass: "모둠 패스",
 };
 
 /** 같은 dedup 키는 한 번만 들어간다 (마감 알림처럼 여러 번 계산되는 것). push: 폰으로도 보낸다. 새로 넣은 수를 돌려준다 */
@@ -80,9 +81,10 @@ export function mentioned(teamId: number, text: string, fromId: number): number[
 
 const nameOf = (id: number) => get<{ name: string }>("SELECT name FROM users WHERE id = ?", id)?.name ?? "누군가";
 
-export function onChat(teamId: number, fromId: number, body: string, viaAi: boolean) {
+/** skip: 같은 채팅으로 할 일 알림을 이미 받은 사람 (lib/collab.ts) */
+export function onChat(teamId: number, fromId: number, body: string, viaAi: boolean, skip: number[] = []) {
   const who = nameOf(fromId) + (viaAi ? "의 AI" : "");
-  notify(mentioned(teamId, body, fromId), teamId, "mention", `${who}: ${short(body)}`, `/teams/${teamId}#chat`);
+  notify(mentioned(teamId, body, fromId).filter((id) => !skip.includes(id)), teamId, "mention", `${who}: ${short(body)}`, `/teams/${teamId}#chat`);
 }
 
 export function onComment(doc: { id: number; team_id: number; title: string; creator_id: number }, fromId: number, body: string, viaAi: boolean) {

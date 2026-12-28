@@ -20,7 +20,7 @@ export default async function TeamMapPage({ params }: { params: Promise<{ id: st
   const hue = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
   const people = Object.fromEntries(listMembers(team.id).map((m) => [m.id, { name: m.name, h: hue(m.name) }]));
   const all = sources.map((s) => s.text).join("\n");
-  const top = keywords(all, 5);
+  const top = keywords(all, 5, Object.values(people).map((p) => p.name));
 
   return (
     <main>

@@ -20,11 +20,13 @@ import { tooMany } from "@/lib/limit";
 import { randomBytes } from "node:crypto";
 import { classFor, createClass, linkTeam, toggleSession } from "@/lib/classes";
 import { importText } from "@/lib/importDoc";
+import { fitForm } from "@/lib/formFit";
 import { markRead, notify, onDeed, onTaskAssigned, today } from "@/lib/notify";
 import { peerReport } from "@/lib/peer";
 import { renewCalToken } from "@/lib/cal";
 import { addMeet, dropMeet } from "@/lib/meet";
 import { postMessage } from "@/lib/collab";
+import { messageById } from "@/lib/messages";
 import { whenLabel } from "@/lib/when";
 
 export type { FormState };
@@ -140,17 +142,20 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
   if (due && !isDay(due)) return fail(form, "내는 날을 다시 골라 주세요.", ["title", "kind"]);
 
   const kind = kindOf(str(form, "kind"));
-  // 구글 문서 등에서 받은 파일을 가져오면 그 글로 시작한다 (아무의 기여로도 세지 않음)
+  // 받은 양식(한글·워드)을 올리면 그 칸대로 시작한다. 안내 문구는 빈 칸의 흐린 안내로 (아무의 기여로도 세지 않음)
   const file = form.get("file");
   let body = kind.body;
+  let guide = "";
   if (file instanceof File && file.size > 0) {
     const r = await importText(file);
     if ("error" in r) return fail(form, r.error, ["title", "kind"]);
-    body = r.text;
+    const fit = fitForm(r.text);
+    body = fit.body;
+    if (Object.keys(fit.guide).length) guide = JSON.stringify(fit.guide);
   }
   const { lastInsertRowid } = db
-    .prepare("INSERT INTO docs (team_id, title, creator_id, kind, due) VALUES (?, ?, ?, ?, ?)")
-    .run(teamId, title, user.id, kind.id, due || null);
+    .prepare("INSERT INTO docs (team_id, title, creator_id, kind, due, guide) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(teamId, title, user.id, kind.id, due || null, guide);
   initDoc(Number(lastInsertRowid), body);
   logActivity(teamId, user.id, "doc.create", title);
   publish(teamId, { type: "docs" });
@@ -349,12 +354,14 @@ export async function addTask(teamId: number, _: FormState, form: FormData): Pro
 export async function toggleTask(teamId: number, taskId: number) {
   const user = await teamWriter(teamId);
   if (!user) return;
-  const t = db.prepare("SELECT title, done, assignee_id FROM tasks WHERE id = ? AND team_id = ?").get(taskId, teamId) as
-    | { title: string; done: number; assignee_id: number | null }
+  const t = db.prepare("SELECT title, done, assignee_id, done_msg FROM tasks WHERE id = ? AND team_id = ?").get(taskId, teamId) as
+    | { title: string; done: number; assignee_id: number | null; done_msg: number | null }
     | undefined;
   if (!t) return;
-  if (t.done) db.prepare("UPDATE tasks SET done = 0, done_by = NULL, done_at = NULL, seen_by = NULL WHERE id = ?").run(taskId);
-  else {
+  if (t.done) {
+    db.prepare("UPDATE tasks SET done = 0, done_by = NULL, done_at = NULL, seen_by = NULL, done_msg = NULL WHERE id = ?").run(taskId);
+    if (t.done_msg) publish(teamId, { type: "message", message: messageById(t.done_msg) }); // 채팅 아래 "끝냄" 줄도 지운다
+  } else {
     const seen = t.assignee_id && t.assignee_id !== user.id ? user.id : null; // 남의 일을 끝냈다고 눌렀으면 본 것이다
     db.prepare("UPDATE tasks SET done = 1, done_by = ?, done_at = datetime('now'), seen_by = ? WHERE id = ?").run(user.id, seen, taskId);
     logActivity(teamId, user.id, "task.done", t.title);
@@ -452,7 +459,11 @@ export async function askPeer(teamId: number, _: FormState): Promise<FormState> 
 export async function removeTask(teamId: number, taskId: number) {
   const user = await teamWriter(teamId);
   if (!user) return;
+  const t = db.prepare("SELECT msg_id, done_msg FROM tasks WHERE id = ? AND team_id = ?").get(taskId, teamId) as
+    | { msg_id: number | null; done_msg: number | null }
+    | undefined;
   db.prepare("DELETE FROM tasks WHERE id = ? AND team_id = ?").run(taskId, teamId);
+  for (const m of [t?.msg_id, t?.done_msg]) if (m) publish(teamId, { type: "message", message: messageById(m) }); // 채팅 아래 줄도 지운다
   publish(teamId, { type: "docs" });
   revalidatePath(`/teams/${teamId}`);
 }
