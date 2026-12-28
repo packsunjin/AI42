@@ -22,7 +22,8 @@ const STOP = new Set(
     "우리 저희 자신 이것 그것 저것 여기 거기 무엇 어떤 어떻게 누가 누구 모든 각각 서로 가장 매우 많이 조금 더욱 아주 정말 " +
     "있다 없다 있는 없는 있음 없음 같은 같이 같다 하다 되다 이다 아니 이상 이하 사용 활용 진행 내용 부분 생각 결과 방법 " +
     "보다 따라 따른 의한 보고 미치 위쪽 아래쪽 싶다 하여 중요 필요 다양 " +
-    "자라 없이 똑같이 같이 깨끗이 가까이 새로 표로 표에 자로 않음 않은 않고 않아 않게 되어 동안 " +
+    "자라 없이 똑같이 같이 깨끗이 가까이 새로 표로 표에 자로 않음 않은 않고 않아 않게 되어 동안 달리 따로 함께 " +
+    "싶음 싶어 싶은 하나 어디 무슨 어느 까닭 본인 한마디 " +
     "the and for with that this from are was were have has"
   ).split(" "),
 );
@@ -75,6 +76,8 @@ const VERBY = /(었다|았다|였다|인다|는다|싶다|면서|수록|으면|�
 const ONE = new Set("빛 물 키 콩 싹 흙 잎 꽃 열 땅 돌 불 별 비 몸 피 뼈 뇌 균 알 털 땀 쌀 밥 벼 풀 숲 섬 철 납 빵 술 벌 닭 쥐 뱀 책 산 강 눈 색 맛 향 힘 공 잠 꿈 돈 법 집 손 발".split(" "));
 /** 한 글자 말에 조사가 붙은 것 같지만 다른 낱말 */
 const NOT_ONE = new Set("별로 별도 불과 피로 강도 열도 물가 불만 비만 철도 풀이 벌이 강의 산만 불도 공과 공로".split(" "));
+/** 자리를 가리키는 한 글자 말: "곳에서", "밑의", "위에"는 키워드가 아니다 */
+const PLACE = new Set("곳 밑 위 옆 앞 뒤 안 속 쪽 중 후 전 간 날 번 개 명 줄 데".split(" "));
 /** 동사 줄기 끝 글자: 배우다, 자라다, 가르다 */
 const VSTEM = "우이리기히치키르하되지주두쓰크보오가추라으";
 
@@ -110,7 +113,9 @@ function notWord(w: string) {
   if (last === "게" && jong(prev) === 27) return true; // 노랗게, 그렇게 (ㅎ 받침)
   if (last === "까" && jong(prev) === 8) return true; // 다를까, 될까
   if (/(꿔|봐|와|줘|써|돼|켜|펴|둬|춰|워|려|쳐|겨|혀|뤄|눠|재|세|떼|매|깨|패|채)서$/.test(w)) return true; // 바꿔서, 재서
-  if (/(꿔|눠|춰|줘|봐|둬|뤄)$/.test(w)) return true; // 나눠, 맞춰
+  if (/(꿔|눠|춰|줘|봐|둬|뤄|겨|쳐|혀|져|켜|펴)요?$/.test(w)) return true; // 나눠, 맞춰, 생겨, 고쳐, 이어져요
+  if (n === 2 && /[어아]$/.test(w) && [1, 2, 5, 6, 7, 9, 10, 16, 17, 19, 20, 27].includes(jong(prev))) return true; // 찍어, 넣어, 잡아 (단어, 언어, 발아는 남긴다)
+  if (n >= 3 && last === "어" && jong(prev) === 0 && prev !== "이") return true; // 나누어, 바꾸어 (레이어는 남긴다)
   if (/^(못|안)(한|해|했|하|함|된|돼|됐)/.test(w)) return true; // 못한, 안 했다
   if (n >= 3 && /다가?$/.test(w) && !/(보다|마다)$/.test(w) && VSTEM.includes(w[w.lastIndexOf("다") - 1])) return true; // 배우다가, 자라다 (바다가, 숫자보다는 남긴다)
   if (n === 2 && /[든던]$/.test(w)) return true; // 만든, 하던
@@ -131,6 +136,7 @@ function toWord(raw: string): string | null {
   if (/^\d/.test(raw)) return null; // 30도에서, 20마리: 숫자와 단위
   if (ONE.has(raw) && raw !== "열" && raw !== "알") return raw; // 빛, 물 (열, 알은 "열 번", "알 수"일 때가 많다)
   if (ONE.has(raw[0]) && JOSA.includes(raw.slice(1)) && !NOT_ONE.has(raw)) return raw[0]; // 빛의, 물과, 키를 → 빛, 물, 키
+  if (PLACE.has(raw[0]) && JOSA.includes(raw.slice(1))) return null; // 곳에서, 밑의
   if (notWord(raw)) return null;
   if (raw.length === 2 && /[은는을를]$/.test(raw)) return null; // 높은, 먹는, 먹을, 나를: 앞이 한 글자라 낱말이 아니다
   if (raw.length === 2 && /^[개명번권장마층곳채][로를을가이는은에와과도만]$/.test(raw)) return null; // 두 개로, 세 명이: 세는 말
