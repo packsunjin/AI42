@@ -366,6 +366,21 @@ function migrate(db: DatabaseSync): DatabaseSync {
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
   db.exec("CREATE INDEX IF NOT EXISTS meets_team ON meets(team_id, day)");
+  // 글자리 AI 학습 (lib/learn.ts). 동의한 사람 것만. 표본에는 사람·모둠·문서 번호 없이 가명 열쇠(pkey)만
+  db.exec(`CREATE TABLE IF NOT EXISTS learn_consent (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    on_     INTEGER NOT NULL,
+    version TEXT NOT NULL,
+    at      TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS learn_samples (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    pkey       TEXT NOT NULL,
+    kind       TEXT NOT NULL,
+    data       TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  db.exec("CREATE INDEX IF NOT EXISTS learn_samples_pkey ON learn_samples(pkey, created_at)");
   return db;
 }
 

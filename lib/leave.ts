@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { dropFile } from "./cloud";
 import { all, db, get, logActivity, UPLOAD_DIR } from "./db";
 import { renameSpeaker } from "./deckStore";
+import { eraseLearn } from "./learn";
 import { publish } from "./events";
 import { listMembers, newInviteCode, roleIn } from "./teams";
 
@@ -63,5 +64,6 @@ export function eraseAccount(userId: number) {
   db.prepare("DELETE FROM classes WHERE teacher_id = ?").run(userId);
   for (const t of ["sessions", "api_tokens", "notifications", "drills"]) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(userId);
   db.prepare("DELETE FROM peer_reviews WHERE from_id = ?1 OR to_id = ?1").run(userId); // 서로 평가는 쓴 것도 받은 것도
+  eraseLearn(userId); // AI 학습에 보낸 것
   db.prepare("UPDATE users SET name = '탈퇴한 사람', email = ?, password_hash = '', career = '', cal_token = NULL WHERE id = ?").run(`gone-${userId}-${randomBytes(4).toString("hex")}`, userId);
 }

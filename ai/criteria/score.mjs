@@ -13,10 +13,10 @@ export const read = (name) =>
     return { gold: new Set(a.trim().split(/\s+/).filter((x) => x !== "-")), text: b.join(" | ").trim() };
   });
 
-const rules = (t) => {
-  if (isGeneric(t)) return new Set(["gen"]);
+const rules = (t, gen = isGeneric(t)) => {
+  if (gen) return new Set(["gen"]);
   const out = new Set();
-  for (const k of itemsOf(t)) out.add(INQUIRY.includes(k) ? "inq" : MAP[k]);
+  for (const k of itemsOf(t, false)) out.add(INQUIRY.includes(k) ? "inq" : MAP[k]);
   out.delete(undefined);
   return out;
 };
@@ -52,10 +52,10 @@ if (process.argv.includes("--miss"))
     const bad = LABELS.filter((L) => p.has(L) !== x.gold.has(L));
     if (bad.length) console.log(`${[...x.gold].join(" ") || "-"} => ${[...p].join(" ") || "-"} | ${x.text}`);
   }
-// 모델: ai/criteria/model.json (train.py 가 만든다)
+// 모델: public/ai/criteria-model.json (train.py 가 만든다). 문장 고르기는 모델, 항목은 규칙
 const mp = new URL("../../public/ai/criteria-model.json", import.meta.url);
 if (process.argv.includes("--model") && existsSync(mp)) {
-  const { predictWith } = await import("../../lib/criteriaModel.ts");
-  const m = JSON.parse(readFileSync(mp, "utf8"));
-  show(`model (${set})`, score(rows, (t) => new Set(predictWith(m, t))));
+  const { genWith } = await import("../../lib/criteriaModel.ts");
+  const g = genWith(JSON.parse(readFileSync(mp, "utf8")));
+  show(`rules + model (${set})`, score(rows, (t) => rules(t, g(t))));
 }

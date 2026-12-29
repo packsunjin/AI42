@@ -1,0 +1,2 @@
+/* 학습 동의 한 줄 (components/LearnAsk.tsx). 기능만 */
+.learn-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

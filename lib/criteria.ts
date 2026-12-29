@@ -47,10 +47,10 @@ const NUM = /\d|(?<!다시 )[한두세네]\s?(?:번|개|명|가지|줄|권|쪽|�
 const NAME = /(?:^|[\s(])[김이박최정강조윤장임한오서신권황안송류홍][가-힣][가-힣](?<![하되지어기이])(?=이가|이는|이와|이에게|이도|가 |는 |와 |과 |에게|한테|의 |,|\s대신|\s씨)/;
 const QUOTE = /['"‘“][^'"’”]{2,}['"’”]/;
 /** 몸으로 한 일: 재고, 세고, 바꾸고, 묻고, 만들고 */
-const ACT = /(?:쟀|재 ?보|재서|측정|세[고어었]|셌|달았|달아|적었|적어|기록|만들|바꿨|바꾸|바꿔|골랐|골라|물었|물어|질문했|찾아|찾았|읽고|읽었|들었|모았|나눠|나누|맡|정했|정하|정리했|올렸|붙였|붙임|빌려|날라|씻어|그렸|찍어|심었|담그|넣어|넣고|섞|비교|조사|관찰|실험|설문|인터뷰|발표|만나|방문|연습|고쳐|다시 풀|풀었)/;
+const ACT = /(?:쟀|재 ?보|재서|측정|세[고어었]|셌|(?<!깨)달았|달아|적었|적어|기록|만들|바꿨|바꾸|바꿔|골랐|골라|물었|물어|질문했|찾아|찾았|읽고|읽었|들었|모았|나눠|나누|맡|정했|정하|정리했|올렸|붙였|붙임|빌려|날라|씻어|그렸|찍어|심었|담그|넣어|넣고|섞|비교|조사|관찰|실험|설문|인터뷰|발표|만나|방문|연습|고쳐|다시 풀|풀었)/;
 
 /** 막연한 말이 있어도 이게 있으면 실제로 한 일로 본다 */
-const STRONG = /쟀|셌|세어|달았|만들었|만들어|바꿨|바꿔|골랐|물었|물어|빌려|날라|씻어|그렸|찍어|심었|담가|담그|붙였|적었|적어|올렸|건넸|여쭤|대조|대신|그래프|이해했다|적고/;
+const STRONG = /쟀|셌|세어|(?<!깨)달았|만들었|만들어|바꿨|바꿔|골랐|물었|물어|빌려|날라|씻어|그렸|찍어|심었|담가|담그|붙였|적었|적어|올렸|건넸|여쭤|대조|대신|그래프|이해했다|적고/;
 /** 구조만 알리는 문장: 어느 항목도 아니다 */
 const FRAME = /^(?:준비물은|모둠원은|아래는|이 장에서는|이 보고서는|탐구 주제는|(?:실험 )?결과는 (?:표|그림) ?\d|(?:표|그림) ?\d+(?:은|는|에))|^측정은 [가-힣 ]+에서 했다/;
 
@@ -61,7 +61,7 @@ const VAGUE =
 type Rule = [Item, RegExp];
 const RULES: Rule[] = [
   ["motive", /궁금|알아보고 싶|확인하고 싶|알고 싶|해 보고 싶어|탐구 질문|가설은|의문|왜 .{1,20}(?:지|까)|(?:일|할|될|늘|줄)까[’\'"?]?|이 주제를|주제를 (?:정|골)|떠올려|에서 착안|재 보기로/],
-  ["design", /조건|같게|똑같이|통제|변인|각각|쟀|재고|재 보|재서|측정|달았|관찰|설문지|문항|비교했|비교하|묻고|묻어|담그|담가|심고|맞추려|맞췄|스톱워치|저울|온도계|자로|배지|백색 소음|분무기|대조|우연인지|세어|칸 수|받아 두|나누어 두고|나눠 (?:같은|보니)|풀게 했|잘라 보|늘렸다|기록했다|눈금|\d+(?:\.\d+)?\s?(?:%|cm|mm|mL|℃|g|kg|dB)/],
+  ["design", /조건|같게|똑같이|통제|변인|각각|쟀|재고|재 보|재서|측정|(?<!깨)달았|관찰|설문지|문항|비교했|비교하|묻고|묻어|담그|담가|심고|맞추려|맞췄|스톱워치|저울|온도계|자로|배지|백색 소음|분무기|대조|우연인지|세어|칸 수|받아 두|나누어 두고|나눠 (?:같은|보니)|풀게 했|잘라 보|늘렸다|기록했다|눈금|\d+(?:\.\d+)?\s?(?:%|cm|mm|mL|℃|g|kg|dB)/],
   ["data", /\d+(?:\.\d+)?\s?(?:%|cm|mm|m|초|분|시간|배|℃|도|g|kg|mL|L|dB|원|점)|평균|중 \d|\d+명(?:이|은)|가장 (?:길|짧|많|적|높|낮|빨|늦)|보다 .{0,10}(?:많|적|높|낮|길|짧|빨|느|깊|얕)|거의 그대로|확연히|상관계수|하나도 없|나왔다|나왔고/],
   ["interpret", /것으로 보인|것 같다|것 같았|때문|해석|분석|원인|결론 내|결론은|관계가|관계를|비례|가설대로|까닭|이유는|탓에|서 .{0,15}것이다|것이었다|의미한다|뜻한다|줄어든 것|늘어난 것|곡선|직선|수록|이해했다|연결해 설명/],
   ["limit", /아쉽|아쉬웠|한계|오차|못했|못 했|못해서|실수|영향이 있었을|영향을 줬|정확하지|부족했|문제가 있|문제점|처음에는|다시 (?:했|재|쟀|나눴|측정)|하기는 어렵|뿐이라|달라서 .{0,20}(?:찾|비교|다시)/],
@@ -84,8 +84,8 @@ export function isGeneric(s: string) {
 }
 
 /** 문장에 보이는 항목들. 누가 써도 같은 문장은 아무 항목도 채우지 않는다 */
-export function itemsOf(s: string): Item[] {
-  if (isGeneric(s) || FRAME.test(s.trim())) return [];
+export function itemsOf(s: string, generic = isGeneric(s)): Item[] {
+  if (generic || FRAME.test(s.trim())) return [];
   return RULES.filter(([, re]) => re.test(s)).map(([k]) => k);
 }
 
@@ -125,8 +125,12 @@ export type Result = {
   asks: Ask[];
 };
 
-export function analyze(text: string, kind: "report" | "record" = "report"): Result {
-  const sents = sentences(text).map((x) => ({ ...x, generic: isGeneric(x.text), items: itemsOf(x.text) }));
+/** gen: 누가 써도 같은 문장인지 (lib/criteriaModel.ts 의 genWith). 없으면 규칙 */
+export function analyze(text: string, kind: "report" | "record" = "report", gen: (s: string) => boolean = isGeneric): Result {
+  const sents = sentences(text).map((x) => {
+    const generic = gen(x.text);
+    return { ...x, generic, items: itemsOf(x.text, generic) };
+  });
   const count = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, 0])) as Record<Item, number>;
   const solid = new Set<Item>();
   for (const s of sents)
@@ -162,16 +166,11 @@ function anchorFor(k: Item, real: Sent[]): Sent | undefined {
   return k === "motive" || k === "attitude" || k === "career" ? real[0] : real[real.length - 1];
 }
 
-/** 질문 흐름(lib/gaps.ts 의 extra)에 넣을 것. 같은 문장에는 하나만, 많아야 max 개 */
-export function criteriaExtras(text: string, kind: "report" | "record" = "report", max = 6): Extra[] {
-  const seen = new Set<string>();
-  const out: Extra[] = [];
-  for (const a of analyze(text, kind).asks) {
-    if (seen.has(a.quote) || out.length >= max) continue;
-    seen.add(a.quote);
-    out.push({ quote: a.quote, ask: a.ask, hint: a.hint });
-  }
-  return out;
+/** 질문 흐름(lib/gaps.ts 의 extra)에 넣을 것. 막연한 문장은 셋까지, 나머지는 빈 항목. 많아야 max 개 */
+export function criteriaExtras(text: string, kind: "report" | "record" = "report", max = 6, gen?: (s: string) => boolean): Extra[] {
+  const asks = analyze(text, kind, gen).asks;
+  const vague = asks.filter((a) => a.item === "generic").slice(0, 3);
+  return [...vague, ...asks.filter((a) => a.item !== "generic")].slice(0, max).map(({ quote, ask, hint }) => ({ quote, ask, hint }));
 }
 
 /** 역량 셋과 항목별 문장 수 (화면 요약용) */
