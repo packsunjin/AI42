@@ -1,1 +1,70 @@
 /* public 화면 (app/styles/app.css 의 ui- 틀 위에 이 화면만의 것) */
+
+/* 손님 위쪽 막대: 흰 바탕, 가는 선 하나 */
+.topbar { background: #fff; backdrop-filter: none; border-bottom: 1px solid var(--grid); }
+.topbar .nav { gap: 8px; }
+.topbar .nav > a:not(.btn) { padding: 8px; border-radius: 0; font-size: 15px; }
+.topbar .nav > a:not(.btn):hover { background: none; color: var(--ink); }
+/* 첫 화면(영상 위)에서는 밤하늘 막대 그대로 */
+html:not(.past-hero) body:has(.hero-sky) .topbar { background: #04040d; border-bottom-color: rgb(255 255 255 / 0.06); }
+html:not(.past-hero) body:has(.hero-sky) .topbar .nav > a:not(.btn) { color: rgb(255 255 255 / 0.85); }
+
+/* 소개 페이지 틀 */
+.land { margin: 0; max-width: none; padding: 0; }
+.land-wrap { width: 100%; max-width: 1152px; margin: 0 auto; padding: 0 20px; }
+.land-sec { padding-block: 96px; }
+.land-sec > .big-h2 { margin-bottom: 40px; }
+.land-split { display: grid; gap: 48px; align-items: center; }
+@media (min-width: 1024px) {
+  .land-split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .land-split > .big-h2 { margin-bottom: 0; }
+}
+.land-note { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) {
+  .land-sec { padding-block: 64px; }
+  .land-sec > .big-h2 { margin-bottom: 28px; }
+}
+
+/* 요금: 카드 대신 선으로 나눈 두 칸 */
+.price { display: grid; max-width: 880px; border-top: 1px solid var(--grid); }
+.price > div { padding: 24px 0; }
+.price > div + div { border-top: 1px solid var(--grid); }
+@media (min-width: 720px) {
+  .price { grid-template-columns: 1fr 1fr; }
+  .price > div + div { border-top: 0; border-left: 1px solid var(--grid); padding-left: 32px; }
+}
+.price h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.price .is-pass h3 { color: var(--ai); }
+.price-num { margin: 0 0 16px; font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); }
+.price-num small { margin-left: 8px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.price ul { margin: 0; padding: 0 0 0 18px; display: grid; gap: 6px; font-size: 15px; color: var(--ink-2); }
+
+/* 자주 묻는 질문: 선으로 나눈 접기 목록 */
+.faq-list { max-width: 760px; border-top: 1px solid var(--grid); }
+.faq-list details { border-bottom: 1px solid var(--grid); }
+.faq-list summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; font-weight: 600; color: var(--ink); cursor: pointer; list-style: none; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.faq-list details[open] summary svg { rotate: 180deg; }
+.faq-list details p { margin: 0 0 18px; color: var(--ink-2); font-size: 15px; }
+
+/* 로그인, 가입, 초대: 가운데 한 칸 */
+.auth { display: block; max-width: 400px; min-height: 0; margin: 0 auto; padding: 56px 20px 80px; }
+.auth-card { background: none; border-radius: 0; padding: 0; }
+.auth-card h1 { font-size: 24px; margin: 0 0 24px; }
+.auth-card h1 + .ui-meta { margin: -16px 0 24px; }
+.auth-card .ui-banner { margin-bottom: 16px; }
+.auth-legal { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+.auth-legal a { color: var(--ink-2); text-decoration: underline; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 20px 0 0; font-size: 14px; color: var(--muted); }
+.auth-links a { color: var(--ink); font-weight: 600; }
+
+/* 결제 결과 */
+.pay { padding-top: 56px; }
+.pay h1 { font-size: 24px; margin: 0 0 12px; }
+.pay p { margin: 0 0 8px; }
+.pay .btn { margin-top: 16px; }
+
+/* 아래쪽 */
+.footer { padding: 32px 0 40px; gap: 6px 16px; font-size: 13px; }
+.footer > span:first-child { font-weight: 700; color: var(--ink-2); }

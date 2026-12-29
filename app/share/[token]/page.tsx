@@ -6,6 +6,7 @@ import { docText } from "@/lib/docs";
 import { keywordGraph } from "@/lib/keywords";
 import { listMembers } from "@/lib/teams";
 import ShareGalaxy from "@/components/ShareGalaxy";
+import OutputBar from "@/components/OutputBar";
 
 export const dynamic = "force-dynamic";
 
@@ -32,17 +33,15 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   if (!s) notFound();
   const graph = keywordGraph(s.text, 28, "", s.names);
   return (
-    <main>
-      <div className="page-head">
-        <div>
-          <h1>{s.title} 키워드 우주</h1>
-          <p>많이 쓴 낱말일수록 큰 별이에요. 같은 문장에 나온 낱말끼리 이어져 있어요. 글 내용은 공개되지 않아요.</p>
-        </div>
-        <Link href="/signup" className="btn">
-          내 보고서로 만들어 보기
+    <main data-full className="out-page share-page">
+      <OutputBar title={`${s.title} 키워드 우주`}>
+        <Link href="/signup" className="btn btn-primary btn-sm">
+          내 보고서로 만들기
         </Link>
+      </OutputBar>
+      <div className="ui-page is-wide">
+        {graph.nodes.length === 0 ? <p className="ui-sheet ui-empty">별이 없어요.</p> : <ShareGalaxy graph={graph} />}
       </div>
-      {graph.nodes.length === 0 ? <p className="empty">아직 별이 없어요.</p> : <ShareGalaxy graph={graph} />}
     </main>
   );
 }

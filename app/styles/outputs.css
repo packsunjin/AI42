@@ -1,1 +1,60 @@
-/* outputs 화면 (app/styles/app.css 의 ui- 틀 위에 이 화면만의 것) */
+/* outputs 화면 (app/styles/app.css 의 ui- 틀 위에 이 화면만의 것)
+   완성본, 발표, 리모컨, 질문 연습, 버전 기록, AI 활용 내역, 공유 우주, 교실 화면 */
+
+main.out-page { max-width: none; margin: 0; padding: 0; min-height: 100dvh; background: var(--app-bg); }
+.out-page .ui-page > * + * { margin-top: 16px; }
+.out-page .ui-page > .desk, .out-page .ui-page > .deck, .out-page .ui-page > .ask-page, .out-page .ui-page > .history-layout { margin-top: 0; }
+
+/* 손님도 보는 화면(공유, 교실 컴퓨터)은 위 줄 하나만: 손님용 상단 줄을 숨긴다 */
+body:has(main.out-page) { --top: 0px; }
+body:has(main.out-page) .topbar { display: none; }
+
+/* 위 줄 */
+.out-bar { top: var(--top); }
+.out-logo { display: inline-grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; margin-left: -8px; }
+.out-bar .desk-files { display: flex; flex: none; align-items: center; gap: 6px; }
+.out-bar .desk-files button, .out-bar .ask-real, .out-bar > .btn-sm, .out-bar > form button { width: auto; min-height: 36px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.out-bar .desk-files svg { display: inline; }
+.out-more { flex: none; position: relative; }
+.out-more > summary { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--ink-2); list-style: none; cursor: pointer; }
+.out-more > summary::-webkit-details-marker { display: none; }
+.out-more > summary:hover, .out-more[open] > summary { background: var(--grid-soft); color: var(--ink); }
+.out-more .menu-box { width: min(340px, calc(100vw - 28px)); }
+@media (max-width: 420px) {
+  .out-bar { gap: 4px; padding: 0 10px; }
+  .out-bar .desk-files button, .out-bar .ask-real { padding: 0 9px; }
+  .out-bar .desk-files svg { display: none; }
+}
+
+/* 옆 칸은 위 줄(56px) 아래에 붙는다 */
+.desk > aside, .deck > aside, .deck-list, .ask-page > aside { top: calc(var(--top) + 72px); max-height: calc(100dvh - var(--top) - 88px); }
+.ask-page { scroll-margin-top: calc(var(--top) + 72px); }
+.deck-main > .slide { top: calc(var(--top) + 64px); }
+@media (max-width: 980px) { .desk > aside, .deck-list, .ask-page > aside { top: auto; max-height: none; } .deck-main > .slide { top: 0; } }
+
+/* 완성본 옆 칸: 접히는 판 */
+.desk > aside { display: grid; gap: 12px; align-content: start; }
+.desk-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; font-size: 17px; font-weight: 700; }
+.desk-fold > summary::-webkit-details-marker { display: none; }
+.desk-fold[open] > summary svg { rotate: 180deg; }
+.desk-fold[open] > summary { margin-bottom: 12px; }
+.desk .ui-sheet > .ui-meta + .ui-meta { margin-top: 4px; }
+
+/* 발표 대본 시간 */
+.deck-time { margin: 0 0 8px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.deck-time b { font-size: 28px; color: var(--ink); }
+.ask-main { display: grid; gap: 16px; min-width: 0; }
+
+/* 리모컨, 교실 화면 */
+.remote-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.room-page { padding-top: clamp(24px, 6vh, 64px); }
+.room-form { margin-top: 0; margin-inline: auto; }
+
+/* AI 활용 내역 */
+.ai-log-page .ui-sheet-head { flex-wrap: wrap; }
+
+@media print {
+  .out-bar { display: none !important; }
+  main.out-page { background: none; min-height: 0; }
+  .out-page .ui-page { padding: 0; max-width: none; }
+}

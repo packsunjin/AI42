@@ -151,7 +151,7 @@ export default function SpaceView({
 
   async function runAnalysis() {
     setAiBusy(true);
-    setAiMsg("AI가 글을 읽고 개념 지도를 그리는 중이에요. 1분쯤 걸릴 수 있어요.");
+    setAiMsg("개념 지도 그리는 중…");
     try {
       const out = await runAi({ target, title, text, career: goal, serverAi });
       setAi(out);
@@ -299,7 +299,7 @@ export default function SpaceView({
           </button>
           {shareUrl && (
             <span className="space-hint" role="status">
-              복사했어요 (문장은 안 보이고 별자리만 보여요): <a href={shareUrl}>{shareUrl}</a>
+              링크 복사됨: <a href={shareUrl}>{shareUrl}</a>
             </span>
           )}
           <label className="space-find">
@@ -317,7 +317,6 @@ export default function SpaceView({
               }}
             />
           </label>
-          <span className="space-hint">{flat ? "끌면 다시 입체로 돌아가요. 두 번 누르면 처음 크기로" : "끌면 별이 따라오고, 휠이나 + 버튼으로 가까이 가요. 별을 누르면 펼쳐져요"}</span>
         </div>
         <div className="space-stage" ref={stage}>
         <p className="space-stats" aria-live="polite">
@@ -385,7 +384,7 @@ export default function SpaceView({
             </div>
             <p className="space-time-label" aria-live="polite">
               <b>{at >= last ? "지금" : `${at + 1}번째 저장`}</b>
-              {at >= last ? `버전 ${last}개를 거쳐 왔어요` : `${when(versions[at].at)}${versions[at].name ? `, ${versions[at].name}` : ""}`}
+              {at >= last ? `버전 ${last}개` : `${when(versions[at].at)}${versions[at].name ? `, ${versions[at].name}` : ""}`}
             </p>
           </div>
         )}
@@ -413,14 +412,14 @@ export default function SpaceView({
                   </p>
                 )}
                 <small>
-                  {star.n}번 썼고, 다른 별 {mates}개와 이어져 있어요
+                  {star.n}번, 이어진 별 {mates}
                 </small>
               </>
             ) : scene === 0 ? (
               <div className="show-title">
                 <h2>{title}</h2>
                 <small>
-                  별 {graph.nodes.length}개, 별자리 선 {graph.edges.length}개로 된 우주
+                  별 {graph.nodes.length}, 선 {graph.edges.length}
                 </small>
               </div>
             ) : (
@@ -456,7 +455,7 @@ export default function SpaceView({
         <div className="space-head">
           <div>
             <h2>{title}</h2>
-            <small>글에서 별 {graph.nodes.filter((k) => !k.goal).length}개를 찾았어요</small>
+            <small>별 {graph.nodes.filter((k) => !k.goal).length}개</small>
           </div>
           <button type="button" className="space-x" onClick={onClose} aria-label="닫기">
             <X />
@@ -545,7 +544,6 @@ export default function SpaceView({
               {saving ? "저장 중" : goal ? (draft.trim() ? "바꾸기" : "지우기") : "띄우기"}
             </button>
           </div>
-          {!goal && <p className="space-help">적으면 우주 한가운데 금색 별로 뜨고, 내 글 어디가 진로와 이어지는지 선으로 보여 줘요.</p>}
         </form>
         {info.hasGoal &&
           (info.goalLinks.length ? (
@@ -554,14 +552,13 @@ export default function SpaceView({
             </p>
           ) : (
             <p className="space-note warn">
-              아직 진로와 이어진 문장이 없어요. 탐구한 내용이 &quot;{goal}&quot;와 어떻게 이어지는지 한 문장 써 보세요.
+              진로와 이어진 문장 없음
             </p>
           ))}
 
         {info.lonely.length > 0 && (
           <div className="space-block">
-            <h3>아직 혼자인 말 {info.lonely.length}개</h3>
-            <p className="space-help">다른 말과 같은 문장에 나온 적이 없어요. 아래 문장에 이유나 결과를 한 줄 덧붙이면 별자리로 이어져요.</p>
+            <h3>혼자인 말 {info.lonely.length}개</h3>
             <ul className="space-lonely">
               {info.lonely.slice(0, more ? 20 : 3).map((w) => (
                 <li key={w}>
