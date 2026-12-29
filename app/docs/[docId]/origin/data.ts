@@ -1,7 +1,7 @@
 import "server-only";
 import { all } from "@/lib/db";
 import { answersOf } from "@/lib/aiLog";
-import { authorship, versionText, type DocRow } from "@/lib/docs";
+import { authorship, type DocRow } from "@/lib/docs";
 import { headingLines } from "@/lib/docView";
 import { blockLines } from "@/lib/blocks";
 import { doneTasks } from "@/lib/tasks";
@@ -21,6 +21,9 @@ export function originData(doc: DocRow): { text: string; origins: Origin[] } {
   ))
     names[r.id] = r.name;
   for (const m of listMembers(doc.team_id)) names[m.id] = m.name;
+  // 넣기 전 글: 그 전까지 남은 모든 버전 (예전 버전으로 되돌린 글을 AI 글로 보지 않게)
+  const versions = all<{ id: number; text: string }>("SELECT id, text FROM doc_versions WHERE doc_id = ? ORDER BY id", doc.id);
+  const upTo = (id: number) => (versions.some((v) => v.id === id) ? versions.filter((v) => v.id <= id).map((v) => v.text).join("\n") : null);
   const origins = originOf(text, {
     runs,
     names,
@@ -37,7 +40,7 @@ export function originData(doc: DocRow): { text: string; origins: Origin[] } {
       `SELECT a.version_id, u.name, a.via, a.job, ${DAY("a.created_at")} AS day
        FROM ai_drafts a JOIN users u ON u.id = a.user_id WHERE a.doc_id = ? AND a.undone = 0 ORDER BY a.id`,
       doc.id,
-    ).map((d) => ({ ...d, before: versionText(doc.id, d.version_id) ?? null })),
+    ).map((d) => ({ ...d, before: upTo(d.version_id) })),
     chats: all(
       `SELECT u.name, m.body, ${DAY("m.created_at")} AS day
        FROM messages m JOIN users u ON u.id = m.user_id WHERE m.team_id = ? AND m.via_ai = 0 ORDER BY m.id`,

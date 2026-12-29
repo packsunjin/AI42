@@ -21,7 +21,7 @@ export type OriginData = {
   blocks: Set<number>; // 표·사진 줄 (lib/blocks blockLines)
   answers: { name: string; day: string; question: string; text: string; ai: number }[];
   suggestions: { name: string; by: string | null; via: string; day: string; replace: string }[]; // 수락된 것만
-  drafts: { name: string; via: string; job: string; day: string; before: string | null }[]; // 넣기 전 글, 오래된 순
+  drafts: { name: string; via: string; job: string; day: string; before: string | null }[]; // 넣기 전까지의 모든 버전 글, 오래된 순
   chats: { name: string; day: string; body: string }[]; // 사람이 쓴 것만
   tasks: { name: string | null; title: string; day: string }[]; // 끝낸 것만
   files: { name: string; who: string; day: string }[];
@@ -104,6 +104,14 @@ export function originOf(text: string, d: OriginData): Origin[] {
   const sug = d.suggestions.map((s) => ({ s, f: flat(s.replace) })).filter((x) => x.f.length >= 4);
   const before = d.drafts.map((x) => (x.before == null ? null : flat(x.before)));
   const chats = d.chats.map((c) => ({ c, f: flat(c.body) })).filter((x) => x.f.length >= 10);
+  // 10자 조각 → 그 조각이 있는 채팅 (채팅이 많아도 빠르게)
+  const grams = new Map<string, Set<number>>();
+  chats.forEach(({ f }, i) => {
+    for (let j = 0; j + 10 <= f.length; j++) {
+      const g = f.slice(j, j + 10);
+      (grams.get(g) ?? grams.set(g, new Set()).get(g)!).add(i);
+    }
+  });
   const tasks = d.tasks.map((t) => ({ t, f: flat(t.title) })).filter((x) => x.f.length >= 6);
   const files = d.files.map((x) => ({ x, f: flat(x.name.replace(/\.[A-Za-z0-9]{1,5}$/, "")) }));
 
@@ -145,11 +153,16 @@ export function originOf(text: string, d: OriginData): Origin[] {
     }
     for (const [id, k] of [...count].sort((a, b) => b[1] - a[1]))
       if (id >= 0 || !ai) src.push({ k: "typed", who: id >= 0 ? (d.names[id] ?? null) : null, pct: Math.round((k / n) * 100) });
-    // 채팅: 15자 넘게 그대로 겹치거나, 짧은 문장이 채팅에 통째로 있을 때. 먼저 쓴 것 셋까지
-    if (pc.kind === "문장")
+    // 채팅: 15자(짧은 문장은 그 80%, 10자 이상) 넘게 그대로 겹칠 때. 먼저 쓴 것 셋까지
+    const need = Math.min(15, Math.max(10, Math.ceil(f.length * 0.8)));
+    const near = new Set<number>();
+    for (let j = 0; pc.kind === "문장" && j + 10 <= f.length; j++) grams.get(f.slice(j, j + 10))?.forEach((i) => near.add(i));
+    if (near.size)
       src.push(
-        ...chats
-          .filter(({ f: cf }) => overlap(f, cf, 15) || (f.length >= 10 && cf.includes(f)) || (cf.length >= 10 && f.includes(cf)))
+        ...[...near]
+          .sort((a, b) => a - b)
+          .map((i) => chats[i])
+          .filter(({ f: cf }) => overlap(f, cf, need) || (cf.length >= 10 && f.includes(cf)))
           .slice(0, 3)
           .map(({ c }) => ({ k: "chat" as const, who: c.name, day: c.day, text: c.body })),
       );
