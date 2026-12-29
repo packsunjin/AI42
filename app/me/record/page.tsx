@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listTeams } from "@/lib/teams";
 import { DEEDS, summarySentence, teamReport, type MemberReport } from "@/lib/contrib";
@@ -17,7 +18,7 @@ const period = (r: MemberReport) => {
   return (a === b ? day(a) : `${day(a)} ~ ${day(b)}`) + ` (${r.days || r.timeline.length}일 활동)`;
 };
 
-/** 모둠마다 내가 한 일을 모은다. 선생님이 기여도 보고서에서 보는 것과 같은 기록이라 생기부·면접 준비에 그대로 옮겨 쓸 수 있다 */
+/** 모둠마다 내가 한 일. 선생님이 기여도 보고서에서 보는 것과 같은 기록이라 생기부·면접 준비에 그대로 옮겨 쓴다 */
 export default async function RecordPage() {
   const user = await requireUser("/me/record");
   const mine = listTeams(user.id)
@@ -26,53 +27,53 @@ export default async function RecordPage() {
   const textOf = ({ t, r }: (typeof mine)[number]) =>
     [`[${t.name}] ${period(r)}`, summarySentence(r), r.facts.length ? `내가 겪은 것: ${r.facts.join(" / ")}` : ""].filter(Boolean).join("\n");
   return (
-    <main className="narrow">
-      <div className="page-head">
-        <div>
-          <h1>내 활동 모음</h1>
-          <p>모둠마다 내가 한 일이에요. 선생님이 기여도 보고서에서 보는 것과 같은 기록이에요.</p>
-        </div>
-        {mine.length > 1 && <CopyButton text={mine.map(textOf).join("\n\n")} label="전체 복사" />}
+    <main className="ui-page is-narrow rec">
+      <div className="ui-head">
+        <Link href="/me" className="ui-back" aria-label="내 계정">
+          <ChevronLeft size={22} aria-hidden />
+        </Link>
+        <h1>내 활동 모음</h1>
+        {mine.length > 1 && (
+          <div className="ui-actions">
+            <CopyButton text={mine.map(textOf).join("\n\n")} label="전체 복사" />
+          </div>
+        )}
       </div>
       {mine.length === 0 ? (
-        <p className="empty">
-          아직 기록이 없어요. <Link href="/teams">내 모둠</Link>에서 글을 쓰거나 할 일을 끝내면 여기에 모여요.
-        </p>
+        <p className="ui-sheet ui-empty">아직 기록이 없어요.</p>
       ) : (
-        <div className="stack">
-          {mine.map(({ t, r }) => (
-            <section key={t.id} className="card">
-              <div className="card-head">
-                <h2>
-                  <Link href={`/teams/${t.id}/contrib`}>{t.name}</Link>
-                </h2>
-                <CopyButton text={textOf({ t, r })} />
-              </div>
-              <p className="muted">{period(r)}</p>
-              <p>{summarySentence(r)}</p>
-              <dl className="deed-list">
-                {DEEDS.filter((d) => d.n(r) && d.more(r)).map((d) => (
-                  <div key={d.name}>
-                    <dt>
-                      {d.name} {d.say(r)}
-                    </dt>
-                    <dd>{d.more(r)}</dd>
-                  </div>
-                ))}
-              </dl>
-              {r.facts.length > 0 && (
-                <>
-                  <h3>내가 겪은 것 (면접에서 말할 거리)</h3>
-                  <ul>
-                    {r.facts.map((f, i) => (
-                      <li key={i}>{f}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
-          ))}
-        </div>
+        mine.map(({ t, r }) => (
+          <section key={t.id} className="ui-sheet">
+            <div className="ui-sheet-head">
+              <h2>
+                <Link href={`/teams/${t.id}/contrib`}>{t.name}</Link>
+              </h2>
+              <CopyButton text={textOf({ t, r })} />
+            </div>
+            <p className="ui-meta">{period(r)}</p>
+            <p className="rec-sum">{summarySentence(r)}</p>
+            <dl className="deed-list">
+              {DEEDS.filter((d) => d.n(r) && d.more(r)).map((d) => (
+                <div key={d.name}>
+                  <dt>
+                    {d.name} {d.say(r)}
+                  </dt>
+                  <dd>{d.more(r)}</dd>
+                </div>
+              ))}
+            </dl>
+            {r.facts.length > 0 && (
+              <>
+                <h3>내가 겪은 것</h3>
+                <ul className="rec-facts">
+                  {r.facts.map((f, i) => (
+                    <li key={i}>{f}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        ))
       )}
     </main>
   );

@@ -8,8 +8,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   if (await currentUser()) redirect(safeNext(next));
   return (
     <AuthShell>
-      <h1>가입하기</h1>
-      <p className="muted">가입하면 바로 모둠을 만들 수 있어요. 무료예요.</p>
+      <h1>회원가입</h1>
       <SignupForm next={next && safeNext(next)} />
     </AuthShell>
   );

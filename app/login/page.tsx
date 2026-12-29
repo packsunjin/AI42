@@ -7,8 +7,8 @@ import DropCopies from "@/components/DropCopies";
 import { login } from "../actions";
 import { loginByNumber } from "../people";
 
-/** 학교 컴퓨터처럼 여럿이 쓰는 기기 */
-const SHARED = { name: "shared", label: "공용 컴퓨터예요 (창을 닫거나 4시간이 지나면 로그아웃)", type: "checkbox" };
+/** 학교 컴퓨터처럼 여럿이 쓰는 기기: 창을 닫거나 4시간이 지나면 로그아웃 */
+const SHARED = { name: "shared", label: "공용 컴퓨터 (창을 닫으면 로그아웃)", type: "checkbox" };
 
 /** by=number: 휴대폰에 뜬 숫자로, out: 로그아웃하거나 탈퇴(bye)하고 왔다 */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; out?: string; by?: string }> }) {
@@ -18,17 +18,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthShell>
       {out && <DropCopies />}
-      {out === "bye" && <p className="banner">탈퇴했어요. 이름과 이메일, 비밀번호는 모두 지웠어요.</p>}
+      {out === "bye" && <p className="ui-banner">탈퇴했어요. 이름, 이메일, 비밀번호를 지웠어요.</p>}
       {by === "number" ? (
         <>
           <h1>휴대폰 숫자로 로그인</h1>
-          <p className="muted">휴대폰에서 글자리를 열고, 맨 위의 동그란 내 이름을 누른 다음 &quot;숫자 받기&quot;를 누르세요.</p>
+          <p className="auth-sub">휴대폰 글자리의 나 탭에서 숫자를 받아요</p>
           <ActionForm
             action={loginByNumber.bind(null, safeNext(next))}
             submit="로그인"
-            fields={[{ name: "code", label: "휴대폰에 뜬 숫자 여덟 자리", required: true, auto: "off", mode: "numeric" }, { ...SHARED, value: "1" }]}
+            fields={[{ name: "code", label: "숫자 여덟 자리", required: true, auto: "off", mode: "numeric" }, { ...SHARED, value: "1" }]}
           />
-          <p className="muted" style={{ marginTop: 16 }}>
+          <p className="auth-links">
             <Link href={to("")}>이메일로 로그인</Link>
           </p>
         </>
@@ -44,11 +44,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               SHARED,
             ]}
           />
-          <p className="muted" style={{ marginTop: 16 }}>
-            휴대폰에 로그인되어 있으면 <Link href={to("number")}>휴대폰 숫자로 로그인</Link>
-          </p>
-          <p className="muted" style={{ marginTop: 8 }}>
-            처음이면 <Link href={next ? `/signup?next=${encodeURIComponent(safeNext(next))}` : "/signup"}>회원가입</Link>
+          <p className="auth-links">
+            <Link href={to("number")}>휴대폰 숫자로 로그인</Link>
+            <Link href={next ? `/signup?next=${encodeURIComponent(safeNext(next))}` : "/signup"}>회원가입</Link>
           </p>
         </>
       )}
