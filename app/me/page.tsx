@@ -5,6 +5,7 @@ import { listTeams } from "@/lib/teams";
 import ActionForm from "@/components/ActionForm";
 import Avatar from "@/components/Avatar";
 import MyNumber from "@/components/MyNumber";
+import LearnSwitch from "@/components/LearnSwitch";
 import { changePassword, logout } from "../actions";
 import { removeMe, rename } from "../people";
 
@@ -88,6 +89,7 @@ export default async function MePage() {
               </Link>
             </li>
           ))}
+          <LearnSwitch />
         </ul>
       </section>
 

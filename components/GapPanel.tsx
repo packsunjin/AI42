@@ -10,7 +10,9 @@ import { later } from "@/lib/later";
 import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
 import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
-import { polish, warm } from "@/lib/polishClient";
+import { MODEL_URL, polish, warm } from "@/lib/polishClient";
+import { sendLearn } from "@/lib/learnClient";
+import LearnAsk from "./LearnAsk";
 import { lazyView } from "./Later";
 
 const OneByOne = lazyView(() => import("./OneByOne")); // "한 문제씩"을 누를 때 받는다
@@ -147,6 +149,10 @@ export default function GapPanel({
     // 같은 문장의 다른 빈칸을 먼저 채웠으면, 고쳐 둔 문장 대신 지금 문장에 답을 넣는다
     const r = await fill(g, (now) => (d && now.quote === g.quote ? d.text : now.make!(a)), d?.ai ? { answer: a } : undefined);
     if (typeof r === "string") return r;
+    // 학습을 켠 사람만: 다듬기 결과와 고른 것 (가리기는 sendLearn 안에서)
+    const k = said(g).trim(), p = Object.hasOwn(smooth, k) ? smooth[k] : "";
+    if (p && clean(p) !== clean(k))
+      void sendLearn({ kind: "polish", rough: k, ai: p, choice: d && !d.ai ? "edit" : plain.includes(g.id) ? "mine" : "ai", final: d && !d.ai ? d.text : a, model: MODEL_URL.split("/").pop()!, doc: kind, section: "" }, []);
     void fetch(`/api/docs/${docId}/gaps`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -316,6 +322,7 @@ export default function GapPanel({
                 <button type="button" className="btn-sm btn-ghost" onClick={() => setPlain((p) => (p.includes(g.id) ? p.filter((k) => k !== g.id) : [...p, g.id]))}>
                   {tidy(g) ? "내가 쓴 대로" : "다듬은 대로"}
                 </button>
+                <LearnAsk />
               </small>
             ) : (
               <small>들어갈 문장</small>

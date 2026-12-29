@@ -53,7 +53,7 @@ function clean(raw: unknown, names: string[]): LearnSample | null {
   const d = raw as Record<string, unknown> | null;
   const s = (v: unknown, n?: number) => scrub(str(v, n), names);
   if (d?.kind === "polish") {
-    const choice = d.choice;
+    const choice = d.choice as "ai" | "mine" | "edit";
     if (choice !== "ai" && choice !== "mine" && choice !== "edit") return null;
     const x = { kind: "polish" as const, rough: s(d.rough), ai: s(d.ai), choice, final: s(d.final), model: str(d.model, 40).replace(/[^\w.-]/g, ""), doc: s(d.doc, 20), section: s(d.section, 40) };
     return x.rough && x.ai ? x : null;
