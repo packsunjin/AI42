@@ -4169,11 +4169,7 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 
   /* 새 보고서: 문서가 있으면 점선 한 칸, 누르면 만드는 칸이 열린다 */
   .new-doc { margin-top: 12px; }
-  details.new-doc > summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border: 1.5px dashed #c3c9de; border-radius: 14px; color: var(--ink-2); font-weight: 600; cursor: pointer; }
   details.new-doc > summary::-webkit-details-marker { display: none; }
-  details.new-doc > summary::before { content: "+"; font-size: 21px; font-weight: 400; line-height: 1; }
-  details.new-doc > summary:hover { border-color: var(--star); color: var(--star-2); background: rgb(255 255 255 / 0.7); }
-  details.new-doc[open] > summary { margin-bottom: 10px; }
   .new-doc .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; padding: 18px 20px; background: #fff; border: 1px solid #e1e4ef; border-radius: 14px; }
   .new-doc .form > p:nth-child(4), .new-doc .form > [role], .new-doc .form > button { grid-column: 1 / -1; }
   .new-doc .form > button { justify-self: start; background: var(--board); border-color: var(--board); color: #fff; }

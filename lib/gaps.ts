@@ -27,7 +27,7 @@ export type Gap = {
   sure?: boolean; // 맞으면 "맞아요"만 누르면 되는 것
 };
 
-export const GROUPS = ["지우기만 하면 돼요", "바로 답할 수 있어요", "찾아봐야 해요", "생각해 봐야 해요"];
+export const GROUPS = ["지우기", "바로 답하기", "찾아보기", "생각해 보기"];
 
 const hash = (s: string) => {
   let h = 0;
