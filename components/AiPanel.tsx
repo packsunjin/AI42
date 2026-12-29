@@ -156,7 +156,6 @@ export default function AiPanel({
   const ready = serverAi || key;
   const other = (
     <>
-      <p className="muted">초안은 이 기기 AI가 무료로 쓰거나, 쓰던 챗GPT·제미나이에 붙여 넣을 부탁글로 만들어 줘요. 받은 글은 칸마다 나눠 넣고, AI가 보탠 것은 진짜인지 물어봐요.</p>
       <button type="button" onClick={onOther}>쓰던 AI로 쓰기</button>
     </>
   );
@@ -172,8 +171,7 @@ export default function AiPanel({
               void runHere(hereOf(request));
             }}
           >
-            <p className="muted">글자리 AI가 이 기기에서 바로 해요. 따로 살 것 없고, 글이 밖으로 나가지 않아요.</p>
-            <textarea aria-label="AI에게 부탁할 내용" value={request} onChange={(e) => setRequest(e.target.value)} placeholder="예: 맞춤법 봐 줘, 빠진 거 찾아 줘, 메모를 문장으로 바꿔 줘" required />
+            <textarea aria-label="AI에게 부탁할 내용" value={request} onChange={(e) => setRequest(e.target.value)} placeholder="무엇을 할까요" required />
             <div className="row">
               <button type="submit" className="btn-primary" disabled={busy}>
                 {busy ? "하는 중…" : "부탁하기"}
@@ -194,9 +192,9 @@ export default function AiPanel({
           </form>
           {other}
           <details>
-            <summary>Claude API 키가 있으면</summary>
+            <summary>API 키</summary>
             <form action={saveKey}>
-              <p className="muted">키를 넣으면 글을 새로 쓰거나 크게 고치는 부탁도 여기서 바로 해요. 키는 이 브라우저에만 저장돼요. 공용 컴퓨터에서는 넣지 마세요.</p>
+              <p className="ui-meta">이 브라우저에만 저장돼요. 공용 컴퓨터에서는 넣지 마세요.</p>
               <div className="row" style={{ flexWrap: "nowrap" }}>
                 <input name="key" type="password" aria-label="Claude API 키" placeholder="sk-ant-..." required />
                 <button type="submit">저장</button>
@@ -210,7 +208,7 @@ export default function AiPanel({
             aria-label="AI에게 부탁할 내용"
             value={request}
             onChange={(e) => setRequest(e.target.value)}
-            placeholder="예: 탐구 동기를 수업 내용과 이어지게 다듬어 줘"
+            placeholder="무엇을 할까요"
             required
           />
           <div className="row">
@@ -219,7 +217,7 @@ export default function AiPanel({
             </button>
             <span className="spacer" />
             {serverAi ? (
-              <small>모둠 패스로 키 없이 쓰는 중</small>
+              <span className="ui-pill">모둠 패스</span>
             ) : (
               <button
                 type="button"
@@ -233,9 +231,7 @@ export default function AiPanel({
               </button>
             )}
           </div>
-          <small>
-            {standardOf(kind).label} 기준({updatedLabel()})으로 봐요. AI 답은 문서에 바로 들어가지 않고 아래 수정 제안에 올라가요. 넣을지는 모둠원이 정해요.
-          </small>
+          <small className="ui-meta">{standardOf(kind).label} 기준, {updatedLabel()}. 답은 수정 제안으로</small>
           {status && (
             <p className="banner" style={{ margin: 0 }}>
               {status}

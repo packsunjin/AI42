@@ -25,27 +25,24 @@ export default function InstallApp() {
   if (!show || (!ev && !ios)) return null;
 
   return (
-    <section className="card install" aria-label="앱으로 설치">
-      <p>글자리를 앱으로 설치하면 홈 화면에서 바로 열리고, 인터넷이 끊겨도 전에 연 문서를 볼 수 있어요.</p>
-      {!ev && <p className="muted">공유 단추(네모에 위 화살표)를 누르고 &lsquo;홈 화면에 추가&rsquo;를 고르세요.</p>}
-      <div className="row">
-        {ev && (
-          <button
-            type="button"
-            className="btn-sm btn-primary"
-            onClick={async () => {
-              await ev.prompt();
-              if ((await ev.userChoice).outcome === "accepted") setShow(false);
-              setEv(null);
-            }}
-          >
-            앱으로 설치
-          </button>
-        )}
-        <button type="button" className="btn-sm btn-ghost" onClick={() => (localStorage.setItem(NO, "1"), setShow(false))}>
-          괜찮아요
+    <section className="ui-banner install" aria-label="앱으로 설치">
+      <span>{ev ? "글자리 앱 설치" : "공유 단추에서 '홈 화면에 추가'"}</span>
+      {ev && (
+        <button
+          type="button"
+          className="btn-sm btn-primary"
+          onClick={async () => {
+            await ev.prompt();
+            if ((await ev.userChoice).outcome === "accepted") setShow(false);
+            setEv(null);
+          }}
+        >
+          설치
         </button>
-      </div>
+      )}
+      <button type="button" className="btn-sm btn-ghost" onClick={() => (localStorage.setItem(NO, "1"), setShow(false))}>
+        닫기
+      </button>
     </section>
   );
 }

@@ -52,9 +52,9 @@ export default function Suggestions({
   if (!list.length && !error) return null; // 제안이 없으면 칸도 없다
   return (
     <section className="card" id="suggestions">
-      <h2>AI 수정 제안 {pending.length}개</h2>
-      {list.length === 0 && <p className="empty">제안이 없어요.</p>}
-      {error && <p role="alert">⚠ {error}</p>}
+      <h2>수정 제안<span className="ui-num">{pending.length}</span></h2>
+      {list.length === 0 && <p className="ui-empty">제안이 없어요</p>}
+      {error && <p role="alert">{error}</p>}
       <ol className="sugg">
         {list.map((s) => (
           <li key={s.id} className={s.status === "pending" ? "" : "done"}>

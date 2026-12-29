@@ -37,9 +37,8 @@ export default function SourceCheck({ docId, text, onLine }: { docId: number; te
 
   return (
     <section className="card sources" id="sources">
-      <h2>출처 확인 {list.length}개</h2>
+      <h2>출처<span className="ui-num">{list.length}</span></h2>
       <small>{sum.map(([k, n]) => `${k} ${n}`).join(", ")}</small>
-      {left > 0 && <small>누르면 적은 주소를 열어 정말 있는지, 제목이 맞는지, DOI가 진짜인지 봐요. AI가 지어낸 출처를 잡을 수 있어요.</small>}
       {open && (
         <div className="gap-list">
           {shown.map((s) => {

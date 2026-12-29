@@ -94,23 +94,20 @@ export default function Chat({
       body: JSON.stringify({ body }),
     });
     const data = await res.json();
-    if (!res.ok) return setError(data.error ?? "전송 실패");
+    if (!res.ok) return setError(data.error ?? "보내지 못했어요.");
     add(data.message);
     setText("");
   }
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <h2>모둠 채팅</h2>
-        <span className="badge">
-          <span className={live ? "dot on" : "dot"} />{" "}
-          {live ? "실시간 연결됨" : "연결 중"}
-        </span>
+    <section className="chat-box">
+      <div className="chat-head">
+        <h2>채팅</h2>
+        {!live && <span className="ui-pill">연결 중</span>}
       </div>
       <div ref={logRef} className="chat-log">
         {messages.length === 0 && (
-          <p className="empty">{readOnly ? "아직 채팅이 없어요." : "메시지가 없어요. 먼저 인사해 보세요!"}</p>
+          <p className="empty">메시지가 없어요.</p>
         )}
         {messages.map((m) => (
           <p
@@ -176,7 +173,7 @@ export default function Chat({
           <textarea
             ref={boxRef}
             aria-label="메시지"
-            placeholder={names.length ? "예: 내가 결론 쓸게, @이름 자료 찾아 줘" : "예: 내가 금요일까지 결론 쓸게"}
+            placeholder="메시지 입력"
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
@@ -200,7 +197,7 @@ export default function Chat({
           <button type="submit">보내기</button>
         </form>
       )}
-      {error && <p role="alert">⚠ {error}</p>}
+      {error && <p role="alert" className="ui-meta">{error}</p>}
     </section>
   );
 }

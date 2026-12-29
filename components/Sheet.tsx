@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
-/** 화면 가운데 뜨는 창 (휴대폰에서는 아래에서 올라온다). Esc 나 바깥을 누르면 닫힌다 */
+/** 화면 가운데 뜨는 창 (휴대폰에서는 아래에서 올라온다). Esc 나 바깥을 누르면 닫힌다.
+    body 에 붙인다: 문서 화면의 숨은 탭 안에서 열어도 보이게 */
 export default function Sheet({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDialogElement>(null);
   const down = useRef(false);
@@ -14,7 +16,7 @@ export default function Sheet({ title, onClose, children, wide = false }: { titl
       document.documentElement.style.overflow = "";
     };
   }, []);
-  return (
+  return createPortal(
     <dialog
       ref={box}
       className={wide ? "sheet sheet-wide" : "sheet"}
@@ -34,6 +36,7 @@ export default function Sheet({ title, onClose, children, wide = false }: { titl
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

@@ -86,7 +86,7 @@ export default function Spell({ docId, text, getText, fix, onCount, open = false
   const hidden = all.length - fixes.length;
 
   return (
-    <Fold id="spell" className="spell" want={open} title={<h2>내기 전 점검{fixes.length ? ` ${fixes.length}곳` : ""}</h2>}>
+    <Fold id="spell" className="spell" want={open} title={<h2>내기 전 점검{fixes.length > 0 && <span className="ui-num">{fixes.length}</span>}</h2>}>
       <small>
         {fixes.length ? by.map(([k, n]) => `${k} ${n}곳`).join(", ") : "고칠 곳을 못 찾았어요."}
         {aiOn && !busy ? " 띄어쓰기는 글자리 AI도 봤어요." : ""}

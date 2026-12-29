@@ -40,7 +40,7 @@ export default function OneByOne({ gaps, active, count, said, answer, item, msg,
   return (
     <Sheet title="한 문제씩 답하기" onClose={onClose}>
       <div className="gap-one">
-        <AskSky n={now ? Math.min(count, first - 1) : first} of={first} say={["질문에 다 답했어요.", "개를 답했어요", "답할 때마다 별이 켜져요"]} />
+        <AskSky n={now ? Math.min(count, first - 1) : first} of={first} say={["다 답했어요.", "개 답함", "답할 때마다 별이 켜져요"]} />
         {now ? (
           item(now, { mic, later: () => setLate([...late, now.id]) })
         ) : (

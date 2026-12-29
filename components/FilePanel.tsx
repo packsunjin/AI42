@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Upload } from "lucide-react";
 import Time from "./Time";
 
 type FileItem = {
@@ -47,7 +48,7 @@ export default function FilePanel({
     if (list.length === 0) return;
     setStatus("올리는 중…");
     for (const file of list) {
-      if (file.size > MAX) return setStatus(`⚠ ${file.name}: ${maxMB}MB를 넘어요.`);
+      if (file.size > MAX) return setStatus(`${file.name}: ${maxMB}MB까지 올릴 수 있어요.`);
       const form = new FormData();
       form.append("file", file);
       const res = await fetch(`/api/teams/${teamId}/files`, {
@@ -56,7 +57,7 @@ export default function FilePanel({
       });
       if (!res.ok)
         return setStatus(
-          "⚠ " + ((await res.json().catch(() => ({}))).error ?? "업로드 실패"),
+          (await res.json().catch(() => ({}))).error ?? "올리지 못했어요.",
         );
     }
     setStatus("");
@@ -68,83 +69,61 @@ export default function FilePanel({
     const res = await fetch(`/api/files/${f.id}`, { method: "DELETE" });
     if (!res.ok)
       setStatus(
-        "⚠ " + ((await res.json().catch(() => ({}))).error ?? "삭제 실패"),
+        (await res.json().catch(() => ({}))).error ?? "지우지 못했어요.",
       );
     router.refresh();
   }
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <h2>자료실</h2>
-        <span className="badge">{files.length}개</span>
-      </div>
-      {!readOnly && (
-        <>
-          <label
-            className={"dropzone" + (over ? " over" : "")}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOver(false);
-              uploadFiles(Array.from(e.dataTransfer.files));
-            }}
-          >
-            <input
-              type="file"
-              multiple
-              aria-label="파일 올리기"
-              className="sr-only"
-              onChange={(e) => upload(e.currentTarget)}
-            />
-            <span className="dz-icon" aria-hidden>+</span>
-            <span>
-              <b>파일을 끌어다 놓거나 눌러서 올리기</b>
-              <small>한 개에 {maxMB}MB까지, 여러 개 한꺼번에 돼요</small>
-            </span>
+    <section
+      className={"ui-sheet file-sheet" + (over ? " over" : "")}
+      aria-labelledby="files-h"
+      onDragOver={readOnly ? undefined : (e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={readOnly ? undefined : (e) => {
+        e.preventDefault();
+        setOver(false);
+        uploadFiles(Array.from(e.dataTransfer.files));
+      }}
+    >
+      <div className="ui-sheet-head">
+        <h2 id="files-h">
+          자료{files.length > 0 && <span className="ui-num">{files.length}</span>}
+        </h2>
+        {!readOnly && (
+          <label className="btn btn-sm file-pick">
+            <input type="file" multiple aria-label="파일 올리기" className="sr-only" onChange={(e) => upload(e.currentTarget)} />
+            <Upload size={16} aria-hidden /> 올리기
           </label>
-          {status && (
-            <p
-              className={status.startsWith("⚠") ? "" : "muted"}
-              role={status.startsWith("⚠") ? "alert" : undefined}
-            >
-              {status}
-            </p>
-          )}
-        </>
+        )}
+      </div>
+      {status && (
+        <p className="ui-meta" role={status.startsWith("올리는") ? "status" : "alert"}>
+          {status}
+        </p>
       )}
       {files.length === 0 ? (
-        <p className="empty">올린 파일이 없어요.</p>
+        <p className="ui-empty">올린 파일이 없어요.</p>
       ) : (
-        <ul className="list">
+        <ul className="ui-list">
           {files.map((f) => (
-            <li key={f.id}>
-              <span className="icon icon-file">
+            <li key={f.id} className="ui-row">
+              <span className="file-ext" aria-hidden>
                 {(f.name.split(".").pop() ?? "").slice(0, 4).toUpperCase()}
               </span>
-              <div className="grow">
-                <a
-                  href={`/api/files/${f.id}`}
-                  download={f.name}
-                  className="title"
-                >
+              <div className="ui-row-main">
+                <a href={`/api/files/${f.id}`} download={f.name} className="ui-row-title">
                   {f.name}
                 </a>
-                <small>
-                  {f.uploader_name}, {fmtSize(f.size)},{" "}
-                  <Time value={f.created_at} />
-                </small>
+                <span className="ui-row-meta">
+                  {f.uploader_name}, {fmtSize(f.size)}, <Time value={f.created_at} />
+                </span>
               </div>
               {!readOnly && (f.uploader_id === meId || isOwner) && (
-                <button
-                  type="button"
-                  className="btn-sm btn-danger"
-                  onClick={() => remove(f)}
-                >
+                <button type="button" className="btn-sm btn-quiet" onClick={() => remove(f)}>
                   삭제
                 </button>
               )}

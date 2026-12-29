@@ -21,49 +21,39 @@ export default async function MeetPage({ params }: { params: Promise<{ id: strin
   const view = meetView(team.id);
 
   return (
-    <main>
-      <Link href={`/teams/${team.id}`} className="crumb">
-        {team.name}
-      </Link>
-      <div className="page-head">
-        <div>
-          <h1>모일 시간</h1>
-          <p>모둠원마다 되는 때를 누르면 다 같이 되는 때를 찾아 줘요. 정하면 채팅과 알림으로 알리고 폰 달력에도 들어가요.</p>
-        </div>
-      </div>
-
+    <>
       {view.meets.length > 0 && (
-        <section className="card" id="set">
-          <h2>정한 모임</h2>
-          <ul className="list">
+        <section className="ui-sheet" id="set">
+          <div className="ui-sheet-head">
+            <h2>정한 모임</h2>
+            <Link href="/notifications#cal">폰 달력에 넣기</Link>
+          </div>
+          <ul className="ui-list">
             {view.meets.map((m) => (
-              <li key={m.id}>
-                <span className="grow">
-                  {whenLabel(m.day, m.from, m.to)}
-                  {m.place && `, ${m.place}`} <small className="muted">{m.who}님이 정함</small>
+              <li key={m.id} className="ui-row">
+                <span className="ui-row-main">
+                  <span className="ui-row-title">
+                    {whenLabel(m.day, m.from, m.to)}
+                    {m.place && `, ${m.place}`}
+                  </span>
+                  <span className="ui-row-meta">{m.who}</span>
                 </span>
                 {!teacher && (
                   <form action={cancelMeet.bind(null, team.id, m.id)}>
-                    <ConfirmSubmit label="취소" question={`${whenLabel(m.day, m.from, m.to)} 모임을 취소할까요? 모둠원에게 알려요.`} className="btn btn-sm" />
+                    <ConfirmSubmit label="취소" question={`${whenLabel(m.day, m.from, m.to)} 모임을 취소할까요? 모둠원에게 알려요.`} className="btn btn-sm btn-quiet" />
                   </form>
                 )}
               </li>
             ))}
           </ul>
-          <p className="muted">
-            폰 달력에 넣으려면 <Link href="/notifications#cal">알림 화면의 폰 달력에 넣기</Link>를 한 번 해 두세요.
-          </p>
         </section>
       )}
 
-      <section className="card meet-card" id="free">
-        <MeetGrid teamId={team.id} me={user.id} canEdit={!teacher} initial={view} setMeet={setMeet.bind(null, team.id)} />
-      </section>
+      <MeetGrid teamId={team.id} me={user.id} canEdit={!teacher} initial={view} setMeet={setMeet.bind(null, team.id)} />
 
       {!teacher && (
-        <section className="card" id="own">
-          <h2>직접 정하기</h2>
-          <p className="muted">표에 없는 날이나 시간에 모이려면 여기서 정하세요.</p>
+        <details className="ui-sheet meet-own" id="own">
+          <summary>직접 정하기</summary>
           <ActionForm
             action={setMeet.bind(null, team.id)}
             submit="이때 모이기"
@@ -71,11 +61,11 @@ export default async function MeetPage({ params }: { params: Promise<{ id: strin
               { name: "day", label: "날", type: "date", required: true, value: view.days[0] },
               { name: "from", label: "시작", options: hours(6, 23), value: "16" },
               { name: "to", label: "끝", options: hours(7, 24), value: "18" },
-              { name: "place", label: "장소 (안 적어도 돼요)" },
+              { name: "place", label: "장소 (선택)" },
             ]}
           />
-        </section>
+        </details>
       )}
-    </main>
+    </>
   );
 }

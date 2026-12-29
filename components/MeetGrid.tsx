@@ -161,12 +161,12 @@ export default function MeetGrid({
 
   return (
     <>
-      <h2>되는 때 고르기</h2>
-      <p className="muted">
-        {canEdit
-          ? "모일 수 있는 때를 누르세요. 다시 누르면 지워져요. 위쪽 날짜나 왼쪽 시간을 누르면 그 줄이 한꺼번에 바뀌어요. 칸의 숫자는 그때 되는 사람 수예요."
-          : "모둠원이 고른 되는 때예요. 칸의 숫자는 그때 되는 사람 수예요."}
-      </p>
+      <section className="ui-sheet meet-card" id="free">
+      <div className="ui-sheet-head">
+        <h2>되는 때</h2>
+        {canEdit && saved === "saving" && <span className="ui-meta" role="status">저장 중</span>}
+        {canEdit && saved === "saved" && <span className="ui-meta" role="status">저장됨</span>}
+      </div>
       <div className="meet-wrap">
         <table className="meet-grid">
           <thead>
@@ -202,15 +202,13 @@ export default function MeetGrid({
           ? `${dayLabel(f[1])} ${hourLabel(Number(f[2]))}: ` +
             (fIds.length ? `${who(fIds).join(", ")} 돼요` : "아무도 안 돼요") +
             (fIds.length && fIds.length < n ? ` (안 됨: ${who(view.people.map((p) => p.id).filter((id) => !fIds.includes(id))).join(", ")})` : "")
-          : "칸을 누르거나 위에 올리면 누가 되는지 보여요."}
+          : "\u00a0"}
       </p>
-      {canEdit && (
-        <p className="muted" role="status">
-          {saved === "saving" && "저장하는 중…"}
-          {saved === "saved" && "저장했어요. 모둠원 화면에도 바로 보여요."}
-          {saved === "fail" && (
+      {canEdit && saved === "fail" && (
+        <p className="ui-meta" role="alert">
+          {(
             <>
-              ⚠ 저장하지 못했어요.{" "}
+              저장하지 못했어요.{" "}
               <button type="button" className="btn btn-sm" onClick={() => save(now.current)}>
                 다시 저장
               </button>
@@ -218,9 +216,13 @@ export default function MeetGrid({
           )}
         </p>
       )}
-      {none.length > 0 && <p className="muted">아직 안 고른 사람: {none.map((p) => (p.id === me ? `${p.name}(나)` : p.name)).join(", ")}</p>}
+      {none.length > 0 && <p className="ui-meta">안 고름: {none.map((p) => (p.id === me ? `${p.name}(나)` : p.name)).join(", ")}</p>}
+      </section>
 
-      <h2>모이기 좋은 때</h2>
+      <section className="ui-sheet">
+      <div className="ui-sheet-head">
+        <h2>모이기 좋은 때</h2>
+      </div>
       {view.best.length ? (
         <form
           className="form"
@@ -248,11 +250,11 @@ export default function MeetGrid({
             <>
               <p>
                 <label>
-                  장소 (안 적어도 돼요)
-                  <input name="place" maxLength={40} placeholder="예: 도서관 3층, 온라인" />
+                  장소 (선택)
+                  <input name="place" maxLength={40} placeholder="도서관 3층" />
                 </label>
               </p>
-              {state?.error && <p role="alert">⚠ {state.error}</p>}
+              {state?.error && <p role="alert">{state.error}</p>}
               {state?.message && <p role="status">{state.message}</p>}
               <button type="submit" disabled={pending}>
                 {pending ? "정하는 중…" : "이때 모이기"}
@@ -261,8 +263,9 @@ export default function MeetGrid({
           )}
         </form>
       ) : (
-        <p className="muted">{n > 1 ? "두 명 이상 되는 때가 아직 없어요. 모둠원마다 되는 때를 눌러 주세요." : "되는 때를 누르면 여기에 모이기 좋은 때가 나와요."}</p>
+        <p className="ui-empty">아직 없어요.</p>
       )}
+      </section>
     </>
   );
 }

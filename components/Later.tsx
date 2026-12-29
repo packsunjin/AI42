@@ -7,7 +7,7 @@ import Sheet from "./Sheet";
 /** 받지 못한 창 대신 여는 창 */
 const Missed = ({ onClose }: { onClose?: () => void }) => (
   <Sheet title="창을 열지 못했어요" onClose={() => onClose?.()}>
-    <p>이 창을 받지 못했어요. 인터넷을 확인하고 화면을 새로고침한 뒤 다시 열어 주세요.</p>
+    <p>인터넷을 확인하고 새로고침해 주세요.</p>
   </Sheet>
 );
 

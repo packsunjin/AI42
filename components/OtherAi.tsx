@@ -116,7 +116,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
         stop.current.signal.aborted
           ? "여기까지 썼어요. 못 쓴 칸은 메모 그대로예요. 읽어 보고 넣을 곳을 고르세요."
           : !out.of
-            ? "다듬을 메모가 없어서 빈 칸에 쓸 것만 적었어요. 칸마다 메모를 적고 다시 해 보세요."
+            ? "다듬을 메모가 없어요. 칸마다 메모를 적고 다시 눌러 주세요."
             : `다 썼어요. 메모 ${out.of}문장 가운데 ${out.ai}문장을 AI가 다듬었고, 뜻이 바뀔 만한 문장은 말끝만 고쳤어요. 읽어 보고 넣을 곳을 고르세요.`,
       );
     } catch (e) {
@@ -168,7 +168,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
           <p className="muted">{JOBS.find((j) => j.id === job)!.say}</p>
           {job === "draft" && none && (
             <p className="banner">
-              아직 적은 재료가 없어요. 이대로 부탁하면 AI가 지어내요. <button type="button" className="btn-sm" onClick={onAsk}>질문에 답하면서 재료 적기</button>
+              적은 재료가 없어요. <button type="button" className="btn-sm" onClick={onAsk}>질문에 답하면서 재료 적기</button>
             </p>
           )}
           <label>
@@ -177,7 +177,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
               rows={3}
               value={more}
               maxLength={3000}
-              placeholder={job === "draft" ? "생각나는 대로 편하게 적어요. 예: 5월에 셋이서 했고 전압은 0.9V 나왔어" : "예: 결과 칸은 건드리지 마"}
+              placeholder={job === "draft" ? "생각나는 대로" : "더 부탁할 것"}
               onChange={(e) => (setMore(e.target.value), keep({ more: e.target.value }))}
             />
           </label>
@@ -191,7 +191,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
           {job !== "fit" && <div className="here-write">
             {here === "ask" ? (
               <p>
-                처음 한 번 글 쓰는 AI({WRITER_SIZE})를 받아요. 와이파이에서 받으세요. 받은 뒤에는 인터넷 없이도 쓰고, 글은 이 기기 밖으로 나가지 않아요.{" "}
+                글 쓰는 AI({WRITER_SIZE})를 한 번 받아요. 와이파이에서 받으세요. 글은 이 기기 밖으로 나가지 않아요.{" "}
                 <button type="button" className="btn-primary" onClick={() => writeHere(true)}>받고 쓰기</button>
               </p>
             ) : here === "load" ? (
@@ -201,9 +201,9 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
             ) : (
               <button type="button" className="btn-primary" disabled={here === "write"} onClick={() => writeHere()}>이 기기 AI로 쓰기</button>
             )}
-            <small>돈도 키도 필요 없어요. 칸마다 적은 메모를 문장으로 다듬고, 없는 내용은 지어내지 않아요. 작은 AI라 틀릴 수 있으니 꼭 읽어 보세요.</small>
+            <small>틀릴 수 있으니 꼭 읽어 보세요</small>
           </div>}
-          <p>또는 쓰던 AI에 부탁하기: 누르면 부탁글이 복사되고 그 AI가 열려요.</p>
+          <p className="ui-meta">쓰던 AI에 부탁글 복사</p>
           <div className="row">
             {AIS.map((a) =>
               SITES[a] ? (
@@ -226,7 +226,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
             <summary>부탁글 보기</summary>
             <textarea readOnly rows={8} aria-label="부탁글" value={request} />
           </details>
-          <small>친구 이름이나 학번이 글에 있으면 지우고 보내세요. AI마다 쓸 수 있는 나이가 다르니 학교에서 정해 준 게 있으면 그걸 쓰세요.</small>
+          <small>친구 이름이나 학번은 지우고 보내세요</small>
         </>
       ) : (
         <>
@@ -242,7 +242,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
             rows={6}
             aria-label="받은 글"
             value={raw}
-            placeholder="AI가 써 준 글을 통째로 붙여 넣으세요"
+            placeholder="받은 글 붙여 넣기"
             onChange={(e) => (setRaw(e.target.value), setWhere(undefined))}
           />
           {!raw && (
@@ -282,7 +282,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
                   진짜인지 하나씩 물어볼게요.
                 </p>
               )}
-              {look.lost.length > 0 && <p role="alert">⚠ 지금 글에 있던 숫자가 없어져요: {look.lost.join(", ")}</p>}
+              {look.lost.length > 0 && <p role="alert">없어지는 숫자: {look.lost.join(", ")}</p>}
             </>
           )}
         </>

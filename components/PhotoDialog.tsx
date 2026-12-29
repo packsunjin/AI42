@@ -86,7 +86,7 @@ export default function PhotoDialog({ docId, teamId, start, onSave, onRemove, on
         )}
         <span>
           <b>{file || name ? "다른 사진으로 바꾸기" : "사진 찍거나 고르기"}</b>
-          <small>줄여서 자료실에 올려요. 찍은 곳 정보는 지워요</small>
+          <small>찍은 곳 정보는 지워요</small>
         </span>
       </label>
       {names.length > 0 && (
@@ -104,7 +104,7 @@ export default function PhotoDialog({ docId, teamId, start, onSave, onRemove, on
       )}
       <label>
         사진 설명
-        <input value={title} maxLength={100} placeholder="예: 감자에 전극을 꽂은 모습 (5월 12일)" onChange={(e) => setTitle(e.target.value)} />
+        <input value={title} maxLength={100} placeholder="사진 설명" onChange={(e) => setTitle(e.target.value)} />
       </label>
       {msg && <p role="status">{msg}</p>}
       <div className="row sheet-foot">

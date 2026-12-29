@@ -301,24 +301,24 @@ export default function GapPanel({
       )}
       {has(g) &&
         (right(g) ? (
-          <small>맞으면 글은 그대로 둬요.</small>
+          <small>글은 그대로</small>
         ) : isNo(said(g)) ? (
-          <small>{drops(g) ? (isUnsure(said(g)) ? "모르는 내용이면 이 문장은 빼는 게 나아요." : "없는 일이면 이 문장은 빼는 게 나아요.") : "모르면 글은 그대로 두고 넘어가요."}</small>
+          <small>{drops(g) ? "이 문장은 빼는 게 좋아요" : "글은 그대로"}</small>
         ) : (
           <div className="gap-new">
             {g.note?.(said(g)) ? (
-              <small role="alert">⚠ {g.note(said(g))}</small>
+              <small role="alert">{g.note(said(g))}</small>
             ) : drafts[g.id] ? (
-              <small>{drafts[g.id].ai ? "답을 AI가 이은 문장이에요. 고쳐도 돼요." : "이렇게 들어가요. 고쳐도 돼요."}</small>
+              <small>{drafts[g.id].ai ? "AI가 이은 문장" : "들어갈 문장"}</small>
             ) : tidy(g) || plain.includes(g.id) ? (
               <small>
-                {tidy(g) ? "글자리 AI가 답을 다듬었어요. 고쳐도 돼요. " : "적은 대로 넣어요. "}
+                {tidy(g) ? "다듬은 문장 " : "적은 대로 "}
                 <button type="button" className="btn-sm btn-ghost" onClick={() => setPlain((p) => (p.includes(g.id) ? p.filter((k) => k !== g.id) : [...p, g.id]))}>
                   {tidy(g) ? "내가 쓴 대로" : "다듬은 대로"}
                 </button>
               </small>
             ) : (
-              <small>이렇게 들어가요. 고쳐도 돼요.</small>
+              <small>들어갈 문장</small>
             )}
             <textarea
               aria-label="들어갈 문장"
@@ -330,7 +330,7 @@ export default function GapPanel({
               }}
             />
             {drafts[g.id]?.ai && newNumbers(g.quote + answers[g.id], drafts[g.id].text).length > 0 && (
-              <small role="alert">⚠ 답에 없던 숫자가 들어갔어요: {newNumbers(g.quote + answers[g.id], drafts[g.id].text).join(", ")}</small>
+              <small role="alert">답에 없던 숫자: {newNumbers(g.quote + answers[g.id], drafts[g.id].text).join(", ")}</small>
             )}
           </div>
         ))}
@@ -355,15 +355,15 @@ export default function GapPanel({
 
   return (
     <section className={open && gaps.length ? "card gaps open" : "card gaps"} id="gaps">
-      <h2>빈 곳 {gaps.length}곳</h2>
+      <h2>빈 곳<span className="ui-num">{gaps.length}</span></h2>
       {gaps.length === 0 ? (
         !getText().trim() ? (
-          <p className="empty">초안을 붙여 넣으면 우리만 답할 수 있는 곳을 찾아 줘요.</p>
+          <p className="ui-empty">빈 곳이 없어요</p>
         ) : left > 0 ? (
-          <p className="empty">빈 곳이 없어요. 아래 내기 전 점검에서 고칠 곳 {left}곳만 보면 돼요.</p>
+          <p className="ui-empty">빈 곳이 없어요. 점검 {left}곳</p>
         ) : (
           <>
-            <p className="empty">빈 곳이 없어요. 완성본에서 받아 내면 돼요.</p>
+            <p className="ui-empty">빈 곳이 없어요</p>
             <Link href={`/docs/${docId}/paper`} className="btn btn-primary">완성본 보기</Link>
           </>
         )
@@ -377,11 +377,7 @@ export default function GapPanel({
         </>
       ) : (
         <>
-          <small>
-            짧게 답하면 그 자리에 문장으로 들어가요. 답한 말만 넣어요.
-            <br />
-            {standardOf(kind).label} 기준({updatedLabel()}). 찾기와 다듬기는 이 기기에서 해요.
-          </small>
+          <small className="ui-meta">{standardOf(kind).label} 기준, {updatedLabel()}</small>
           <div className="gap-list" ref={list}>
             {shown.map((g) => item(g))}
             {!all && gaps.length > SHOWN && (
@@ -422,7 +418,7 @@ export default function GapPanel({
           end={
             <>
               {onAi ? (
-                <button type="button" className="btn-primary" onClick={onAi}>이 재료로 쓰던 AI에게 초안 부탁하기</button>
+                <button type="button" className="btn-primary" onClick={onAi}>쓰던 AI로 초안 쓰기</button>
               ) : (
                 <Link href={`/docs/${docId}/paper`} className="btn btn-primary">완성본 보기</Link>
               )}

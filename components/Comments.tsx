@@ -73,9 +73,9 @@ export default function Comments({
   }
 
   return (
-    <Fold id="comments" want={open || comments.length > 0 || !!quote} title={<h2>댓글{comments.length ? ` ${comments.filter((c) => !c.resolved).length}개` : ""}</h2>}>
+    <Fold id="comments" want={open || comments.length > 0 || !!quote} title={<h2>댓글{comments.length > 0 && <span className="ui-num">{comments.filter((c) => !c.resolved).length}</span>}</h2>}>
       {comments.length === 0 && (
-        <p className="empty">댓글이 없어요. 문서에서 글을 드래그하면 그 부분에 댓글을 달 수 있어요.</p>
+        <p className="ui-empty">댓글이 없어요</p>
       )}
       <ul className="comments">
         {comments.map((c) => (
@@ -86,7 +86,7 @@ export default function Comments({
                 {c.via_ai ? "의 AI" : ""}
               </b>
               {c.via_ai ? <span className="badge badge-ai">AI</span> : null}
-              {c.teacher ? <span className="badge badge-teacher">선생님 피드백</span> : null}
+              {c.teacher ? <span className="badge badge-teacher">선생님</span> : null}
               <small>
                 <Time value={c.created_at} />
               </small>
@@ -114,7 +114,7 @@ export default function Comments({
           )}
           <textarea
             aria-label="댓글"
-            placeholder="댓글을 남겨 주세요 (@이름으로 부르면 알림이 가요)"
+            placeholder="댓글, @이름으로 부르기"
             value={body}
             maxLength={2000}
             onChange={(e) => setBody(e.target.value)}
@@ -124,7 +124,7 @@ export default function Comments({
           </button>
         </form>
       )}
-      {error && <p role="alert">⚠ {error}</p>}
+      {error && <p role="alert">{error}</p>}
     </Fold>
   );
 }

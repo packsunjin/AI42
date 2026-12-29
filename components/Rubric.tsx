@@ -61,10 +61,9 @@ export default function Rubric({ docId, text, rubric, setRubric, due, spell, ask
   }
 
   return (
-    <Fold id="rubric" className="rubric" want={open || r.items.length > 0} title={<h2>채점 기준{r.items.length ? ` ${done}/${r.items.length}` : ""}</h2>}>
+    <Fold id="rubric" className="rubric" want={open || r.items.length > 0} title={<h2>채점 기준{r.items.length > 0 && <span className="ui-num">{done}/{r.items.length}</span>}</h2>}>
       {!r.items.length && !edit ? (
         <>
-          <small>선생님이 준 안내문이나 채점 기준표를 붙여 넣으면 기준마다 됐는지 봐 줘요.</small>
           <button type="button" className="btn-sm" onClick={() => setEdit(true)}>기준표 붙여 넣기</button>
         </>
       ) : !r.items.length || edit ? (
@@ -74,13 +73,12 @@ export default function Rubric({ docId, text, rubric, setRubric, due, spell, ask
             save(draft);
           }}
         >
-          <small>선생님이 준 수행평가 안내문이나 채점 기준표를 붙여 넣으면 기준마다 됐는지 봐 줘요. 글에 없는 건 빈 곳에서 물어봐요.</small>
           <textarea
             aria-label="채점 기준표"
             rows={5}
             maxLength={6000}
             value={draft}
-            placeholder={"예:\n1. 탐구 동기가 분명한가 (5점)\n2. 출처를 2개 이상 밝혔는가\n3. 분량 1,500자 이상"}
+            placeholder="한 줄에 기준 하나"
             onChange={(e) => setDraft(e.target.value)}
           />
           {draft.trim() && <small>{found ? `기준 ${found}개를 찾았어요.` : "기준을 못 찾았어요. 한 줄에 기준 하나씩 붙여 넣어 주세요."}</small>}

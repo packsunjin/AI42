@@ -89,15 +89,15 @@ export function todosOf(teamId: number, me: number, limit = 12): Todo[] {
     ).length;
     const offers = all("SELECT 1 FROM suggestions WHERE doc_id = ? AND status = 'pending'", d.id).length;
     const mine = p.writers.filter((w) => w === me).length;
-    const about = `약\u00a0${p.minutes}분이면 돼요.${mine && crew > 1 ? ` ${mine}개는 내가 쓴 곳이에요.` : ""}${left !== null && left <= 1 ? " 쉬운 것부터 나와요." : ""}`;
+    const about = `약\u00a0${p.minutes}분${mine && crew > 1 ? `, 내가 쓴 곳 ${mine}` : ""}`;
     const [rank, head, say, go, to] = (
-      feedback ? [0, `선생님 피드백 ${feedback}개 보기`, "고친 다음 해결로 바꾸면 여기서 사라져요.", "피드백 보기", "#comments"]
-      : offers ? [1, `AI 제안 ${offers}개 정하기`, "받아들여야 글에 들어가요.", "제안 보기", "#suggestions"]
-      : p.blank ? [4, "글 시작하기", "질문에 답하거나, AI가 써 준 글을 넣으면 돼요.", "시작하기", ""]
-      : p.news ? [2, `AI가 보탠 것 ${p.news}개 확인하기`, "우리가 적은 적 없는 말이에요. 맞는지만 눌러 주면 돼요.", "확인하기", "#ask"]
+      feedback ? [0, `선생님 피드백 ${feedback}개 보기`, "", "피드백 보기", "#comments"]
+      : offers ? [1, `AI 제안 ${offers}개 정하기`, "", "제안 보기", "#suggestions"]
+      : p.blank ? [4, "글 시작하기", "", "시작하기", ""]
+      : p.news ? [2, `AI가 보탠 것 ${p.news}개 확인하기`, "", "확인하기", "#ask"]
       : p.asks ? [3, `빈 곳 ${p.asks}개에 답하기`, about, "답하기", "#ask"]
-      : p.gaps ? [3, `글자 수 맞추기`, `정해진 글자 수와 안 맞는 칸이 ${p.gaps}개 있어요.`, "맞추기", "#gaps"]
-      : [9, "완성본 받기", "빈 곳이 없어요. 파일로 받아서 내면 돼요.", "완성본 보기", "/paper"]
+      : p.gaps ? [3, `글자 수 맞추기`, `안 맞는 칸 ${p.gaps}`, "맞추기", "#gaps"]
+      : [9, "완성본 받기", "", "완성본 보기", "/paper"]
     ) as [number, string, string, string, string];
     const talk: [string, string][] = NO_DECK.includes(d.kind) ? [] : [[deckOfDoc(d.id) ? "발표" : "발표 만들기", `${url}/slides`]];
     out.push({
@@ -109,8 +109,8 @@ export function todosOf(teamId: number, me: number, limit = 12): Todo[] {
   }
   const did = doneTasks(teamId).filter((t) => !t.seen && t.user_id !== me);
   if (did.length)
-    out.push({ id: `did:${teamId}`, head: `친구가 한 일 ${did.length}개 확인하기`, from: team, say: "맞으면 맞아요를 눌러 주세요.", go: "확인하기", href: `/teams/${teamId}/contrib#did`, more: [], due: null, order: 605 });
+    out.push({ id: `did:${teamId}`, head: `친구가 한 일 ${did.length}개 확인하기`, from: team, say: "", go: "확인하기", href: `/teams/${teamId}/contrib#did`, more: [], due: null, order: 605 });
   if (docs.length && crew < 2)
-    out.push({ id: `invite:${teamId}`, head: "친구 초대하기", from: team, say: "아직 혼자예요. 링크를 단톡방에 보내면 눌러서 바로 들어와요.", go: "초대하기", href: `/teams/${teamId}#members`, more: [], invite: invite_code, due: null, order: 606 });
+    out.push({ id: `invite:${teamId}`, head: "친구 초대하기", from: team, say: "", go: "초대하기", href: `/teams/${teamId}#members`, more: [], invite: invite_code, due: null, order: 606 });
   return out.sort((a, b) => a.order - b.order);
 }

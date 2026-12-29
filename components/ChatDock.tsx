@@ -33,7 +33,7 @@ export default function ChatDock({
   const shown = useRef(false);
   useEffect(() => {
     // 넓은 화면에 펴 둔 채팅은 늘 보이는 것
-    const wide = matchMedia("(min-width: 981px)");
+    const wide = matchMedia("(min-width: 1100px)");
     shown.current = open || (docked && wide.matches);
   }, [open, docked]);
   useEffect(
@@ -46,7 +46,7 @@ export default function ChatDock({
   useEffect(() => {
     // 알림의 "#chat" 주소로 오면 바로 연다 (넓은 화면에 펴 둔 채팅은 이미 보인다)
     const go = () => {
-      if (location.hash !== "#chat" || (docked && matchMedia("(min-width: 981px)").matches)) return;
+      if (location.hash !== "#chat" || (docked && matchMedia("(min-width: 1100px)").matches)) return;
       setOpen(true);
       setUnread(0);
     };

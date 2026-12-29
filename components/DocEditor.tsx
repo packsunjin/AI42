@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { lazyView } from "./Later";
-import { Bot, ImageIcon, Pencil, Table2, TriangleAlert } from "lucide-react";
+import { Bot, ImageIcon, ListChecks, MessageSquare, Pencil, Table2, TriangleAlert, X } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, writeHint, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
@@ -32,6 +32,11 @@ import { checkRecord, countText, type Flag } from "@/lib/neis";
 import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
 import { setDocKind } from "@/app/actions";
 import { isBlank } from "@/lib/request";
+
+type Tab = "gaps" | "talk" | "check" | "space" | "ai";
+/** 알림·완성본에서 주소 끝 #id 로 오면 그 묶음이 든 탭을 연다 */
+const HASH_TAB: Record<string, Tab> = { "#comments": "talk", "#suggestions": "talk", "#spell": "check", "#rubric": "check", "#sources": "check" };
+const WIDE = "(min-width: 981px)";
 
 /** 글에 그대로 붙여 넣은 긴 글. old: 그 자리에 있던 글 */
 type Pasted = { text: string; old: string };
@@ -75,6 +80,8 @@ export default function DocEditor({
   rubric: rubricAt = "",
   guide = {},
   due = null,
+  head,
+  actions,
 }: {
   docId: number;
   teamId: number;
@@ -94,6 +101,8 @@ export default function DocEditor({
   rubric?: string; // 붙여 넣은 채점 기준표 (lib/rubric.ts)
   guide?: Record<string, string>; // 받은 양식의 칸마다 안내 (lib/formFit.ts). 빈 칸에 흐리게
   due?: string | null; // 내는 날
+  head?: React.ReactNode; // 위 줄 왼쪽: 뒤로, 제목 (문서 화면이 서버에서 그린다)
+  actions?: React.ReactNode; // 위 줄 오른쪽: 다른 화면, ⋯
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [early] = useState(tapped);
@@ -134,6 +143,10 @@ export default function DocEditor({
   const [other, setOther] = useState<{ got?: boolean; pasted?: Pasted } | null>(null); // 쓰던 AI 창
   const [put, setPut] = useState<{ id: number; say: string } | null>(null); // 방금 넣은 받은 글
   const [start, setStart] = useState(blank && !readOnly); // 어떻게 시작할지 묻기
+  // 옆 칸 탭. 넓은 화면에서는 늘 보이고, 폰에서는 sheet 가 참일 때 아래에서 올라온다
+  const [tab, setTab] = useState<Tab>(readOnly ? "talk" : "gaps");
+  const [sheet, setSheet] = useState(false);
+  const show = (t: Tab) => (setTab(t), setSheet(true));
   const link = useRef<{ settle: () => Promise<boolean>; apply: (update: Uint8Array) => void }>(null);
   // 표와 사진 (lib/blocks.ts). at: 고치는 표의 원래 글. 비어 있으면 새로 넣는다
   const [dialog, setDialog] = useState<{ mode: "table" | "photo"; block: Block | null; at: string } | null>(null);
@@ -165,6 +178,12 @@ export default function DocEditor({
     if (one) setOne(true);
     else openGaps();
   }, [calm, readOnly]);
+  useEffect(() => {
+    const go = () => HASH_TAB[location.hash] && show(HASH_TAB[location.hash]);
+    go();
+    addEventListener("hashchange", go);
+    return () => removeEventListener("hashchange", go);
+  }, []);
   const lastFetch = useRef(0);
   const loadAuthors = useCallback(async () => {
     lastFetch.current = Date.now();
@@ -556,7 +575,7 @@ export default function DocEditor({
     const box = document.querySelector(`.backdrop [data-line="${line}"]`)?.getBoundingClientRect();
     const paper = document.querySelector(".paper")?.getBoundingClientRect();
     if (!box || !paper) return;
-    const bar = 60 + (document.querySelector(".paper-bar")?.clientHeight ?? 0);
+    const bar = (document.querySelector(".doc-bar")?.getBoundingClientRect().bottom ?? 56) + (document.querySelector(".paper-bar")?.clientHeight ?? 0);
     if (!always && box.top >= bar && box.bottom <= window.innerHeight - 40) return;
     const top = always ? box.top - bar - 24 : Math.max(box.top - bar - 60, paper.top - 76); // 질문 칸이 화면 위로 밀리지 않게
     window.scrollTo({ top: top + window.scrollY, behavior: "smooth" });
@@ -587,15 +606,13 @@ export default function DocEditor({
   function showGap(id: string) {
     setGapOn(id);
     const g = gaps.find((x) => x.id === id);
-    if (!g || !window.matchMedia("(min-width: 981px)").matches) return;
+    if (!g || !window.matchMedia(WIDE).matches) return;
     showLine(calm.slice(0, g.start).split("\n").length - 1, false);
   }
   function openGaps() {
     setGapsOpen(true);
     setPasted(null);
-    // 넓은 화면에서는 글과 질문이 나란히 다 보이는 자리로, 휴대폰에서는 글 아래에 있는 질문으로
-    const wide = window.matchMedia("(min-width: 981px)").matches;
-    setTimeout(() => document.querySelector(wide ? ".doc-layout" : "#gaps")?.scrollIntoView({ behavior: "smooth" }), 60);
+    show("gaps");
   }
 
   /** 그냥 붙여 넣은 글을 도로 뺀 문서로 만드는 편집 */
@@ -656,7 +673,7 @@ export default function DocEditor({
     const n = out.added.length;
     setPut({ id: out.id, say: `${d.via} 글을 ${out.got > 1 ? `${out.got}칸에 나눠 ` : ""}넣었어요. ${n ? `AI가 보탠 것 ${n}개가 진짜인지 물어볼게요.` : "AI가 보탠 숫자나 출처는 없어요."}` });
     setGapOn(findGaps(now, kind, kept, extra, out.added, needsOf(now))[0]?.id ?? "");
-    if (window.matchMedia("(min-width: 981px)").matches) openGaps();
+    if (window.matchMedia(WIDE).matches) openGaps();
     else setOne(true);
   }
 
@@ -1158,13 +1175,10 @@ export default function DocEditor({
               spell: () => {
                 if (count.noSpace < 80) return false;
                 setSpellWant(true);
-                setTimeout(() => document.getElementById("spell")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50);
+                show("check");
                 return true;
               },
-              gaps: () => {
-                openGaps();
-                setTimeout(() => document.getElementById("gaps")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50);
-              },
+              gaps: openGaps,
               one: () => {
                 openGaps();
                 setOne(true);

@@ -80,9 +80,8 @@ export default function TableDialog({ start, tone, onSave, onRemove, onClose }: 
     <Sheet title={start ? "표 고치기" : "표 만들기"} onClose={onClose} wide>
       <label>
         표 제목
-        <input value={title} maxLength={100} placeholder="예: 소금물 농도에 따른 발아율" onChange={(e) => setTitle(e.target.value)} />
+        <input value={title} maxLength={100} placeholder="표 제목" onChange={(e) => setTitle(e.target.value)} />
       </label>
-      <p className="muted">엑셀, 구글 시트, 한글에서 복사한 표를 칸에 붙이면 칸마다 들어가요. 단위는 첫 줄에 괄호로 적어요.</p>
       <div className="grid-scroll">
         <table className="table-grid" ref={grid}>
           <tbody>
@@ -129,7 +128,6 @@ export default function TableDialog({ start, tone, onSave, onRemove, onClose }: 
 
       <h3>그래프</h3>
       {!data ? (
-        <p className="muted">숫자를 적으면 그래프로 그릴 수 있어요.</p>
       ) : (
         <>
           <div className="seg" role="radiogroup" aria-label="그래프 모양">
@@ -164,7 +162,7 @@ export default function TableDialog({ start, tone, onSave, onRemove, onClose }: 
       {lines.length > 0 && (
         <>
           <h3>표 아래에 넣을 문장</h3>
-          <p className="muted">표에 있는 숫자로만 만들었어요. 왜 그렇게 나왔는지는 직접 써야 해요.</p>
+          <p className="ui-meta">까닭은 직접 쓰기</p>
           {lines.map((s) => (
             <label key={s} className="tick">
               <input type="checkbox" checked={said.includes(s)} onChange={() => setSaid(said.includes(s) ? said.filter((x) => x !== s) : [...said, s])} /> {s}

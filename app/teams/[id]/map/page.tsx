@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor } from "@/lib/teams";
@@ -23,28 +22,18 @@ export default async function TeamMapPage({ params }: { params: Promise<{ id: st
   const top = keywords(all, 5, Object.values(people).map((p) => p.name));
 
   return (
-    <main>
-      <Link href={`/teams/${team.id}`} className="crumb">
-        {team.name}
-      </Link>
-      <div className="page-head">
-        <div>
-          <h1>모둠 키워드 우주</h1>
-          <p>
-            문서 {sources.length}개를 합쳐서 그렸어요. 큰 별은 모둠이 많이 쓴 말, 선은 같은 문장에 함께 나온 말이에요.
-          </p>
-        </div>
+    <section className="ui-sheet team-map" aria-labelledby="map-h">
+      <div className="ui-sheet-head">
+        <h2 id="map-h">키워드 우주</h2>
       </div>
       {top.length < 3 ? (
-        <p className="empty card">문서에 문장이 더 쌓이면 모둠의 생각이 별자리로 이어져요.</p>
+        <p className="ui-empty">아직 키워드가 없어요.</p>
       ) : (
         <>
           <TeamSpace teamId={team.id} serverAi={serverAiEnabled() && hasPass(team.id)} title={team.name} sources={sources} career={user.career} owners={owners} people={people} />
-          <p className="muted" style={{ marginTop: 12 }}>
-            가장 많이 쓴 말: {top.map((k) => `${k.word} ${k.n}번`).join(", ")}. 별을 누르면 이어진 별만 밝아져요.
-          </p>
+          <p className="ui-meta map-top">많이 쓴 말: {top.map((k) => `${k.word} ${k.n}`).join(", ")}</p>
         </>
       )}
-    </main>
+    </section>
   );
 }
