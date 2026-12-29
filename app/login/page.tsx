@@ -8,7 +8,7 @@ import { login } from "../actions";
 import { loginByNumber } from "../people";
 
 /** 학교 컴퓨터처럼 여럿이 쓰는 기기: 창을 닫거나 4시간이 지나면 로그아웃 */
-const SHARED = { name: "shared", label: "공용 컴퓨터 (창을 닫으면 로그아웃)", type: "checkbox" };
+const SHARED = { name: "shared", label: "공용 컴퓨터", type: "checkbox" };
 
 /** by=number: 휴대폰에 뜬 숫자로, out: 로그아웃하거나 탈퇴(bye)하고 왔다 */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; out?: string; by?: string }> }) {
@@ -18,15 +18,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthShell>
       {out && <DropCopies />}
-      {out === "bye" && <p className="ui-banner">탈퇴했어요. 이름, 이메일, 비밀번호를 지웠어요.</p>}
+      {out === "bye" && <p className="ui-banner">탈퇴했어요.</p>}
       {by === "number" ? (
         <>
           <h1>휴대폰 숫자로 로그인</h1>
-          <p className="auth-sub">휴대폰 글자리의 나 탭에서 숫자를 받아요</p>
           <ActionForm
             action={loginByNumber.bind(null, safeNext(next))}
             submit="로그인"
-            fields={[{ name: "code", label: "숫자 여덟 자리", required: true, auto: "off", mode: "numeric" }, { ...SHARED, value: "1" }]}
+            fields={[{ name: "code", label: "숫자 8자리", required: true, auto: "off", mode: "numeric" }, { ...SHARED, value: "1" }]}
           />
           <p className="auth-links">
             <Link href={to("")}>이메일로 로그인</Link>
