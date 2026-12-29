@@ -69,7 +69,7 @@ export default function PushSwitch() {
       <span className="ui-row-main">
         <span className="ui-row-title">이 기기로 폰 알림</span>
         {st === "ios" && <span className="ui-row-meta">홈 화면에 추가한 앱에서 켤 수 있어요</span>}
-        {st === "denied" && <span className="ui-row-meta">브라우저 사이트 설정에서 알림을 허용하세요</span>}
+        {st === "denied" && <span className="ui-row-meta">브라우저에서 막혀 있어요</span>}
         {err && (
           <span className="ui-row-meta acc-err" role="alert">
             {err}

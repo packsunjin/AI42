@@ -40,7 +40,7 @@ export default async function RecordPage() {
         )}
       </div>
       {mine.length === 0 ? (
-        <p className="ui-sheet ui-empty">아직 기록이 없어요.</p>
+        <p className="ui-sheet ui-empty">기록이 없어요</p>
       ) : (
         mine.map(({ t, r }) => (
           <section key={t.id} className="ui-sheet">

@@ -25,7 +25,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   return (
     <main className="ui-page">
       <AutoRefresh seconds={live ? 20 : 0} />
-      <div className="ui-head">
+      <div className="ui-head acc-wrap">
         <Link href="/classes" className="ui-back" aria-label="수업 목록">
           <ChevronLeft size={22} aria-hidden />
         </Link>

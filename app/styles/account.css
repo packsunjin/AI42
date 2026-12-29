@@ -26,7 +26,7 @@ button.acc-row-btn:hover .ui-row-title { text-decoration: underline; text-underl
 .acc-wrap > .ui-row-main { min-width: 160px; }
 .acc-wrap > .ui-row-end { flex-wrap: wrap; }
 .cal-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.acc-err { color: var(--red); white-space: normal; }
+.acc-err { color: #c4262a; white-space: normal; }
 .acc-token-new { margin-top: 12px; }
 
 /* 알림: 안 읽은 줄 */
@@ -57,3 +57,4 @@ button.acc-row-btn:hover .ui-row-title { text-decoration: underline; text-underl
 .acc-state h1 { margin: 0 0 16px; font-size: 20px; }
 .acc-state > .ui-meta { margin: -8px 0 16px; }
 .acc-state > .ui-sheet { margin-top: 32px; text-align: left; }
+.ui-head.acc-wrap > h1 { min-width: 140px; }
