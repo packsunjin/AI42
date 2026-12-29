@@ -345,7 +345,7 @@ function sentencesOf(line: string, start: number) {
 const RECORD_KINDS = ["selfeval", "setuk", "autonomy", "club", "career", "behavior"];
 
 /** AI가 더 물은 것 (lib/gapAi.ts) */
-export type Extra = { quote: string; ask: string; hint: string };
+export type Extra = { quote: string; ask: string; hint: string; why?: string; replace?: boolean }; // replace: 막연한 문장을 답으로 바꿔 넣기
 
 /** added: 받은 글에 AI가 보탠 것 (lib/added.ts), more: 채점 기준표에 있는 것 (lib/rubric.ts 의 rubricNeeds) */
 export function findGaps(text: string, kind: string, hidden: ReadonlySet<string> = new Set(), extra: Extra[] = [], added: readonly string[] = [], more: readonly Need[] = []): Gap[] {
@@ -486,7 +486,7 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
 
   for (const x of extra) {
     const start = x.quote ? text.indexOf(x.quote) : -1;
-    if (start >= 0) add({ ...x, id: `ai:${hash(x.quote + x.ask)}`, group: 1, why: "AI가 더 물었어요", start, make: (a) => `${x.quote} ${toSentence(a, tone)}` });
+    if (start >= 0) add({ ...x, id: `ai:${hash(x.quote + x.ask)}`, group: 1, why: x.why ?? "AI가 더 물었어요", start, make: (a) => (x.replace ? toSentence(a, tone) : `${x.quote} ${toSentence(a, tone)}`) });
   }
 
   // 받은 글에만 있는 것. 숫자는 한 문장에 있는 것끼리 묶어서 묻는다

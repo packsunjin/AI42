@@ -170,7 +170,9 @@ function anchorFor(k: Item, real: Sent[]): Sent | undefined {
 export function criteriaExtras(text: string, kind: "report" | "record" = "report", max = 6, gen?: (s: string) => boolean): Extra[] {
   const asks = analyze(text, kind, gen).asks;
   const vague = asks.filter((a) => a.item === "generic").slice(0, 3);
-  return [...vague, ...asks.filter((a) => a.item !== "generic")].slice(0, max).map(({ quote, ask, hint }) => ({ quote, ask, hint }));
+  return [...vague, ...asks.filter((a) => a.item !== "generic")].slice(0, max).map(({ quote, ask, hint, item }) =>
+    item === "generic" ? { quote, ask, hint, why: "평가요소: 할 일이 안 보이는 문장", replace: true } : { quote, ask, hint, why: `평가요소: ${ITEMS[item as Item]?.name ?? item}` },
+  );
 }
 
 /** 역량 셋과 항목별 문장 수 (화면 요약용) */

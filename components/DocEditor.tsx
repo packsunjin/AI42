@@ -29,11 +29,16 @@ import { listen, streamUrl } from "@/lib/stream";
 import { copyKey, readCopy, writeCopy } from "@/lib/docCopy";
 import { missing, ownPart } from "@/lib/docSync";
 import { checkRecord, countText, type Flag } from "@/lib/neis";
+import { criteriaExtras } from "@/lib/criteria";
+import { genWith, loadModel, type Model } from "@/lib/criteriaModel";
+import CriteriaSummary from "@/components/CriteriaSummary";
+import RecordCheck from "@/components/RecordCheck";
+import OriginNote from "@/components/OriginNote";
 import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
 import { setDocKind } from "@/app/actions";
 import { isBlank } from "@/lib/request";
 
-type Tab = "gaps" | "talk" | "check" | "space" | "ai";
+type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai";
 /** 알림·완성본에서 주소 끝 #id 로 오면 그 묶음이 든 탭을 연다 */
 const HASH_TAB: Record<string, Tab> = { "#comments": "talk", "#suggestions": "talk", "#spell": "check", "#rubric": "check", "#sources": "check" };
 const WIDE = "(min-width: 981px)";
@@ -134,6 +139,16 @@ export default function DocEditor({
   const [calm, setCalm] = useState(first); // 빈 곳은 열 때의 글로 먼저 센다
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const [extra, setExtra] = useState<Extra[]>([]);
+  const [crit, setCrit] = useState<Model | null>(null); // 평가요소 모델: 못 받으면 규칙만
+  useEffect(() => {
+    loadModel().then(setCrit);
+  }, []);
+  // 평가요소로 묻기: 빈 곳 질문에 더한다 (같은 질문은 빼고)
+  const askCriteria = () => {
+    const more = criteriaExtras(ta.current?.value ?? "", record ? "record" : "report", 6, crit ? genWith(crit) : undefined);
+    setExtra((e) => [...e, ...more.filter((x) => !e.some((y) => y.quote === x.quote && y.ask === x.ask))]);
+    show("gaps");
+  };
   const [gapsOpen, setGapsOpen] = useState(false);
   const [gapOn, setGapOn] = useState("");
   const [one, setOne] = useState(false); // 한 문제씩
@@ -822,6 +837,7 @@ export default function DocEditor({
     ...(readOnly ? [] : [["gaps", "빈 곳", gaps.length] as [Tab, string, number]]),
     ["talk", "댓글"],
     ["check", "점검"],
+    ["origin", "근거"],
     ["space", "우주"],
     ...(readOnly ? [] : [["ai", "AI"] as [Tab, string]]),
   ];
@@ -1121,6 +1137,9 @@ export default function DocEditor({
             />
           )}
         </div>
+        <div className="doc-tab" role="tabpanel" id="pane-origin" aria-labelledby="tab-origin" hidden={tab !== "origin"}>
+          {tab === "origin" && <OriginNote docId={docId} quote={quote} />}
+        </div>
         <div className="doc-tab" role="tabpanel" id="pane-talk" aria-labelledby="tab-talk" hidden={tab !== "talk"}>
           <Suggestions
             docId={docId}
@@ -1138,6 +1157,29 @@ export default function DocEditor({
           />
         </div>
         <div className="doc-tab" role="tabpanel" id="pane-check" aria-labelledby="tab-check" hidden={tab !== "check"} data-empty="점검할 글이 아직 없어요">
+          {record && (
+            <RecordCheck
+              text={plain}
+              area={(["subject", "auto", "club", "career", "behavior"] as const)[preset] ?? "subject"}
+              onPick={(f) => {
+                ta.current?.focus();
+                ta.current?.setSelectionRange(f.start, f.end);
+              }}
+            />
+          )}
+          {count.noSpace >= 80 && (
+            <section className="fold crit">
+              <div className="fold-head">
+                <h3>평가요소</h3>
+                {!readOnly && (
+                  <button type="button" className="btn-sm" onClick={askCriteria}>
+                    질문 받기
+                  </button>
+                )}
+              </div>
+              <CriteriaSummary text={calm} kind={record ? "record" : "report"} onPick={readOnly ? undefined : askCriteria} />
+            </section>
+          )}
           {!readOnly && count.noSpace >= 80 && ( // 소제목 말고 쓴 글이 좀 쌓이면
             <Spell
               docId={docId}

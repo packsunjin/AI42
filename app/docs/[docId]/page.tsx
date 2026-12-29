@@ -86,6 +86,9 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
               <Link href={`/docs/${doc.id}/ai-log`} className="menu-link">
                 AI 활용 내역
               </Link>
+              <Link href={`/docs/${doc.id}/origin`} className="menu-link">
+                근거
+              </Link>
               {!teacher && (
                 <>
                   <hr />
