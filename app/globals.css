@@ -4229,3 +4229,34 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
   .doc-outline-item.filled i { background: var(--c, var(--sky-line)); border: 0; box-shadow: none; color: #1b1b1f; font-size: 11px; font-weight: 700; }
   .paper-bar .paper-tools button.tool[aria-pressed="true"]::after { bottom: 0; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: var(--ink); box-shadow: none; }
 }
+
+/* ---------- 첫 화면 홍보 영상: 컴퓨터는 제목 오른쪽, 폰과 태블릿은 버튼 밑 ---------- */
+@layer components {
+  .promo { position: relative; width: min(100%, 360px); aspect-ratio: 9 / 16; border-radius: 26px; overflow: hidden; background: #f5f5f2; box-shadow: 0 30px 90px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.14); pointer-events: auto; }
+  .promo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .promo-hit { position: absolute; inset: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+  .promo-play { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: var(--hl); color: #1b1b1f; box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+  .promo-play svg { width: 30px; height: 30px; margin-left: 4px; fill: currentColor; }
+  .promo-sound { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px 0 13px; border-radius: 999px; background: rgb(27 27 31 / 0.78); color: #fff; font-size: 14px; font-weight: 700; }
+  .promo-sound svg { width: 18px; height: 18px; }
+
+  @media (min-width: 960px) {
+    .hero-sky-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 56px; padding-top: 96px; padding-bottom: 64px; }
+    .hero-text { container-type: inline-size; }
+    .hero-sky .hero-text h1 { font-size: clamp(60px, 18.5cqi, 150px); }
+    .promo { width: auto; height: max(480px, min(680px, calc(100svh - 64px - 176px))); }
+  }
+  /* 글은 첫 화면을 채우고 영상은 그 밑에 (영상 윗부분이 첫 화면 끝에 보이게 84px 비운다). 행성 영상과 어둡게 누르는 막은 글 칸 크기 그대로 */
+  @media (max-width: 959px) {
+    .hero-sky { --first: max(660px, calc(100svh - 64px - 84px)); }
+    .hero-sky-copy { padding-top: 0; padding-bottom: 64px; }
+    .hero-text { display: flex; flex-direction: column; justify-content: flex-end; min-height: var(--first); padding: 120px 0 56px; }
+    .film, .hero-sky::after { inset: 0 0 auto 0; height: var(--first); }
+  }
+  @media (max-width: 760px) {
+    .hero-sky { --first: max(620px, calc(100svh - 56px - 84px)); }
+    .hero-sky-copy { padding-bottom: 48px; }
+    .hero-text { padding: 200px 0 40px; }
+    .film { height: calc(var(--first) * 0.66); }
+  }
+}

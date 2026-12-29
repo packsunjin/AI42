@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import Draft from "@/components/landing/Draft";
 import SkyDemo from "@/components/landing/SkyDemo";
 import Film from "@/components/landing/Film";
+import Promo from "@/components/landing/Promo";
 import { Card } from "@/components/ui/card";
 
 const ITEMS: [string, string][] = [
@@ -97,26 +98,29 @@ export default async function Home() {
       <section className="hero-sky">
         <Film />
         <div className={`${wrap} hero-sky-copy`}>
-          <p className="hero-kicker">
-            <Logo size={16} word={false} /> 무임승차 없는 생기부 모둠 과제
-          </p>
-          <h1>
-            네 명의 글이
-            <br />
-            별자리가 된다
-          </h1>
-          <p className="hero-lede">
-            AI가 써 준 초안을 넣으면 우리만 아는 것을 물어봐요. 답한 말이 문장이 되고, 한글 파일과 발표 자료까지 나와요. 누가
-            무엇을 했는지도 그대로 남아요.
-          </p>
-          <div className="hero-cta">
-            <Button asChild variant="highlight" size="lg">
-              <Link href="/signup">무료로 모둠 만들기</Link>
-            </Button>
-            <Link href="/login" className="hero-login">
-              로그인
-            </Link>
+          <div className="hero-text">
+            <p className="hero-kicker">
+              <Logo size={16} word={false} /> 무임승차 없는 생기부 모둠 과제
+            </p>
+            <h1>
+              네 명의 글이
+              <br />
+              별자리가 된다
+            </h1>
+            <p className="hero-lede">
+              AI가 써 준 초안을 넣으면 우리만 아는 것을 물어봐요. 답한 말이 문장이 되고, 한글 파일과 발표 자료까지 나와요. 누가
+              무엇을 했는지도 그대로 남아요.
+            </p>
+            <div className="hero-cta">
+              <Button asChild variant="highlight" size="lg">
+                <Link href="/signup">무료로 모둠 만들기</Link>
+              </Button>
+              <Link href="/login" className="hero-login">
+                로그인
+              </Link>
+            </div>
           </div>
+          <Promo />
         </div>
       </section>
 
