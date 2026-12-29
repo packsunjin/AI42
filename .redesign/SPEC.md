@@ -159,3 +159,12 @@ M3 평가요소 AI: research the published 학생부종합전형 공통 평가�
   rules on a held-out labeled set you build; otherwise ship rules. Never claim to know what a specific admissions
   officer likes; label it by the published criteria. Output shape should plug into the existing question flow
   (see components/GapPanel.tsx + lib/gaps.ts Gap type) — describe the mapping in your integration note.
+
+## DATA 학습 고리 (added later; owner: DATA agent)
+The user: "그렇게 하면 기술력이 계속 성장이 되는게 맞아?" → only if (1) real data keeps coming in, (2) labels are
+trustworthy, (3) every new model is scored on a fixed test set and ships only when the score goes up.
+DATA owns: new lib/learn*.ts, app/api/learn/**, components/Learn*.tsx, app/styles/consent.css (import it from your
+own component; do not edit app/layout.tsx), ai/learn/**, app/privacy/page.tsx (add the data section only; keep the
+rest), small unique Edits in lib/db.ts (new tables) and lib/leave.ts (erase on 탈퇴). Others: don't touch these.
+Opt-in only, off by default, revocable (revoke = delete that person's samples now), anonymized on the device and
+again on the server, minimal (short answer pairs, never the whole report), no user/team/doc ids in the export.

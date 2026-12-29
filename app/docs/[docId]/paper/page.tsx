@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor, roleIn } from "@/lib/teams";
@@ -18,16 +17,7 @@ export default async function PaperPage({ params }: { params: Promise<{ docId: s
   if (!doc || !role) notFound();
 
   return (
-    <main>
-      <Link href={`/docs/${doc.id}`} className="crumb">
-        {doc.title}
-      </Link>
-      <div className="page-head page-tool">
-        <div>
-          <h1>완성본</h1>
-          <p>내는 모양 그대로예요. 한글, 워드, PDF로 받을 수 있어요.</p>
-        </div>
-      </div>
+    <main data-full className="out-page">
       <PaperView
         docId={doc.id}
         teamId={doc.team_id}

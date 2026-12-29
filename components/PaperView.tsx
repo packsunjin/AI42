@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { FileText } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import A4 from "./A4";
 import CopyButton from "./CopyButton";
+import OutputBar from "./OutputBar";
 import { chartHeight } from "@/lib/chartDraw";
 import { later } from "@/lib/later";
 import { flowOf, looksOf, pagesOf, roughly } from "@/lib/pages";
@@ -109,106 +110,127 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
     </label>
   );
 
-  if (text === null) return <p className="empty">글을 여는 중…</p>;
-  if (!blocks.length)
-    return (
-      <section className="card">
-        <p className="empty">아직 쓴 글이 없어요. 문서에 글을 쓰면 여기에 내는 모양으로 보여요.</p>
-        <Link href={`/docs/${docId}`} className="btn btn-primary">
-          문서 쓰러 가기
-        </Link>
-      </section>
-    );
-
+  const ready = text !== null && blocks.length > 0;
   return (
-    <div className="desk">
-      <aside className="stack">
-        <section className="card">
-          <h2>
-            A4 {pages.filter((p) => p.no).length}쪽{pages[0].no ? "" : "과 표지"}
-          </h2>
+    <>
+      <OutputBar back={`/docs/${docId}`} backLabel={title} title="완성본">
+        {ready && (
           <div className="desk-files">
-            {FILES.map(([f, name]) => (
-              <button key={f} type="button" className="btn-primary" disabled={!!busy || !pics.ready} onClick={() => make(f)}>
-                <FileText size={17} aria-hidden /> {busy === f ? "만드는 중…" : name}
+            {FILES.map(([f, name], i) => (
+              <button key={f} type="button" className={i ? undefined : "btn-primary"} disabled={!!busy || !pics.ready} onClick={() => make(f)}>
+                {busy === f ? "만드는 중…" : name}
               </button>
             ))}
           </div>
-          {(msg || !pics.ready) && <p role="status">{msg || "사진과 그래프를 여는 중…"}</p>}
-          {paper.empty.length > 0 && (
-            <p className="muted">
-              비어 있어서 뺀 칸: {paper.empty.join(", ")}. <Link href={`/docs/${docId}`}>채우러 가기</Link>
-            </p>
-          )}
-          {fixes > 0 && (
-            <p className="muted">
-              맞춤법이나 띄어쓰기를 고칠 곳이 {fixes}곳 있어요. <Link href={`/docs/${docId}#spell`}>고치러 가기</Link>
-            </p>
-          )}
-          {paper.hidden.length > 0 && <p className="muted">&apos;{paper.hidden.join(", ")}&apos; 칸은 우리끼리 보는 메모라서 뺐어요.</p>}
-          {lost.length > 0 && <p className="muted">자료실에서 못 찾은 사진: {lost.join(", ")}</p>}
-        </section>
+        )}
+      </OutputBar>
+      <div className="ui-page is-wide">
+        {text === null ? (
+          <p className="ui-empty">글을 여는 중…</p>
+        ) : !ready ? (
+          <section className="ui-sheet ui-empty">
+            <p>아직 쓴 글이 없어요.</p>
+            <Link href={`/docs/${docId}`} className="btn btn-primary">
+              문서 쓰러 가기
+            </Link>
+          </section>
+        ) : (
+          <div className="desk">
+            <aside>
+              <section className="ui-sheet">
+                <div className="ui-sheet-head">
+                  <h2>
+                    A4 {pages.filter((p) => p.no).length}쪽{pages[0].no ? "" : "과 표지"}
+                  </h2>
+                </div>
+                {(msg || !pics.ready) && (
+                  <p role="status" className="ui-meta">
+                    {msg || "사진과 그래프를 여는 중…"}
+                  </p>
+                )}
+                {paper.empty.length > 0 && (
+                  <p className="ui-meta">
+                    비어 있어서 뺀 칸: {paper.empty.join(", ")} <Link href={`/docs/${docId}`}>채우기</Link>
+                  </p>
+                )}
+                {fixes > 0 && (
+                  <p className="ui-meta">
+                    맞춤법 고칠 곳 {fixes} <Link href={`/docs/${docId}#spell`}>고치기</Link>
+                  </p>
+                )}
+                {paper.hidden.length > 0 && <p className="ui-meta">뺀 메모 칸: {paper.hidden.join(", ")}</p>}
+                {lost.length > 0 && <p className="ui-meta">자료실에서 못 찾은 사진: {lost.join(", ")}</p>}
+              </section>
 
-        <details className="card" open={wide}>
-          <summary>제목, 이름, 글꼴</summary>
-          <div className="desk-form">
-            {pick("look", "제목", [["top", "첫 장 위에"], ["page", "표지 따로"], ["none", "없이"]])}
-            {cover.look !== "none" && (
-              <>
-                {field("title", "제목", paper.title)}
-                {field("sub", "부제")}
-                <div className="desk-two">
-                  {field("subject", "과목", "예: 통합과학")}
-                  {field("team", "모둠")}
+              <details className="ui-sheet desk-fold" open={wide}>
+                <summary>
+                  제목, 이름, 글꼴 <ChevronDown size={18} aria-hidden />
+                </summary>
+                <div className="desk-form">
+                  {pick("look", "제목", [["top", "첫 장 위에"], ["page", "표지 따로"], ["none", "없이"]])}
+                  {cover.look !== "none" && (
+                    <>
+                      {field("title", "제목", paper.title)}
+                      {field("sub", "부제")}
+                      <div className="desk-two">
+                        {field("subject", "과목", "예: 통합과학")}
+                        {field("team", "모둠")}
+                      </div>
+                      <label>
+                        학번과 이름
+                        <textarea rows={Math.min(8, Math.max(2, cover.who.split("\n").length))} value={cover.who} onChange={(e) => set({ who: e.target.value })} placeholder="20315 김글자" disabled={readOnly} />
+                      </label>
+                      <div className="desk-two">
+                        {field("teacher", "선생님")}
+                        {field("date", "날짜")}
+                      </div>
+                    </>
+                  )}
+                  {pick("font", "글꼴", [["batang", "바탕"], ["dotum", "돋움"]])}
+                  {pick("size", "글자 크기", [[10, "10"], [11, "11"], [12, "12"]])}
+                  {tick("formal", "칸 이름을 보고서 말로 (결과 → 탐구 결과)")}
+                  {tick("numbers", "제목에 번호 붙이기")}
+                  {tick("ai", "AI 활용 내역 넣기")}
+                  {cover.ai && (
+                    <label>
+                      글자리 밖에서 쓴 AI
+                      <input value={cover.otherAi} onChange={(e) => set({ otherAi: e.target.value })} placeholder="예: 챗GPT로 초안을 씀" disabled={readOnly} />
+                    </label>
+                  )}
+                  {field("file", "파일 이름", paper.title)}
                 </div>
-                <label>
-                  학번과 이름 (한 줄에 한 명)
-                  <textarea rows={Math.min(8, Math.max(2, cover.who.split("\n").length))} value={cover.who} onChange={(e) => set({ who: e.target.value })} placeholder="20315 김글자" disabled={readOnly} />
-                </label>
-                <div className="desk-two">
-                  {field("teacher", "선생님")}
-                  {field("date", "날짜")}
-                </div>
-              </>
-            )}
-            {pick("font", "글꼴", [["batang", "바탕"], ["dotum", "돋움"]])}
-            {pick("size", "글자 크기", [[10, "10"], [11, "11"], [12, "12"]])}
-            {tick("formal", "칸 이름을 보고서 말로 바꾸기 (예: 결과 → 탐구 결과)")}
-            {tick("numbers", "제목에 번호 붙이기")}
-            {tick("ai", "AI 활용 내역 넣기")}
-            {cover.ai && (
-              <label>
-                챗GPT처럼 글자리 밖에서 쓴 AI
-                <input value={cover.otherAi} onChange={(e) => set({ otherAi: e.target.value })} placeholder="예: 챗GPT에게 초안을 부탁하고 결과는 직접 씀" disabled={readOnly} />
-                {!ai.uses.length && !cover.otherAi.trim() && <span className="field-hint">글자리 안에서 AI를 쓴 기록이 없어요. 다른 AI를 썼으면 여기에 적어야 보고서에 들어가요.</span>}
-              </label>
-            )}
-            {field("file", "파일 이름", paper.title)}
+              </details>
+
+              <details className="ui-sheet desk-fold" open={wide}>
+                <summary>
+                  칸마다 복사 <ChevronDown size={18} aria-hidden />
+                </summary>
+                <ul className="ui-list desk-copy">
+                  {paper.sections.map((s, i) => {
+                    const t = sectionText(s);
+                    return (
+                      <li key={i} className="ui-row">
+                        <span className="ui-row-main">
+                          <span className="ui-row-title">{s.title || "맨 앞"}</span>
+                          <span className="ui-row-meta">{t.length.toLocaleString()}자</span>
+                        </span>
+                        <CopyButton text={t} />
+                      </li>
+                    );
+                  })}
+                  <li className="ui-row">
+                    <span className="ui-row-main">
+                      <span className="ui-row-title">전체</span>
+                    </span>
+                    <CopyButton text={paper.sections.map((s) => (s.title ? `${s.title}\n` : "") + sectionText(s)).join("\n\n")} />
+                  </li>
+                </ul>
+              </details>
+            </aside>
+            <A4 pages={pages} looks={looks} dotum={dotum} url={url} />
           </div>
-        </details>
-
-        <details className="card" open={wide}>
-          <summary>칸마다 복사</summary>
-          <ul className="desk-copy">
-            {paper.sections.map((s, i) => {
-              const t = sectionText(s);
-              return (
-                <li key={i}>
-                  <span>
-                    {s.title || "맨 앞"} <small>{t.length.toLocaleString()}자</small>
-                  </span>
-                  <CopyButton text={t} />
-                </li>
-              );
-            })}
-            <li>
-              <span>전체</span>
-              <CopyButton text={paper.sections.map((s) => (s.title ? `${s.title}\n` : "") + sectionText(s)).join("\n\n")} />
-            </li>
-          </ul>
-        </details>
-      </aside>
-      <A4 pages={pages} looks={looks} dotum={dotum} url={url} />
-    </div>
+        )}
+      </div>
+    </>
   );
 }

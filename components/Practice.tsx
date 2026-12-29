@@ -5,6 +5,7 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { Mic, Star, Volume2 } from "lucide-react";
 import AskSky from "./AskSky";
 import CopyButton from "./CopyButton";
+import OutputBar from "./OutputBar";
 import type { Drill } from "@/lib/drills";
 import { fitJosa } from "@/lib/josa";
 import { COVER, paperOf } from "@/lib/paper";
@@ -79,19 +80,36 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
     speak(list[0].q);
   }
 
-  if (text === null) return <p className="empty">글을 여는 중…</p>;
-  if (!asks.length)
+  const bar = (
+    <OutputBar back={`/docs/${docId}`} backLabel={title} title="질문 연습">
+      {!readOnly && asks.length > 0 && (
+        <button type="button" className="ask-real" onClick={begin} disabled={!!real}>
+          실전처럼 {Math.min(REAL, asks.length)}개
+        </button>
+      )}
+    </OutputBar>
+  );
+  if (text === null || !asks.length)
     return (
-      <section className="card">
-        <p className="empty">아직 물어볼 만한 글이 없어요. 문서에 몇 문장 더 쓰면 질문이 생겨요.</p>
-        <Link href={`/docs/${docId}`} className="btn btn-primary">
-          문서로 가기
-        </Link>
-      </section>
+      <>
+        {bar}
+        <div className="ui-page is-narrow">
+          {text === null ? (
+            <p className="ui-empty">글을 여는 중…</p>
+          ) : (
+            <section className="ui-sheet ui-empty">
+              <p>아직 물어볼 만한 글이 없어요.</p>
+              <Link href={`/docs/${docId}`} className="btn btn-primary">
+                문서로 가기
+              </Link>
+            </section>
+          )}
+        </div>
+      </>
     );
 
   const card = real ? (
-    <section className="card ask">
+    <section className="ui-sheet ask">
       {real.asks[real.said.length] ? (
         <>
           <p className="ask-from">
@@ -129,12 +147,12 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
       )}
     </section>
   ) : (
-    <section className="card ask">
+    <section className="ui-sheet ask">
       <p className="ask-from">
         {now.from || "글에 없는 것"} {writer(now) && <em>{writer(now)}</em>}
       </p>
       <Question q={now.q} />
-      <p className="muted">{now.why}</p>
+      <p className="ui-meta">{now.why}</p>
       {readOnly ? (
         <Quote ask={now} />
       ) : said ? (
@@ -164,73 +182,75 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
   const list = asks.filter((a) => (show === SHOW[1] ? !can(a) : show === SHOW[2] ? writer(a) : true));
   const n = asks.filter(can).length;
   return (
-    <div className="ask-page" ref={top}>
-      <div className="stack">
-        {!readOnly && <AskSky n={n} of={asks.length} />}
-        {card}
-        {msg && <p role="alert">{msg}</p>}
-      </div>
-
-      <aside className="stack">
-        <section className="card">
-          <div className="card-head">
-            <h2>질문 {asks.length}개</h2>
-            <CopyButton text={asks.map((a, i) => `${i + 1}. ${a.q}`).join("\n")} label="질문만 복사" />
+    <>
+      {bar}
+      <div className="ui-page is-wide">
+        <div className="ask-page" ref={top}>
+          <div className="ask-main">
+            {!readOnly && <AskSky n={n} of={asks.length} />}
+            {card}
+            {msg && <p role="alert">{msg}</p>}
           </div>
-          {!readOnly && (
-            <>
-              <button type="button" className="btn ask-real" onClick={begin} disabled={!!real}>
-                실전처럼 {Math.min(REAL, asks.length)}개 이어서 답하기
-              </button>
-              <div className="seg" role="radiogroup" aria-label="보여 줄 질문">
-                {SHOW.filter((s) => s !== SHOW[2] || others).map((s) => (
-                  <button key={s} type="button" role="radio" aria-checked={show === s} onClick={() => setShow(s)}>
-                    {s}
-                  </button>
-                ))}
+
+          <aside>
+            <section className="ui-sheet">
+              <div className="ui-sheet-head">
+                <h2>
+                  질문<span className="ui-num">{asks.length}</span>
+                </h2>
+                <CopyButton text={asks.map((a, i) => `${i + 1}. ${a.q}`).join("\n")} label="질문 복사" />
               </div>
-            </>
-          )}
-          <ol className="ask-list">
-            {list.map((a) => (
-              <li key={a.id}>
-                <button type="button" aria-current={(!real && a === now) || undefined} onClick={() => (setReal(null), choose(a.id))}>
-                  {!readOnly && <Star size={18} className={can(a) ? "on" : ""} aria-label={can(a) ? "말할 수 있음" : "아직"} />}
-                  <span>
-                    {a.q}
-                    {writer(a) && <small>{writer(a)}</small>}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          {!list.length && <p className="empty">없어요.</p>}
-        </section>
-        {!readOnly && (
-          <section className="card">
-            <div className="card-head">
-              <h2>AI와 말로 연습하기</h2>
-              <CopyButton text={teacherOf({ kind, title, text, asks })} label="부탁글 복사" />
-            </div>
-            <p className="muted">챗GPT나 제미나이의 음성 대화에 붙여 넣으면 선생님처럼 하나씩 물어보고 되물어요.</p>
-          </section>
-        )}
-        {(team || readOnly) && (
-          <section className="card">
-            <h2>말할 수 있는 질문</h2>
-            <ul className="deck-parts">
-              {Object.entries(people).map(([id, name]) => (
-                <li key={id}>
-                  <span>{name}</span>
-                  <span>{Math.min(asks.length, Number(id) === me ? n : (counts[Number(id)] ?? 0))}개</span>
-                </li>
-              ))}
-            </ul>
-            <p className="muted">무슨 답을 했는지는 본인만 볼 수 있어요.</p>
-          </section>
-        )}
-      </aside>
-    </div>
+              {!readOnly && (
+                <div className="seg" role="radiogroup" aria-label="보여 줄 질문">
+                  {SHOW.filter((s) => s !== SHOW[2] || others).map((s) => (
+                    <button key={s} type="button" role="radio" aria-checked={show === s} onClick={() => setShow(s)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <ol className="ask-list">
+                {list.map((a) => (
+                  <li key={a.id}>
+                    <button type="button" aria-current={(!real && a === now) || undefined} onClick={() => (setReal(null), choose(a.id))}>
+                      {!readOnly && <Star size={18} className={can(a) ? "on" : ""} aria-label={can(a) ? "말할 수 있음" : "아직"} />}
+                      <span>
+                        {a.q}
+                        {writer(a) && <small>{writer(a)}</small>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {!list.length && <p className="ui-empty">없어요.</p>}
+            </section>
+            {!readOnly && (
+              <section className="ui-sheet">
+                <div className="ui-sheet-head">
+                  <h2>AI와 말로 연습하기</h2>
+                  <CopyButton text={teacherOf({ kind, title, text, asks })} label="부탁글 복사" />
+                </div>
+              </section>
+            )}
+            {(team || readOnly) && (
+              <section className="ui-sheet">
+                <div className="ui-sheet-head">
+                  <h2>말할 수 있는 질문</h2>
+                </div>
+                <ul className="ui-list deck-parts">
+                  {Object.entries(people).map(([id, name]) => (
+                    <li key={id}>
+                      <span>{name}</span>
+                      <span>{Math.min(asks.length, Number(id) === me ? n : (counts[Number(id)] ?? 0))}개</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -265,11 +285,11 @@ function Answer({ send, last }: { send: (x: Said) => void; last?: string }) {
         value={text}
         readOnly={voice.on}
         onChange={(e) => write(e.target.value)}
-        placeholder={voice.can ? "“말로 답하기”를 누르고 소리 내어 말해 보세요. 글로 적어도 돼요." : "선생님 앞에 있다고 생각하고 말하듯이 적어 보세요."}
+        placeholder={voice.can ? "말하거나 적어서 답하기" : "말하듯이 적어서 답하기"}
       />
       <div className="row">
         {voice.can && (
-          <button type="button" className="ask-mic" aria-pressed={voice.on} onClick={voice.toggle}>
+          <button type="button" className="ask-mic" aria-pressed={voice.on} onClick={voice.toggle} title="소리는 글로 바뀌고 글만 저장돼요">
             <Mic size={18} aria-hidden /> {voice.on ? "듣고 있어요" : "말로 답하기"}
           </button>
         )}
@@ -282,8 +302,7 @@ function Answer({ send, last }: { send: (x: Said) => void; last?: string }) {
         <span className="ask-time">{start ? sayTime(seconds) : ""}</span>
       </div>
       {voice.error && <p role="alert">{voice.error}</p>}
-      {last && <p className="field-hint">지난번 답: {last}</p>}
-      {voice.can && <p className="field-hint">소리는 브라우저가 글로 바꿔요. 글자리에는 글만 저장돼요.</p>}
+      {last && <p className="ui-meta">지난번 답: {last}</p>}
     </div>
   );
 }

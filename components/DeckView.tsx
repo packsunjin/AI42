@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { MonitorPlay, Presentation, Smartphone } from "lucide-react";
+import { Play } from "lucide-react";
 import { photoUrl } from "@/lib/blocks";
+import OutputBar from "./OutputBar";
 import RoomCode from "./RoomCode";
 import Show from "./Show";
 import SlideView from "./SlideView";
@@ -171,262 +172,303 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
     return out;
   }, [paper]);
 
-  if (!deck && text === null) return <p className="empty">글을 여는 중…</p>;
-  if (!deck)
-    return (
-      <section className="card deck-new">
-        {blank ? (
-          <>
-            <p className="empty">아직 쓴 글이 없어요. 문서에 글을 쓰면 발표 자료와 대본으로 바꿔 드려요.</p>
-            <Link href={`/docs/${docId}`} className="btn btn-primary">
-              문서 쓰러 가기
-            </Link>
-          </>
-        ) : readOnly ? (
-          <p className="empty">학생들이 아직 발표를 만들지 않았어요.</p>
-        ) : (
-          <>
-            <h2>발표 시간이 몇 분이에요?</h2>
-            <div className="deck-minutes">
-              {MINUTES.map((m) => (
-                <button key={m} type="button" disabled={busy} onClick={() => create(m)}>
-                  <b>{m}분</b>
-                  <span>{make(m).length}장</span>
-                </button>
-              ))}
-            </div>
-            <p className="muted">문서에 쓴 글, 표, 그래프, 사진으로만 만들어요. 나중에 바꿀 수 있어요.</p>
-            {msg && <p role="alert">{msg}</p>}
-          </>
-        )}
-      </section>
-    );
-
   const total = slides.reduce((n, s) => n + secondsOf(s.script), 0) + slides.length * 2; // 장을 넘기는 시간 2초씩
-  const goal = deck.minutes * 60;
+  const goal = (deck?.minutes ?? 5) * 60;
   const parts = names.map((who) => {
     const mine = slides.filter((s) => s.who === who);
     return { who, n: mine.length, sec: mine.reduce((n, s) => n + secondsOf(s.script), 0) };
   });
-  const gone = deck.cut.flatMap((id) => fresh?.find((s) => s.id === id) ?? []);
+  const gone = deck ? deck.cut.flatMap((id) => fresh?.find((s) => s.id === id) ?? []) : [];
   const laid = of.laid[at];
+  const fit = total > goal * 1.12 ? ["is-red", "길어요"] : total < goal * 0.6 ? ["", "짧아요"] : ["is-ok", "맞아요"];
 
-  return (
-    <div className="deck">
-      <aside className="stack">
-        <section className="card">
-          <div className="desk-files">
-            <button type="button" className="btn-primary" disabled={!slides.length} onClick={() => (setStep(0), setMode("show"), !readOnly && void show.run(false))}>
-              <MonitorPlay size={17} aria-hidden /> 발표하기
-            </button>
-            <button type="button" disabled={busy || !of.ready || !slides.length} onClick={download}>
-              <Presentation size={17} aria-hidden /> {busy ? "만드는 중…" : "PPT 파일"}
-            </button>
-            <Link href={`/docs/${docId}/slides/remote`} className="btn">
-              <Smartphone size={17} aria-hidden /> 폰 리모컨
+  const bar = (
+    <OutputBar
+      back={`/docs/${docId}`}
+      backLabel={title}
+      title="발표"
+      more={
+        deck && slides.length > 0 ? (
+          <>
+            <Link href={`/docs/${docId}/slides/remote`} className="menu-link">
+              폰 리모컨
             </Link>
-          </div>
-          {msg && <p role="status">{msg}</p>}
-          {of.lost.length > 0 && <p className="muted">자료실에서 못 찾은 사진: {of.lost.join(", ")}</p>}
-          {!readOnly && <RoomCode docId={docId} />}
-        </section>
-
-        <section className="card">
-          <h2>대본 {sayTime(total)}</h2>
-          <p className="muted">
-            {total > goal * 1.12 ? `${deck.minutes}분보다 길어요. 덜 중요한 장을 빼거나 대본을 줄여 보세요.` : total < goal * 0.6 ? `${deck.minutes}분을 채우려면 대본을 더 적거나 시간을 줄여 보세요.` : `${deck.minutes}분 안에 말할 수 있어요.`}
-          </p>
-          <div className="seg" role="radiogroup" aria-label="발표 시간">
-            {MINUTES.map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={deck.minutes === m} disabled={readOnly} onClick={() => set({ minutes: m })}>
-                {m}분
-              </button>
-            ))}
-          </div>
-          {names.length > 1 && (
-            <>
-              <ul className="deck-parts">
-                {parts.map((p) => (
-                  <li key={p.who}>
-                    <span>{p.who}</span>
-                    <span>{p.n ? `${p.n}장, ${sayTime(p.sec)}` : "맡은 장이 없어요"}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <div className="row">
-            <button type="button" className="btn btn-sm" disabled={!slides.length} onClick={() => (setStep(0), setMode("practice"))}>
-              시간 재면서 연습하기
-            </button>
-            <Link href={`/docs/${docId}/practice`} className="btn btn-sm">
-              선생님 질문 연습
+            <Link href={`/docs/${docId}/practice`} className="menu-link">
+              질문 연습
             </Link>
-            {names.length > 1 && !readOnly && (
-              <button type="button" className="btn btn-sm" onClick={() => set({ slides: share(slides, names) })}>
-                말하는 시간 똑같이 나누기
-              </button>
-            )}
-          </div>
-        </section>
-
-        <section className="card">
-          <h2>바탕</h2>
-          <div className="deck-themes" role="radiogroup" aria-label="바탕">
-            {THEMES.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={deck.theme === t.id} disabled={readOnly} onClick={() => set({ theme: t.id })}>
-                <i className={`slide-${t.id}`} style={{ background: t.bg, color: t.accent, borderColor: t.dark ? "transparent" : undefined }}>
-                  <b style={t.mark ? { background: t.mark } : undefined}>가</b>
-                </i>
-                {t.name}
-              </button>
-            ))}
-          </div>
-          <p className="muted">
-            PPT 파일을 <a href="https://www.canva.com/" target="_blank" rel="noreferrer">캔바</a> 첫 화면에 끌어다 놓으면 캔바에서 고칠 수 있어요.
-            {made && (
+            {!readOnly && (
               <>
-                {" "}
-                끝 장의 &quot;글자리로 만들었어요&quot;는 <Link href={`/teams/${teamId}/pass`}>모둠 패스</Link>가 있으면 빠져요.
+                <hr />
+                <RoomCode docId={docId} />
               </>
             )}
-          </p>
-          {gone.length > 0 && !readOnly && (
-            <ul className="deck-parts">
-              {gone.map((s) => (
-                <li key={s.id}>
-                  <span>뺀 장: {s.title}</span>
-                  <button type="button" className="btn btn-sm" onClick={() => (set({ cut: deck.cut.filter((c) => c !== s.id), slides: [...slides.slice(0, at + 1), { ...s, who: now?.who ?? "" }, ...slides.slice(at + 1)] }), setPick(s.id))}>
-                    다시 넣기
+          </>
+        ) : undefined
+      }
+    >
+      {deck && (
+        <div className="desk-files">
+          <button type="button" disabled={busy || !of.ready || !slides.length} onClick={download}>
+            {busy ? "만드는 중…" : "PPT 파일"}
+          </button>
+          <button type="button" className="btn-primary" disabled={!slides.length} onClick={() => (setStep(0), setMode("show"), !readOnly && void show.run(false))}>
+            <Play size={16} aria-hidden /> 발표하기
+          </button>
+        </div>
+      )}
+    </OutputBar>
+  );
+
+  if (!deck)
+    return (
+      <>
+        {bar}
+        <div className="ui-page is-narrow">
+          {text === null ? (
+            <p className="ui-empty">글을 여는 중…</p>
+          ) : blank ? (
+            <section className="ui-sheet ui-empty">
+              <p>아직 쓴 글이 없어요.</p>
+              <Link href={`/docs/${docId}`} className="btn btn-primary">
+                문서 쓰러 가기
+              </Link>
+            </section>
+          ) : readOnly ? (
+            <p className="ui-sheet ui-empty">아직 만든 발표가 없어요.</p>
+          ) : (
+            <section className="ui-sheet">
+              <div className="ui-sheet-head">
+                <h2>발표 시간</h2>
+              </div>
+              <div className="deck-minutes">
+                {MINUTES.map((m) => (
+                  <button key={m} type="button" disabled={busy} onClick={() => create(m)}>
+                    <b>{m}분</b>
+                    <span>{make(m).length}장</span>
                   </button>
-                </li>
-              ))}
-            </ul>
+                ))}
+              </div>
+              {msg && <p role="alert">{msg}</p>}
+            </section>
           )}
-        </section>
-      </aside>
+        </div>
+      </>
+    );
 
-      <nav className="deck-list" aria-label="발표 장 목록">
-        {of.laid.map((l, i) => (
-          <button key={l.slide.id} type="button" aria-current={i === at || undefined} aria-label={`${i + 1}장 ${l.slide.title}`} onClick={() => setPick(l.slide.id)}>
-            <SlideView of={of} laid={l} />
-            <span>
-              {i + 1}
-              {l.slide.who && ` ${l.slide.who}`}
-              {(stale.has(l.slide.id) || l.tight) && <em aria-label="봐 주세요">!</em>}
-            </span>
-          </button>
-        ))}
-        {!readOnly && (
-          <button type="button" className="deck-add" onClick={() => add()}>
-            장 넣기
-          </button>
-        )}
-      </nav>
-
-      <section className="deck-main">
-        {laid && now ? (
-          <>
-            <SlideView of={of} laid={laid} />
-            {stale.has(now.id) && origin && (
-              <p className="banner">
-                문서가 바뀌었는데 이 장은 직접 고친 거라 그대로 뒀어요.{" "}
-                <button type="button" className="btn btn-sm" onClick={() => edit({ ...origin, who: now.who })}>
-                  문서대로 바꾸기
-                </button>
+  return (
+    <>
+      {bar}
+      <div className="ui-page is-wide">
+        <div className="deck">
+          <aside>
+            {msg && (
+              <p role="status" className="ui-banner">
+                {msg}
               </p>
             )}
-            {laid.tight && (
-              <p className="banner">
-                글이 많아서 작게 나와요. 뒤에 앉은 친구도 보이게 줄여 보세요.{" "}
-                {now.lines.length > 1 && !readOnly && (
-                  <button type="button" className="btn btn-sm" onClick={split}>
-                    두 장으로 나누기
+            {of.lost.length > 0 && <p className="ui-banner">자료실에서 못 찾은 사진: {of.lost.join(", ")}</p>}
+            <section className="ui-sheet">
+              <div className="ui-sheet-head">
+                <h2>대본</h2>
+                <span className={`ui-pill ${fit[0]}`}>{fit[1]}</span>
+              </div>
+              <p className="deck-time">
+                <b>{sayTime(total)}</b> / {deck.minutes}분
+              </p>
+              <div className="ui-bar">
+                <i style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} />
+              </div>
+              <div className="seg" role="radiogroup" aria-label="발표 시간">
+                {MINUTES.map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={deck.minutes === m} disabled={readOnly} onClick={() => set({ minutes: m })}>
+                    {m}분
+                  </button>
+                ))}
+              </div>
+              {names.length > 1 && (
+                <ul className="ui-list deck-parts">
+                  {parts.map((p) => (
+                    <li key={p.who}>
+                      <span>{p.who}</span>
+                      <span>{p.n ? `${p.n}장, ${sayTime(p.sec)}` : "맡은 장 없음"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="row">
+                <button type="button" className="btn btn-sm" disabled={!slides.length} onClick={() => (setStep(0), setMode("practice"))}>
+                  시간 재면서 연습하기
+                </button>
+                {names.length > 1 && !readOnly && (
+                  <button type="button" className="btn btn-sm" onClick={() => set({ slides: share(slides, names) })}>
+                    말하는 시간 똑같이 나누기
                   </button>
                 )}
-              </p>
-            )}
-            <div className="card desk-form">
-              <label>
-                제목
-                <input value={now.title} onChange={(e) => edit({ title: e.target.value })} disabled={readOnly} />
-              </label>
-              <label>
-                화면에 띄울 말 (한 줄에 하나)
-                <textarea rows={Math.max(3, now.lines.length + 1)} value={now.lines.join("\n")} onChange={(e) => edit({ lines: e.target.value.split("\n") })} disabled={readOnly} />
-              </label>
-              <label>
-                대본, 약 {sayTime(secondsOf(now.script))}
-                <textarea rows={6} value={now.script} onChange={(e) => edit({ script: e.target.value })} disabled={readOnly} />
-              </label>
-              <div className="deck-three">
-                <label>
-                  말할 사람
-                  <select value={now.who} onChange={(e) => edit({ who: e.target.value })} disabled={readOnly}>
-                    <option value="">안 정함</option>
-                    {[...new Set([...names, now.who])].filter(Boolean).map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  모양
-                  <select value={now.look} onChange={(e) => edit({ look: e.target.value as SlideLook })} disabled={readOnly}>
-                    {LOOK.filter(([v]) => v !== "pic" || now.pic).map(([v, name]) => (
-                      <option key={v} value={v}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  그림
-                  <select
-                    value={now.pic ? Math.max(0, pictures.findIndex(([, p]) => JSON.stringify(p) === JSON.stringify(now.pic))) : -1}
-                    onChange={(e) => {
-                      const p = pictures[Number(e.target.value)]?.[1];
-                      edit(p ? { pic: p, look: "pic" } : { pic: undefined, look: now.look === "pic" ? "text" : now.look });
-                    }}
-                    disabled={readOnly || (!pictures.length && !now.pic)}
-                  >
-                    <option value={-1}>없음</option>
-                    {pictures.map(([name], i) => (
-                      <option key={i} value={i}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </div>
-              {!readOnly && (
-                <div className="row">
-                  <button type="button" className="btn btn-sm" disabled={at === 0} onClick={() => move(-1)}>
-                    앞으로
+            </section>
+
+            <section className="ui-sheet">
+              <div className="ui-sheet-head">
+                <h2>바탕</h2>
+              </div>
+              <div className="deck-themes" role="radiogroup" aria-label="바탕">
+                {THEMES.map((t) => (
+                  <button key={t.id} type="button" role="radio" aria-checked={deck.theme === t.id} disabled={readOnly} onClick={() => set({ theme: t.id })}>
+                    <i className={`slide-${t.id}`} style={{ background: t.bg, color: t.accent, borderColor: t.dark ? "transparent" : undefined }}>
+                      <b style={t.mark ? { background: t.mark } : undefined}>가</b>
+                    </i>
+                    {t.name}
                   </button>
-                  <button type="button" className="btn btn-sm" disabled={at === slides.length - 1} onClick={() => move(1)}>
-                    뒤로
-                  </button>
-                  <button type="button" className="btn btn-sm" onClick={remove}>
-                    빼기
-                  </button>
-                  {origin && isEdited(now) && !stale.has(now.id) && (
+                ))}
+              </div>
+            </section>
+
+            {gone.length > 0 && !readOnly && (
+              <section className="ui-sheet">
+                <div className="ui-sheet-head">
+                  <h2>
+                    뺀 장<span className="ui-num">{gone.length}</span>
+                  </h2>
+                </div>
+                <ul className="ui-list">
+                  {gone.map((s) => (
+                    <li key={s.id} className="ui-row">
+                      <span className="ui-row-main">
+                        <span className="ui-row-title">{s.title}</span>
+                      </span>
+                      <button type="button" className="btn btn-sm" onClick={() => (set({ cut: deck.cut.filter((c) => c !== s.id), slides: [...slides.slice(0, at + 1), { ...s, who: now?.who ?? "" }, ...slides.slice(at + 1)] }), setPick(s.id))}>
+                        다시 넣기
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+
+          <nav className="deck-list" aria-label="발표 장 목록">
+            {of.laid.map((l, i) => (
+              <button key={l.slide.id} type="button" aria-current={i === at || undefined} aria-label={`${i + 1}장 ${l.slide.title}`} onClick={() => setPick(l.slide.id)}>
+                <SlideView of={of} laid={l} />
+                <span>
+                  {i + 1}
+                  {l.slide.who && ` ${l.slide.who}`}
+                  {(stale.has(l.slide.id) || l.tight) && <em aria-label="봐 주세요">!</em>}
+                </span>
+              </button>
+            ))}
+            {!readOnly && (
+              <button type="button" className="deck-add" onClick={() => add()}>
+                장 넣기
+              </button>
+            )}
+          </nav>
+
+          <section className="deck-main">
+            {laid && now ? (
+              <>
+                <SlideView of={of} laid={laid} />
+                {stale.has(now.id) && origin && (
+                  <p className="ui-banner">
+                    <span>문서가 바뀌었어요</span>
                     <button type="button" className="btn btn-sm" onClick={() => edit({ ...origin, who: now.who })}>
-                      문서대로 되돌리기
+                      문서대로 바꾸기
                     </button>
+                  </p>
+                )}
+                {laid.tight && (
+                  <p className="ui-banner">
+                    <span>글이 많아서 작게 나와요</span>
+                    {now.lines.length > 1 && !readOnly && (
+                      <button type="button" className="btn btn-sm" onClick={split}>
+                        두 장으로 나누기
+                      </button>
+                    )}
+                  </p>
+                )}
+                <div className="ui-sheet desk-form">
+                  <label>
+                    제목
+                    <input value={now.title} onChange={(e) => edit({ title: e.target.value })} disabled={readOnly} />
+                  </label>
+                  <label>
+                    화면에 띄울 말
+                    <textarea rows={Math.max(3, now.lines.length + 1)} value={now.lines.join("\n")} onChange={(e) => edit({ lines: e.target.value.split("\n") })} disabled={readOnly} placeholder="한 줄에 하나" />
+                  </label>
+                  <label>
+                    대본 <span className="ui-meta">{sayTime(secondsOf(now.script))}</span>
+                    <textarea rows={6} value={now.script} onChange={(e) => edit({ script: e.target.value })} disabled={readOnly} />
+                  </label>
+                  <div className="deck-three">
+                    <label>
+                      말할 사람
+                      <select value={now.who} onChange={(e) => edit({ who: e.target.value })} disabled={readOnly}>
+                        <option value="">안 정함</option>
+                        {[...new Set([...names, now.who])].filter(Boolean).map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      모양
+                      <select value={now.look} onChange={(e) => edit({ look: e.target.value as SlideLook })} disabled={readOnly}>
+                        {LOOK.filter(([v]) => v !== "pic" || now.pic).map(([v, name]) => (
+                          <option key={v} value={v}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      그림
+                      <select
+                        value={now.pic ? Math.max(0, pictures.findIndex(([, p]) => JSON.stringify(p) === JSON.stringify(now.pic))) : -1}
+                        onChange={(e) => {
+                          const p = pictures[Number(e.target.value)]?.[1];
+                          edit(p ? { pic: p, look: "pic" } : { pic: undefined, look: now.look === "pic" ? "text" : now.look });
+                        }}
+                        disabled={readOnly || (!pictures.length && !now.pic)}
+                      >
+                        <option value={-1}>없음</option>
+                        {pictures.map(([name], i) => (
+                          <option key={i} value={i}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {!readOnly && (
+                    <div className="row">
+                      <button type="button" className="btn btn-sm" disabled={at === 0} onClick={() => move(-1)}>
+                        앞으로
+                      </button>
+                      <button type="button" className="btn btn-sm" disabled={at === slides.length - 1} onClick={() => move(1)}>
+                        뒤로
+                      </button>
+                      <button type="button" className="btn btn-sm" onClick={remove}>
+                        빼기
+                      </button>
+                      {origin && isEdited(now) && !stale.has(now.id) && (
+                        <button type="button" className="btn btn-sm" onClick={() => edit({ ...origin, who: now.who })}>
+                          문서대로 되돌리기
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-          </>
-        ) : (
-          <p className="empty">장이 없어요. &quot;장 넣기&quot;를 누르거나 뺀 장을 다시 넣어 주세요.</p>
-        )}
-      </section>
+              </>
+            ) : (
+              <p className="ui-sheet ui-empty">장이 없어요.</p>
+            )}
+          </section>
+        </div>
+      </div>
 
       {mode && slides.length > 0 && (
         <Show of={of} n={mode === "show" && !readOnly ? show.n : step} go={mode === "show" && !readOnly ? show.go : setStep} close={() => setMode("")} practice={mode === "practice"} target={goal} />
       )}
-    </div>
+    </>
   );
 }
 

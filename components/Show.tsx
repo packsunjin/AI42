@@ -140,7 +140,7 @@ export default function Show({ of, n, go, close, practice, target = 0 }: { of: S
                 <b>{clock(seconds)}</b> / {clock(target)}
                 {laid[at].slide.who && <span>{laid[at].slide.who}</span>}
               </p>
-              <p>{laid[at].slide.script || "이 장에는 대본이 없어요."}</p>
+              <p>{laid[at].slide.script || "대본 없음"}</p>
             </div>
           )}
           <div className="talk-bar">
@@ -171,8 +171,8 @@ function Report({ of, spent, all, over, target, close }: { of: Slides; spent: nu
     <div className="talk-report">
       <h2>{sayTime(all)} 걸렸어요</h2>
       <p>
-        {Math.abs(over) < target * 0.12 ? `목표 ${sayTime(target)}에 거의 맞아요.` : over > 0 ? `목표 ${sayTime(target)}보다 ${sayTime(over)} 길어요. 막대가 가장 긴 장의 대본부터 줄여 보세요.` : `목표 ${sayTime(target)}보다 ${sayTime(-over)} 짧아요. 숫자나 그래프를 보여 주는 장에서 한 문장씩 더 말해 보세요.`}
-        {long && long.more > 8 && ` ${long.i + 1}장은 대본보다 ${sayTime(long.more)} 더 걸렸어요.`}
+        {Math.abs(over) < target * 0.12 ? `목표 ${sayTime(target)}에 맞아요.` : over > 0 ? `목표 ${sayTime(target)}보다 ${sayTime(over)} 길어요.` : `목표 ${sayTime(target)}보다 ${sayTime(-over)} 짧아요.`}
+        {long && long.more > 8 && ` ${long.i + 1}장이 대본보다 ${sayTime(long.more)} 길어요.`}
       </p>
       <ol>
         {of.laid.map((l, i) => (

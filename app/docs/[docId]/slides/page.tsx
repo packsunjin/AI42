@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor, roleIn } from "@/lib/teams";
@@ -21,16 +20,7 @@ export default async function SlidesPage({ params }: { params: Promise<{ docId: 
   if (NO_DECK.includes(doc.kind)) redirect(`/docs/${doc.id}`);
 
   return (
-    <main>
-      <Link href={`/docs/${doc.id}`} className="crumb">
-        {doc.title}
-      </Link>
-      <div className="page-head page-tool">
-        <div>
-          <h1>발표</h1>
-          <p>문서를 고치면 손대지 않은 장은 저절로 따라 바뀌어요.</p>
-        </div>
-      </div>
+    <main data-full className="out-page">
       <DeckView
         docId={doc.id}
         teamId={doc.team_id}

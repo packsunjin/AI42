@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { deckOfDoc, publicDeck } from "@/lib/deckStore";
 import { hasPass } from "@/lib/plan";
 import { codeContext } from "@/lib/showCode";
+import OutputBar from "@/components/OutputBar";
 import Room, { CodeForm } from "@/components/Room";
 
 export const dynamic = "force-dynamic";
@@ -13,14 +14,19 @@ export default async function RoomShowPage({ params }: { params: Promise<{ code:
   const deck = "error" in ctx ? null : deckOfDoc(ctx.doc.id);
   if ("error" in ctx || !deck)
     return (
-      <main className="narrow room-page">
-        <h1>교실 화면에 띄우기</h1>
-        <CodeForm error="맞는 발표가 없어요. 휴대폰에 뜬 숫자 여섯 자리를 다시 봐 주세요." />
+      <main data-full className="out-page">
+        <OutputBar title="교실 화면에 띄우기" />
+        <div className="ui-page is-narrow room-page">
+          <CodeForm error="맞는 발표가 없어요. 숫자를 다시 봐 주세요." />
+        </div>
       </main>
     );
   return (
-    <main className="room-page">
-      <Room code={code} start={publicDeck(deck)} made={!hasPass(ctx.doc.team_id)} />
+    <main data-full className="out-page">
+      <OutputBar back="/p" backLabel="다른 숫자 넣기" title="발표" />
+      <div className="ui-page is-wide">
+        <Room code={code} start={publicDeck(deck)} made={!hasPass(ctx.doc.team_id)} />
+      </div>
     </main>
   );
 }

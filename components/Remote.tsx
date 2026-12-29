@@ -35,7 +35,7 @@ export default function Remote({ docId, teamId, start, me, readOnly }: { docId: 
     navigator.vibrate?.(12);
     go(to);
   };
-  if (!s) return <p className="empty">발표에 장이 없어요.</p>;
+  if (!s) return <p className="ui-sheet ui-empty">장이 없어요.</p>;
   return (
     <div className="remote">
       <div className="remote-top">
@@ -51,12 +51,16 @@ export default function Remote({ docId, teamId, start, me, readOnly }: { docId: 
           </button>
         )}
       </div>
-      {!ok && <p role="alert">인터넷이 끊겨서 큰 화면이 안 넘어갔어요. 노트북 키보드로 넘겨 주세요.</p>}
-      <section className="card">
+      {!ok && <p role="alert">인터넷이 끊겨 큰 화면이 안 넘어갔어요. 노트북에서 넘겨 주세요.</p>}
+      <section className="ui-sheet">
         <h2>{s.title}</h2>
-        {s.who && <p className={`remote-who${s.who === me ? " mine" : ""}`}>{s.who === me ? "내 차례" : `${s.who} 차례`}</p>}
-        <p className="remote-script">{s.script || s.lines.join("\n") || "대본이 없어요."}</p>
-        {late > 25 && <p className="muted">대본보다 {sayTime(late)} 늦어요.</p>}
+        {(s.who || late > 25) && (
+          <p className="remote-who">
+            {s.who && <span className={`ui-pill${s.who === me ? " is-hl" : ""}`}>{s.who === me ? "내 차례" : `${s.who} 차례`}</span>}
+            {late > 25 && <span className="ui-pill is-red">{sayTime(late)} 늦음</span>}
+          </p>
+        )}
+        <p className="remote-script">{s.script || s.lines.join("\n") || "대본 없음"}</p>
       </section>
       {next && (
         <p className="remote-next">

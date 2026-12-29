@@ -124,7 +124,7 @@ export default function Wongoji() {
         </div>
         <div className="redpen" hidden={step < MARK_AT}>
           <span>
-            <b>민수의 AI</b> <del>{OLD}</del> 대신 <ins>{NEW}</ins> 어떨까요? 직접 한 실험이 드러나요.
+            <b>민수의 AI</b> <del>{OLD}</del> <ins>{NEW}</ins>
           </span>
           <span className="spacer" />
           <span className={step >= SWAP_AT ? "badge badge-ok" : "badge"}>{step >= SWAP_AT ? "지은이 수락" : "제안"}</span>

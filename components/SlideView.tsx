@@ -65,7 +65,7 @@ export default memo(function SlideView({ of, laid, live }: { of: Pick<Slides, "t
             <img key={i} className={`slide-${it.pic.t}`} src={pic.url} alt={it.pic.t === "chart" ? altOf(it.pic.data, it.pic.kind, it.pic.title) : it.pic.title || it.pic.name} style={spot(it.x, it.y, it.w, it.h)} />
           ) : (
             <div key={i} className="slide-wait" style={spot(it.x, it.y, it.w, it.h)}>
-              {pic === null && it.pic.t === "photo" ? `자료실에 "${it.pic.name}" 사진이 없어요` : ""}
+              {pic === null && it.pic.t === "photo" ? `"${it.pic.name}" 사진 없음` : ""}
             </div>
           );
         })}

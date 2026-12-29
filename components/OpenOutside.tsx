@@ -10,8 +10,8 @@ export default function OpenOutside() {
   }, []);
   if (!url) return null;
   return (
-    <p className="banner">
-      <span>카카오톡 안에서는 파일 받기와 마이크가 안 돼요.</span>
+    <p className="ui-banner">
+      <span>카카오톡에서는 파일 받기와 마이크가 안 돼요</span>
       <a href={url} className="btn btn-sm">
         브라우저로 열기
       </a>

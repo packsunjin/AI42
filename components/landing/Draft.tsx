@@ -142,6 +142,7 @@ export default function Draft() {
   const made = useRef<HTMLDivElement>(null);
   const near = useInView(made, { once: true, margin: "900px 0px" });
   const title = own ? "우리 모둠 보고서" : "미세플라스틱과 물벼룩";
+  const filled = g ? Math.min(now.n, first - 1) : first;
 
   return (
     <>
@@ -174,15 +175,21 @@ export default function Draft() {
                 <button type="button" className="btn-sm btn-ghost" onClick={() => setPaste(null)}>
                   그만두기
                 </button>
+                <small>붙여 넣은 글은 서버로 보내지 않아요.</small>
               </>
             )}
-            <small>글은 이 기기에서만 봐요. 서버로 보내지 않아요.</small>
           </div>
         </div>
 
         <div className="try-side">
           <div className="gap-one">
-            <AskSky n={g ? Math.min(now.n, first - 1) : first} of={Math.max(first, 1)} say={["빈 곳에 다 답했어요.", "개를 채웠어요", "우리만 답할 수 있는 빈 곳이에요"]} />
+            <AskSky n={filled} of={Math.max(first, 1)}>
+              <b>
+                {filled}
+                <small> / {first}</small>
+              </b>
+              <p>{first ? "채운 빈 곳" : "빈 곳 없음"}</p>
+            </AskSky>
             {g ? (
               <form
                 className="gap big"
@@ -192,7 +199,7 @@ export default function Draft() {
                 }}
               >
                 <b>{g.ask}</b>
-                <small>{g.why || g.hint}</small>
+                {g.why && <small>{g.why}</small>}
                 {g.cuts ? (
                   <button type="button" className="btn-primary" onClick={() => answer("")}>한 번에 지우기</button>
                 ) : (
@@ -212,7 +219,7 @@ export default function Draft() {
               </form>
             ) : (
               <div className="gap big">
-                <b>{first ? "이제 아무나 쓸 수 있는 글이 아니에요" : "빈 곳을 못 찾았어요. 숫자와 까닭이 잘 들어 있어요"}</b>
+                <b>{first ? "우리만 쓸 수 있는 글이 됐어요" : "빈 곳이 없어요"}</b>
                 {own ? (
                   <Link href="/signup" className="btn btn-primary" onClick={() => sessionStorage.setItem(CARRY, now.text)}>이 글로 모둠 문서 만들기</Link>
                 ) : (
@@ -230,8 +237,7 @@ export default function Draft() {
       </div>
 
       <div ref={made} className="made" id="made">
-        <h2 className="big-h2">답한 글이 바로 한글 파일과 발표가 돼요</h2>
-        <p className="big-lede">위에서 답하면 아래도 같이 바뀌어요. 한글(.hwpx), 워드, PDF, PPT로 받고, 발표할 때는 폰이 리모컨이 돼요.</p>
+        <h2 className="big-h2">한글 파일도, 발표 자료도</h2>
         <div className="made-in">{near && <Made text={now.text} title={title} />}</div>
       </div>
     </>

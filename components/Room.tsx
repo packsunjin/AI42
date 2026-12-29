@@ -24,7 +24,7 @@ export function CodeForm({ error = "" }: { error?: string }) {
   }
   return (
     <form
-      className="card room-form"
+      className="ui-sheet room-form"
       onSubmit={(e) => {
         e.preventDefault();
         if (code.length === 6) void open(code);
@@ -68,7 +68,7 @@ export default function Room({ code, start, made }: { code: string; start: Deck;
     [code],
   );
   const of = useSlides(deck.slides, deck.theme, made, (name) => `/api/p/${code}/photo?name=${encodeURIComponent(name)}`);
-  if (!of.laid.length) return <p className="empty">발표에 장이 없어요.</p>;
+  if (!of.laid.length) return <p className="ui-sheet ui-empty">장이 없어요.</p>;
   return (
     <>
       <button type="button" className="room-start" onClick={() => setOn(true)}>

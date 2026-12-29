@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { roleIn } from "@/lib/teams";
 import { getDoc } from "@/lib/docs";
 import { deckOfDoc } from "@/lib/deckStore";
+import OutputBar from "@/components/OutputBar";
 import Remote from "@/components/Remote";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +18,11 @@ export default async function RemotePage({ params }: { params: Promise<{ docId: 
   const deck = deckOfDoc(doc.id);
   if (!deck?.slides.length) redirect(`/docs/${doc.id}/slides`);
   return (
-    <main className="narrow">
-      <Link href={`/docs/${doc.id}/slides`} className="crumb">
-        발표
-      </Link>
-      <Remote docId={doc.id} teamId={doc.team_id} start={deck} me={user.name} readOnly={role === "teacher"} />
+    <main data-full className="out-page">
+      <OutputBar back={`/docs/${doc.id}/slides`} backLabel="발표" title="폰 리모컨" />
+      <div className="ui-page is-narrow">
+        <Remote docId={doc.id} teamId={doc.team_id} start={deck} me={user.name} readOnly={role === "teacher"} />
+      </div>
     </main>
   );
 }

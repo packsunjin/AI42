@@ -23,13 +23,12 @@ export default function RoomCode({ docId }: { docId: number }) {
     );
   return (
     <div className="room">
-      <p>교실 컴퓨터 주소창에</p>
+      <p className="ui-meta">교실 컴퓨터 주소창에</p>
       <b>{location.host}/p</b>
-      <p>를 치고 이 숫자를 넣으세요. 로그인은 안 해도 돼요.</p>
       <strong aria-label={code.split("").join(" ")}>
         {code.slice(0, 3)} {code.slice(3)}
       </strong>
-      <p className="muted">세 시간 동안 쓸 수 있어요. 대본은 교실 화면에 안 나와요.</p>
+      <p className="ui-meta">3시간 유효, 대본은 안 나와요</p>
     </div>
   );
 }
