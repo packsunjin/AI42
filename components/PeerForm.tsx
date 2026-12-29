@@ -19,7 +19,7 @@ export default function PeerForm({ action, submit, children }: { action: (s: For
       }}
     >
       {children}
-      {state?.error && <p role="alert">⚠ {state.error}</p>}
+      {state?.error && <p role="alert">{state.error}</p>}
       {state?.message && <p role="status">{state.message}</p>}
       <button type="submit" disabled={pending}>
         {pending ? "내는 중…" : submit}

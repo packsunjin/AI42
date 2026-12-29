@@ -7,7 +7,7 @@ import Time from "@/components/Time";
 import { newToken, removeToken } from "../actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "AI 연결 — 글자리" };
+export const metadata = { title: "AI 연결 | 글자리" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
@@ -27,7 +27,7 @@ export default async function SettingsPage() {
         <div className="ui-row">
           <span className="ui-row-main">
             <span className="ui-row-title">글자리 AI</span>
-            <span className="ui-row-meta">문서 화면에서 바로, 연결 없이</span>
+            <span className="ui-row-meta">연결 없이 문서 화면에서</span>
           </span>
           <span className="ui-pill is-ok">켜짐</span>
         </div>
@@ -37,7 +37,6 @@ export default async function SettingsPage() {
         <div className="ui-sheet-head">
           <h2>MCP 토큰</h2>
         </div>
-        <p className="ui-meta">Claude Code 같은 AI 프로그램이 내 모둠의 문서, 댓글, 채팅을 읽고 수정 제안을 남겨요. 고치는 건 사람이 수락해야 들어가요.</p>
         {tokens.length > 0 && (
           <ul className="ui-list">
             {tokens.map((t) => (

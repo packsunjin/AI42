@@ -1,8 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { students } from "@/lib/leave";
-import { getTeamFor, listMembers, roleIn } from "@/lib/teams";
+import { getTeamFor, listMembers, roleIn, teacherCode } from "@/lib/teams";
+import { classOfTeam, liveSession } from "@/lib/classes";
+import { passOf } from "@/lib/plan";
+import { linkClass } from "@/app/actions";
+import PokeButton from "@/components/PokeButton";
 import ActionForm from "@/components/ActionForm";
 import Avatar from "@/components/Avatar";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
@@ -21,6 +24,9 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
   const role = roleIn(team.id, user.id);
   const owner = role === "owner";
   const members = listMembers(team.id);
+  const klass = classOfTeam(team.id);
+  const live = klass ? liveSession(klass.id) : null;
+  const tcode = owner && passOf(team.id).active ? teacherCode(team) : null;
   const next = students(team.id).find((m) => m.id !== user.id);
   const after =
     members.length === 1 ? "나 혼자라서 나가면 이 모둠의 문서와 파일이 모두 지워져요."
@@ -28,53 +34,23 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
     : "쓴 글과 기록은 모둠에 남아요. 다시 초대받으면 이어서 할 수 있어요.";
 
   return (
-    <main className="narrow">
-      <Link href={`/teams/${team.id}`} className="crumb">
-        {team.name}
-      </Link>
-      <div className="page-head">
-        <h1>모둠 관리</h1>
-      </div>
-      <div className="stack">
-        {owner && (
-          <section className="card">
-            <h2>모둠 이름</h2>
-            <ActionForm
-              action={renameTeam.bind(null, team.id)}
-              submit="저장"
-              fields={[
-                { name: "name", label: "이름", required: true, value: team.name },
-                { name: "description", label: "탐구 주제 (선택)", textarea: true, value: team.description },
-              ]}
-            />
-          </section>
-        )}
-
-        {role !== "teacher" && (
-          <section className="card">
-            <h2>초대하기</h2>
-            <p className="muted">링크를 누르고 가입하면 바로 이 모둠에 들어와요. 코드로 들어와도 돼요.</p>
-            <p className="row">
-              <InviteLink code={team.invite_code} team={team.name} />
-              <code>{team.invite_code}</code> <CopyButton text={team.invite_code} />
-            </p>
-            {owner && (
-              <form action={renewInvite.bind(null, team.id)}>
-                <ConfirmSubmit label="링크와 코드 새로 만들기" className="btn-sm btn-quiet" question="예전 링크와 코드로는 더 들어올 수 없어요. 선생님 초대 코드도 같이 바뀌어요. 새로 만들까요?" />
-              </form>
-            )}
-          </section>
-        )}
-
-        <section className="card">
-          <h2>모둠원 {members.length}명</h2>
-          <ul className="list">
-            {members.map((m) => (
-              <li key={m.id}>
-                <Avatar name={m.name} />
-                <span className="grow">
-                  {m.name} <small>{ROLE[m.role]}</small>
-                </span>
+    <div className="team-manage">
+      <section className="ui-sheet" id="members">
+        <div className="ui-sheet-head">
+          <h2>
+            모둠원<span className="ui-num">{members.length}</span>
+          </h2>
+        </div>
+        <ul className="ui-list">
+          {members.map((m) => (
+            <li key={m.id} className="ui-row">
+              <Avatar name={m.name} />
+              <span className="ui-row-main">
+                <span className="ui-row-title">{m.name}</span>
+                <span className="ui-row-meta">{ROLE[m.role]}</span>
+              </span>
+              <span className="ui-row-end">
+                {role !== "teacher" && m.role !== "teacher" && m.id !== user.id && <PokeButton teamId={team.id} to={m.id} name={m.name} />}
                 {owner && m.role === "member" && (
                   <form action={handOver.bind(null, team.id, m.id)}>
                     <ConfirmSubmit label="팀장 넘기기" className="btn-sm btn-quiet" question={`${m.name}님에게 팀장을 넘길까요? 나는 모둠원이 돼요.`} />
@@ -85,19 +61,92 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
                     <ConfirmSubmit label="내보내기" className="btn-sm btn-quiet" question={`${m.name}님을 내보낼까요? 쓴 글은 남고, 초대 링크와 코드가 새로 바뀌어요.`} />
                   </form>
                 )}
-              </li>
-            ))}
-          </ul>
-        </section>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <section className="card">
-          <h2>모둠에서 나가기</h2>
-          <p className="muted">{after}</p>
-          <form action={leave.bind(null, team.id)}>
-            <ConfirmSubmit label="나가기" className="btn-quiet" question={`"${team.name}"에서 나갈까요? ${after}`} />
-          </form>
+      {role !== "teacher" && (
+        <section className="ui-sheet" id="invite">
+          <div className="ui-sheet-head">
+            <h2>초대</h2>
+          </div>
+          <ul className="ui-list">
+            <li className="ui-row">
+              <span className="ui-row-main">
+                <span className="ui-row-title">
+                  <code>{team.invite_code}</code>
+                </span>
+                <span className="ui-row-meta">친구 초대 코드</span>
+              </span>
+              <span className="ui-row-end">
+                <CopyButton text={team.invite_code} />
+                <InviteLink code={team.invite_code} team={team.name} />
+              </span>
+            </li>
+            {tcode && (
+              <li className="ui-row">
+                <span className="ui-row-main">
+                  <span className="ui-row-title">
+                    <code>{tcode}</code>
+                  </span>
+                  <span className="ui-row-meta">선생님 초대 코드 (읽기와 댓글)</span>
+                </span>
+                <span className="ui-row-end">
+                  <CopyButton text={tcode} />
+                  <InviteLink code={tcode} team={team.name} teacher />
+                </span>
+              </li>
+            )}
+          </ul>
+          {owner && (
+            <form action={renewInvite.bind(null, team.id)}>
+              <ConfirmSubmit label="링크와 코드 새로 만들기" className="btn-sm btn-quiet" question="예전 링크와 코드로는 더 들어올 수 없어요. 선생님 초대 코드도 같이 바뀌어요. 새로 만들까요?" />
+            </form>
+          )}
         </section>
-      </div>
-    </main>
+      )}
+
+      {(klass || owner) && (
+        <section className="ui-sheet" id="class">
+          <div className="ui-sheet-head">
+            <h2>수업</h2>
+            {klass && <span className={live ? "ui-pill is-ok" : "ui-pill"}>{live ? "수업 중" : "수업 시간 아님"}</span>}
+          </div>
+          {klass ? (
+            <p className="ui-meta">{klass.name}</p>
+          ) : (
+            <ActionForm action={linkClass.bind(null, team.id)} submit="수업에 연결" inline fields={[{ name: "code", label: "수업 코드", required: true }]} />
+          )}
+        </section>
+      )}
+
+      {owner && (
+        <section className="ui-sheet">
+          <div className="ui-sheet-head">
+            <h2>모둠 이름</h2>
+          </div>
+          <ActionForm
+            action={renameTeam.bind(null, team.id)}
+            submit="저장"
+            fields={[
+              { name: "name", label: "이름", required: true, value: team.name },
+              { name: "description", label: "탐구 주제 (선택)", textarea: true, value: team.description },
+            ]}
+          />
+        </section>
+      )}
+
+      <section className="ui-sheet" id="leave">
+        <div className="ui-sheet-head">
+          <h2>나가기</h2>
+        </div>
+        <p className="ui-meta">{after}</p>
+        <form action={leave.bind(null, team.id)}>
+          <ConfirmSubmit label="나가기" className="btn-quiet" question={`"${team.name}"에서 나갈까요? ${after}`} />
+        </form>
+      </section>
+    </div>
   );
 }

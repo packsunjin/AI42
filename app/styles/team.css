@@ -1,1 +1,82 @@
 /* team 화면 (app/styles/app.css 의 ui- 틀 위에 이 화면만의 것) */
+
+/* 머리: 이름, 모둠원 얼굴, 초대, ⋯ */
+.team-head .ui-actions { position: relative; }
+.team-avatars { display: flex; align-items: center; text-decoration: none; }
+.team-avatars .avatar + .avatar { margin-left: -6px; box-shadow: 0 0 0 2px var(--app-bg); }
+.team-head .invite-msg { position: absolute; top: 100%; right: 44px; margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.team-menu { position: relative; }
+.team-menu > summary { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; list-style: none; cursor: pointer; color: var(--ink); }
+.team-menu > summary::-webkit-details-marker { display: none; }
+.team-menu > summary:hover { background: var(--grid-soft); }
+.team-menu .menu-box { width: 180px; gap: 12px; padding: 14px 16px; }
+@media (max-width: 520px) { .team-avatars { display: none; } }
+
+/* 내용 + 오른쪽 채팅 (넓은 화면만. 좁으면 채팅 단추, components/ChatDock.tsx 와 같은 1100px) */
+@media (min-width: 1100px) {
+  .team-space { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .team-chat { position: sticky; top: calc(var(--top) + 16px); }
+  .chat-dock[data-docked] .chat-pane { border: 0; border-radius: var(--r-panel); box-shadow: none; background: var(--paper); }
+  .chat-dock[data-docked] .chat-log { height: calc(100dvh - var(--top) - 200px); min-height: 320px; }
+}
+.team-main { min-width: 0; }
+
+/* 채팅 머리 */
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: 0 0 8px; }
+.chat-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.chat-dock.open .chat-head { padding-right: 40px; }
+.chat-fab { bottom: calc(var(--bottom) + 16px + env(safe-area-inset-bottom)); }
+.chat-dock.open .chat-pane { bottom: calc(var(--bottom) + 82px + env(safe-area-inset-bottom)); }
+@media (max-width: 640px) { .chat-dock.open .chat-pane { bottom: var(--bottom); } }
+
+/* 보고서 줄: 채운 칸 막대 + 한 줄 정보 */
+.docs-head { position: relative; flex-wrap: wrap; }
+.new-doc > summary { list-style: none; cursor: pointer; }
+.new-doc > summary::-webkit-details-marker { display: none; }
+.new-doc[open] { flex-basis: 100%; }
+.new-doc[open] > summary { position: absolute; top: 0; right: 0; }
+.new-doc .form { margin-top: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--grid-soft); }
+.doc-meta { display: flex; align-items: center; gap: 10px; }
+.doc-meta > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.doc-prog { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--ink-2); font-weight: 600; }
+.doc-prog .ui-bar { width: 56px; }
+
+/* 할 일 */
+.tasks .ui-row-title s { color: var(--muted); }
+.task-add { margin-top: 12px; }
+.task-add > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.task-add > summary::-webkit-details-marker { display: none; }
+.task-add[open] > summary { margin-bottom: 12px; }
+
+/* 자료 */
+.file-sheet.over { outline: 2px solid var(--star); outline-offset: -2px; }
+.file-pick { cursor: pointer; }
+.file-pick:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.file-ext { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; background: var(--grid-soft); color: var(--ink-2); font-size: 11px; font-weight: 700; }
+
+/* 우주 */
+.map-top { margin-top: 12px; }
+
+/* 모일 시간 */
+.meet-own > summary { list-style: none; cursor: pointer; font-size: 17px; font-weight: 700; }
+.meet-own > summary::-webkit-details-marker { display: none; }
+.meet-own[open] > summary { margin-bottom: 12px; }
+
+/* 관리 */
+#invite > form { margin-top: 12px; }
+#leave form { margin-top: 12px; }
+
+/* 패스 */
+.pass-box .price { font-size: 36px; font-weight: 800; letter-spacing: -0.04em; margin: 4px 0; }
+.pass-box table { margin-top: 16px; }
+.pass-pay { margin-top: 16px; }
+.pass-line { margin-top: 12px; }
+
+/* 기여도: 별 빛 장식은 빼고 색만 */
+.team-contrib .deeds path { filter: none; fill: var(--c); }
+.team-contrib .member-h { font-size: 17px; font-weight: 700; }
+.team-contrib .ui-sheet h4 { margin: 12px 0 6px; font-size: 14px; }
+
+@media print {
+  .team-space { display: block; }
+}

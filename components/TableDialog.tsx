@@ -128,6 +128,7 @@ export default function TableDialog({ start, tone, onSave, onRemove, onClose }: 
 
       <h3>그래프</h3>
       {!data ? (
+        <p className="ui-meta">숫자가 없어요</p>
       ) : (
         <>
           <div className="seg" role="radiogroup" aria-label="그래프 모양">
@@ -137,7 +138,7 @@ export default function TableDialog({ start, tone, onSave, onRemove, onClose }: 
               </button>
             ))}
           </div>
-          <p className="muted">이 표에는 {fit} 그래프가 어울려요.{fit === "꺾은선" ? " 순서대로 바뀌는 값이라서요." : fit === "띠" ? " 다 더하면 100%라서요." : " 서로 견주는 값이라서요."}</p>
+          <p className="ui-meta">추천: {fit}</p>
           {chart && (
             <>
               {names.length > 1 && chart.kind !== "원" && (

@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { KINDS, search } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "찾기 — 글자리" };
+export const metadata = { title: "찾기 | 글자리" };
 
 /** 찾은 낱말에 표시 */
 function Marked({ text, q }: { text: string; q: string }) {
@@ -17,47 +16,44 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const q = String((await searchParams).q ?? "").replace(/\s+/g, " ").trim().slice(0, 50);
   const hits = search(user.id, q);
   return (
-    <main className="narrow">
-      <div className="page-head">
-        <div>
-          <h1>찾기</h1>
-          <p>내 모둠의 문서, 할 일, 채팅, 댓글, 올린 자료 이름에서 찾아요.</p>
-        </div>
+    <main className="ui-page is-narrow">
+      <div className="ui-head">
+        <h1>찾기</h1>
       </div>
-      <form action="/search" className="form form-inline search-form" role="search">
-        <p>
-          <label>
-            찾을 말
-            <input type="search" name="q" defaultValue={q} maxLength={50} autoFocus={!q} enterKeyHint="search" />
-          </label>
-        </p>
+      <form action="/search" className="acc-search" role="search">
+        <input type="search" name="q" defaultValue={q} maxLength={50} autoFocus={!q} enterKeyHint="search" placeholder="문서, 할 일, 채팅, 자료" aria-label="찾을 말" />
         <button type="submit">찾기</button>
       </form>
       {q &&
         (hits.length === 0 ? (
-          <p className="empty">&quot;{q}&quot;이(가) 들어간 것을 찾지 못했어요.</p>
+          <p className="ui-sheet ui-empty">&quot;{q}&quot; 결과 없음</p>
         ) : (
           KINDS.map((k) => {
             const of = hits.filter((h) => h.kind === k);
             return (
               of.length > 0 && (
-                <section key={k} className="card search-group">
-                  <h2>
-                    {k} {of.length}개
-                  </h2>
-                  <ul className="list">
+                <section key={k} className="ui-sheet search-group">
+                  <div className="ui-sheet-head">
+                    <h2>
+                      {k}
+                      <span className="ui-num">{of.length}</span>
+                    </h2>
+                  </div>
+                  <ul className="ui-list">
                     {of.map((h, i) => (
                       <li key={i}>
-                        <a href={h.link} className="grow">
-                          <b>
-                            <Marked text={h.title} q={q} />
-                          </b>
-                          {h.text && (
-                            <span className="search-text">
-                              <Marked text={h.text} q={q} />
+                        <a href={h.link} className="ui-row">
+                          <span className="ui-row-main">
+                            <span className="ui-row-title">
+                              <Marked text={h.title} q={q} />
                             </span>
-                          )}
-                          <small>{h.team}</small>
+                            {h.text && (
+                              <span className="ui-row-meta search-text">
+                                <Marked text={h.text} q={q} />
+                              </span>
+                            )}
+                          </span>
+                          <span className="ui-meta">{h.team}</span>
                         </a>
                       </li>
                     ))}
@@ -67,11 +63,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             );
           })
         ))}
-      {!q && (
-        <p className="muted">
-          예: 실험 날짜, 자료 이름, 친구가 채팅에 남긴 말. <Link href="/teams">내 모둠으로 가기</Link>
-        </p>
-      )}
     </main>
   );
 }

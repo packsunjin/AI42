@@ -10,12 +10,12 @@ export default function CalLink({ token }: { token: string }) {
   if (!url) return null;
   const webcal = url.replace(/^https?:/, "webcal:");
   return (
-    <div className="row cal-links">
-      <a className="btn" href={webcal}>
-        아이폰·맥 달력에 넣기
+    <div className="cal-links">
+      <a className="btn btn-sm" href={webcal}>
+        애플 캘린더
       </a>
-      <a className="btn" href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer">
-        구글 캘린더에 넣기
+      <a className="btn btn-sm" href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer">
+        구글 캘린더
       </a>
       <CopyButton text={url} label="주소 복사" />
     </div>

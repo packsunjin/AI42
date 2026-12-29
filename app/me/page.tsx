@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, ChevronDown, ChevronRight, ClipboardList, GraduationCap, Plug } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, ClipboardList, GraduationCap, LogOut, Plug } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listTeams } from "@/lib/teams";
 import ActionForm from "@/components/ActionForm";
@@ -9,12 +9,12 @@ import { changePassword, logout } from "../actions";
 import { removeMe, rename } from "../people";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "내 계정 — 글자리" };
+export const metadata = { title: "내 계정 | 글자리" };
 
 const LINKS = [
   { href: "/me/record", label: "내 활동 모음", Icon: ClipboardList },
   { href: "/settings", label: "AI 연결", Icon: Plug },
-  { href: "/notifications#settings", label: "알림 설정", Icon: Bell },
+  { href: "/notifications", label: "알림", Icon: Bell },
   { href: "/classes", label: "수업", meta: "선생님", Icon: GraduationCap },
 ];
 
@@ -95,16 +95,17 @@ export default async function MePage() {
         <ul className="ui-list">
           <li>
             <form action={logout}>
-              <button type="submit" className="acc-row-btn">
-                로그아웃
+              <button type="submit" className="ui-row acc-row-btn" aria-label="로그아웃">
+                <LogOut size={20} className="acc-ic" aria-hidden />
+                <span className="ui-row-title">로그아웃</span>
               </button>
             </form>
           </li>
           <li>
             <Fold id="bye" label="탈퇴하기">
               <p className="acc-warn">
-                계정과 질문 연습 답이 바로 지워지고 되돌릴 수 없어요. 모둠에 쓴 글은 &quot;탈퇴한 사람&quot;이 쓴 것으로 남아요.
-                {alone.length > 0 && ` 나 혼자인 모둠(${alone.join(", ")})은 문서와 파일까지 지워져요.`}
+                계정은 바로 지워지고 되돌릴 수 없어요. 모둠에 쓴 글은 &quot;탈퇴한 사람&quot;으로 남아요.
+                {alone.length > 0 && ` 혼자인 모둠(${alone.join(", ")})은 문서와 파일까지 지워져요.`}
               </p>
               <ActionForm action={removeMe} submit="탈퇴하기" fields={[{ name: "password", label: "비밀번호", type: "password", required: true, auto: "current-password" }]} />
             </Fold>

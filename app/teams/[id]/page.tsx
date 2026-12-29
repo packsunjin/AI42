@@ -14,6 +14,7 @@ import { passOf } from "@/lib/plan";
 import { KINDS, kindOf } from "@/lib/templates";
 import { upcomingMeets } from "@/lib/meet";
 import { whenLabel } from "@/lib/when";
+import HashGo from "./HashGo";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
 
   return (
     <>
+      <HashGo teamId={team.id} />
       {meet && (
         <p className="ui-banner">
           <span>

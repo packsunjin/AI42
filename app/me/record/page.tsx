@@ -6,7 +6,7 @@ import { DEEDS, summarySentence, teamReport, type MemberReport } from "@/lib/con
 import CopyButton from "@/components/CopyButton";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "내 활동 모음 — 글자리" };
+export const metadata = { title: "내 활동 모음 | 글자리" };
 
 /** "2026-12-03" → "2026년 12월 3일" */
 const day = (d: string) => {

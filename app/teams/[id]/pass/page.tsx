@@ -29,26 +29,19 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
   const referred = !!get("SELECT 1 FROM teams WHERE id = ? AND referred_by IS NOT NULL", team.id);
 
   return (
-    <main className="narrow">
-      <Link href={`/teams/${team.id}`} className="crumb">
-        {team.name}
-      </Link>
-      <div className="page-head">
-        <div>
-          <h1>모둠 패스</h1>
-          <p>한 명이 사면 모둠 전원이 {PASS.days}일 동안 씁니다. 자동 결제는 없어요.</p>
-        </div>
-      </div>
-
+    <div className="team-pass">
       {pass.active && (
-        <p className="banner">
-          이 모둠은 {kst(pass.expires_at!)}까지 모둠 패스를 쓰고 있어요. 지금 사면 그 뒤로 {PASS.days}일이 이어져요.
+        <p className="ui-banner">
+          {kst(pass.expires_at!)}까지 사용 중. 지금 사면 {PASS.days}일 연장
         </p>
       )}
 
-      <section className="card pass-box">
+      <section className="ui-sheet pass-box" aria-labelledby="pass-h">
+        <div className="ui-sheet-head">
+          <h2 id="pass-h">모둠 패스</h2>
+        </div>
         <div className="price">{PASS.price.toLocaleString()}원</div>
-        <p className="muted">모둠 하나, {PASS.days}일 (한 학기). 모둠원이 5명이면 한 사람당 약 1,000원.</p>
+        <p className="ui-meta">모둠 전원, {PASS.days}일 (한 학기), 자동 결제 없음</p>
         <table>
           <thead>
             <tr>
@@ -92,9 +85,9 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
             )}
           </tbody>
         </table>
-        <div style={{ marginTop: 18 }}>
+        <div className="pass-pay">
           {teacher ? (
-            <p className="muted">선생님은 결제할 수 없어요.</p>
+            <p className="ui-meta">선생님은 결제할 수 없어요.</p>
           ) : waiting ? (
             <p role="status">
               앞에 한 결제를 확인하고 있어요. 다시 결제하지 마세요. <AutoReload />
@@ -111,38 +104,36 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
           )}
         </div>
         {isTestMode() && (
-          <p className="muted" style={{ marginTop: 12 }}>
+          <p className="ui-meta pass-line">
             지금은 테스트 결제예요. 카드 정보를 넣어도 실제로 돈이 나가지 않아요.
           </p>
         )}
         {code && (
-          <p style={{ marginTop: 12 }}>
-            <span className="muted" style={{ display: "block", marginBottom: 6 }}>
-              우리 모둠 추천 코드: 다른 모둠이 이 코드를 넣고 패스를 사면 두 모둠 다 {REF_DAYS}일을 더 받아요.
-            </span>
-            <span className="row">
-              <code>{code}</code> <CopyButton text={code} />
-            </span>
+          <p className="row pass-line">
+            <span className="ui-meta">추천 코드 (두 모둠 다 {REF_DAYS}일 더)</span>
+            <code>{code}</code> <CopyButton text={code} />
           </p>
         )}
-        <p className="muted" style={{ marginTop: 12 }}>
-          결제 전에 <Link href="/refund">환불 규정</Link>과 <Link href="/terms">이용약관</Link>을 확인해 주세요.
+        <p className="ui-meta pass-line">
+          <Link href="/refund">환불 규정</Link>, <Link href="/terms">이용약관</Link>
         </p>
       </section>
 
       {orders.length > 0 && (
-        <section className="card" style={{ marginTop: 20 }}>
-          <h2>결제 내역</h2>
-          <ul className="list">
+        <section className="ui-sheet">
+          <div className="ui-sheet-head">
+            <h2>결제 내역</h2>
+          </div>
+          <ul className="ui-list">
             {orders.map((o) => {
               const quote = o.user_id === user.id ? refundQuote(o) : null;
               return (
-                <li key={o.id}>
-                  <div className="grow">
-                    <span className="title">
+                <li key={o.id} className="ui-row">
+                  <div className="ui-row-main">
+                    <span className="ui-row-title">
                       {o.amount.toLocaleString()}원 {o.status === "refunded" ? `(${o.refunded.toLocaleString()}원 환불됨)` : o.status === "pending" ? "(확인 중)" : ""}
                     </span>
-                    <small>
+                    <span className="ui-row-meta">
                       {kst(o.created_at.replace(" ", "T") + "Z")}, {o.buyer}
                       {o.method && `, ${o.method}`}
                       {o.receipt && o.user_id === user.id && (
@@ -153,7 +144,7 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
                           </a>
                         </>
                       )}
-                    </small>
+                    </span>
                   </div>
                   {quote && <RefundButton orderId={o.id} amount={quote.amount} full={quote.full} />}
                 </li>
@@ -162,6 +153,6 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
           </ul>
         </section>
       )}
-    </main>
+    </div>
   );
 }

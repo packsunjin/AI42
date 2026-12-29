@@ -63,28 +63,28 @@ export default function PushSwitch() {
   }
 
   if (st === "loading" || st === "none") return null;
+  // 알림 화면의 ui-list 안에 한 줄로 들어간다
   return (
-    <div className="push-switch">
-      {st === "ios" ? (
-        <p className="muted">아이폰·아이패드: 공유 단추에서 &lsquo;홈 화면에 추가&rsquo;로 글자리를 설치하면, 그 앱에서 폰 알림을 켤 수 있어요.</p>
-      ) : st === "denied" ? (
-        <p className="muted">이 브라우저에서 글자리 알림이 막혀 있어요. 주소창 옆 사이트 설정에서 알림을 허용하면 켤 수 있어요.</p>
-      ) : st === "on" ? (
-        <p className="row">
-          <span>이 기기로 폰 알림을 받고 있어요.</span>
-          <button type="button" className="btn-sm btn-ghost" onClick={off}>
-            끄기
-          </button>
-        </p>
-      ) : (
-        <p className="row">
-          <button type="button" className="btn-sm" onClick={on} disabled={st === "busy"}>
-            {st === "busy" ? "켜는 중…" : "이 기기로 폰 알림 받기"}
-          </button>
-          <span className="muted">글자리를 닫아 둬도 알림이 떠요.</span>
-        </p>
-      )}
-      {err && <p role="alert">⚠ {err}</p>}
-    </div>
+    <li className="ui-row push-switch">
+      <span className="ui-row-main">
+        <span className="ui-row-title">이 기기로 폰 알림</span>
+        {st === "ios" && <span className="ui-row-meta">홈 화면에 추가한 앱에서 켤 수 있어요</span>}
+        {st === "denied" && <span className="ui-row-meta">브라우저 사이트 설정에서 알림을 허용하세요</span>}
+        {err && (
+          <span className="ui-row-meta acc-err" role="alert">
+            {err}
+          </span>
+        )}
+      </span>
+      {st === "on" ? (
+        <button type="button" className="btn-sm btn-quiet" onClick={off}>
+          끄기
+        </button>
+      ) : st === "off" || st === "busy" ? (
+        <button type="button" className="btn-sm" onClick={on} disabled={st === "busy"}>
+          {st === "busy" ? "켜는 중…" : "켜기"}
+        </button>
+      ) : null}
+    </li>
   );
 }

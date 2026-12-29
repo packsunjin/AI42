@@ -671,7 +671,7 @@ export default function DocEditor({
   /** 받은 글이 들어갔다. AI가 보탠 것부터 묻는다 */
   function landed(d: ToPut, out: { id: number; got: number; added: string[] }, now: string) {
     const n = out.added.length;
-    setPut({ id: out.id, say: `${d.via} 글을 ${out.got > 1 ? `${out.got}칸에 나눠 ` : ""}넣었어요. ${n ? `AI가 보탠 것 ${n}개가 진짜인지 물어볼게요.` : "AI가 보탠 숫자나 출처는 없어요."}` });
+    setPut({ id: out.id, say: `${d.via} 글을 넣었어요${out.got > 1 ? ` (${out.got}칸)` : ""}. ${n ? `확인할 것 ${n}개` : "AI가 보탠 숫자, 출처 없음"}` });
     setGapOn(findGaps(now, kind, kept, extra, out.added, needsOf(now))[0]?.id ?? "");
     if (window.matchMedia(WIDE).matches) openGaps();
     else setOne(true);
@@ -817,18 +817,31 @@ export default function DocEditor({
     );
   }
 
+  // 옆 칸 탭: 이름과 개수
+  const tabs: [Tab, string, number?][] = [
+    ...(readOnly ? [] : [["gaps", "빈 곳", gaps.length] as [Tab, string, number]]),
+    ["talk", "댓글"],
+    ["check", "점검"],
+    ["space", "우주"],
+    ...(readOnly ? [] : [["ai", "AI"] as [Tab, string]]),
+  ];
+
   return (
+    <>
+      <header className="ui-appbar doc-bar">
+        {head}
+        <span className={status === "저장됨" ? "status-pill ok" : "status-pill"} title={status} role="status">
+          <span className={status === "저장됨" ? "dot on" : "dot"} />
+          <span className="status-text">{status}</span>
+        </span>
+        <Presence teamId={teamId} docId={docId} meId={meId} />
+        {actions}
+      </header>
     <div className="doc-layout">
       <div className="paper">
         <div className="paper-bar">
-          <span className={status === "저장됨" ? "status-pill ok" : "status-pill"} title={status}>
-            <span className={status === "저장됨" ? "dot on" : "dot"} />
-            {status}
-          </span>
-          <Presence teamId={teamId} docId={docId} meId={meId} />
-          <div className="paper-tools">
-            {/* 하는 일끼리 묶는다: 채우기(빈 곳, AI) / 넣기(표, 사진) / 보기(키워드 우주, 쓴 사람 색).
-                도구는 상자 없이 그림 위에 이름, 켜진 도구는 이름 아래 금별 (globals.css "제목은 혼자") */}
+          {/* 도구는 한 줄: 채우기(빈 곳, AI), 넣기(표, 사진), 보기(우주, 쓴 사람), 폰에서는 옆 칸 열기, 끝에 글자 수 */}
+          <div className="paper-tools" role="toolbar" aria-label="도구">
             {!readOnly && (
               <span className="tool-set" role="group" aria-label="채우기">
                 <button type="button" className="tool gap-btn" aria-pressed={gapsOpen} onClick={() => (gapsOpen ? setGapsOpen(false) : openGaps())}>
@@ -873,9 +886,19 @@ export default function DocEditor({
                 </button>
               )}
             </span>
+            <span className="tool-set only-sm" role="group" aria-label="옆 칸">
+              <button type="button" className="tool" onClick={() => show("talk")}>
+                <MessageSquare size={20} strokeWidth={1.75} aria-hidden />
+                <span>댓글</span>
+              </button>
+              <button type="button" className="tool" onClick={() => show("check")}>
+                <ListChecks size={20} strokeWidth={1.75} aria-hidden />
+                <span>점검</span>
+              </button>
+            </span>
             {flags.length > 0 && (
               <button type="button" className="flag-btn" aria-expanded={showFlags} onClick={() => setShowFlags((v) => !v)}>
-                <TriangleAlert size={16} aria-hidden /> 기재 주의 {flags.length}곳
+                <TriangleAlert size={16} aria-hidden /> 기재 주의 <b>{flags.length}</b>
               </button>
             )}
             {(record || kind === "free") && (
@@ -887,50 +910,47 @@ export default function DocEditor({
                 ))}
               </select>
             )}
-          </div>
-          <div className="paper-sum">
-            {secs.length > 0 && (
-              <nav className="doc-outline" aria-label="목차">
-                <span className="doc-outline-sum">
-                  {done.n}/{done.of} 칸 채움
-                </span>
-                {secs.map((x, n) => (
-                  <button
-                    key={x.line}
-                    type="button"
-                    className={x.chars > 0 ? "doc-outline-item filled" : "doc-outline-item"}
-                    onClick={() => goTo(x.line)}
-                    title={`${x.title} (${x.limit ? `공백까지 ${x.all}자` : `${x.chars}자`}${cellBy.get(x.line) != null ? `, 쓴 사람 ${nameOf(cellBy.get(x.line)!)}` : ""})`}
-                  >
-                    <i style={byStyle(cellBy.get(x.line))} aria-hidden>
-                      {cellBy.get(x.line) != null ? nameOf(cellBy.get(x.line)!).charAt(0) : n + 1}
-                    </i>
-                    <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
-                    <small className={x.limit && x.all > x.limit.max ? "over" : undefined}>
-                      {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}
-                    </small>
-                  </button>
-                ))}
-              </nav>
-            )}
-            <span className="counter" title="소제목은 빼고 세요. NEIS 기준: 한글 3바이트, 영문·숫자·공백 1바이트, 엔터 2바이트">
-              {count.chars.toLocaleString()}자,{" "}
+            <span className="counter" title={`공백 빼고 ${count.noSpace.toLocaleString()}자. 소제목은 빼고 세요. NEIS: 한글 3바이트, 영문, 숫자, 공백 1바이트, 엔터 2바이트`}>
+              {count.chars.toLocaleString()}자{" "}
               <b className={limit && count.bytes > limit ? "over" : ""}>
                 {count.bytes.toLocaleString()}
                 {limit ? ` / ${limit.toLocaleString()}` : ""} 바이트
               </b>
-              <small>공백 빼고 {count.noSpace.toLocaleString()}자</small>
             </span>
           </div>
+          {secs.length > 0 && (
+            <nav className="doc-outline" aria-label="목차">
+              <span className="doc-outline-sum">
+                {done.n}/{done.of}칸
+              </span>
+              {secs.map((x, n) => (
+                <button
+                  key={x.line}
+                  type="button"
+                  className={x.chars > 0 ? "doc-outline-item filled" : "doc-outline-item"}
+                  onClick={() => goTo(x.line)}
+                  title={`${x.title} (${x.limit ? `공백까지 ${x.all}자` : `${x.chars}자`}${cellBy.get(x.line) != null ? `, 쓴 사람 ${nameOf(cellBy.get(x.line)!)}` : ""})`}
+                >
+                  <i style={byStyle(cellBy.get(x.line))} aria-hidden>
+                    {cellBy.get(x.line) != null ? nameOf(cellBy.get(x.line)!).charAt(0) : n + 1}
+                  </i>
+                  <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
+                  <small className={x.limit && x.all > x.limit.max ? "over" : undefined}>
+                    {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}
+                  </small>
+                </button>
+              ))}
+            </nav>
+          )}
         </div>
         {stop && !readOnly && (
           <p className="banner" role="alert">
             {stop === "login" ? (
               <span>
-                로그인이 풀려서 저장이 멈췄어요. 쓴 글은 이 기기에 남아 있어요. <a href={`/login?next=/docs/${docId}`}>다시 로그인하기</a>
+                로그인이 풀려 저장이 멈췄어요. <a href={`/login?next=/docs/${docId}`}>다시 로그인하기</a>
               </span>
             ) : (
-              <span>이제 이 문서에 저장할 수 없어요. 문서가 지워졌거나 모둠에서 나왔을 수 있어요. 쓴 글을 복사해 두세요.</span>
+              <span>이 문서에 저장할 수 없어요. 쓴 글을 복사해 두세요.</span>
             )}
           </p>
         )}
@@ -938,7 +958,7 @@ export default function DocEditor({
           <p className="banner gap-found">
             {kind === "free" && !plain.trim() ? (
               <>
-                <span>어떤 글이에요? 고르면 쓸 칸이 생겨요.</span>
+                <span>글 종류</span>
                 <select aria-label="글 종류" value={pick} onChange={(e) => setPick(e.target.value)}>
                   {KINDS.filter((k) => k.body).map((k) => (
                     <option key={k.id} value={k.id}>{k.label}</option>
@@ -973,9 +993,7 @@ export default function DocEditor({
                 <span>{f.why}</span>
               </li>
             ))}
-            <li className="muted">
-              2026학년도 기재요령을 간추린 자동 검사예요. 탐구 보고서에는 써도 되지만 생기부 재료로 낼 때는 빼세요.
-            </li>
+            <li className="ui-meta">2026학년도 기재요령 기준</li>
           </ul>
         )}
         {limit > 0 && (
@@ -1008,7 +1026,6 @@ export default function DocEditor({
                 </li>
               ))}
             </ul>
-            <small>지금 글에서 각자 쓴 부분이에요. 지운 글은 빠져요.</small>
           </div>
         )}
         <div className="ink">
@@ -1022,18 +1039,14 @@ export default function DocEditor({
           readOnly={readOnly || !ready}
           defaultValue={ready ? undefined : first}
           rows={20}
-          placeholder={
-            readOnly
-              ? ""
-              : "여기에 쓰기 시작하세요. 모둠원이 쓰는 내용도 실시간으로 보여요."
-          }
+          placeholder={readOnly ? "" : "내용을 입력하세요"}
         />
         </div>
         {pasted && (
           <p className="banner gap-found gap-note">
-            <span>AI가 써 준 글이면 칸마다 나눠 넣고, AI가 보탠 것을 골라 줄게요.</span>
+            <span>AI가 써 준 글인가요?</span>
             <button type="button" className="btn-sm btn-primary" onClick={() => (setOther({ got: true, pasted }), setPasted(null))}>AI가 쓴 글이에요</button>
-            {gaps.length > 0 && <button type="button" className="btn-sm" onClick={openGaps}>빈 곳 {gaps.length}곳 채우기</button>}
+            {gaps.length > 0 && <button type="button" className="btn-sm" onClick={openGaps}>빈 곳 {gaps.length} 채우기</button>}
             <button type="button" className="btn-sm btn-ghost" onClick={() => setPasted(null)}>닫기</button>
           </p>
         )}
@@ -1066,127 +1079,152 @@ export default function DocEditor({
           onClose={() => setOther(null)}
         />
       )}
-      <aside className="rail">
-        {!readOnly && (
-          <GapPanel
+      {/* 옆 칸: 탭 하나에 한 가지. 안 보이는 탭도 그대로 두어서 (hidden) 하던 것이 남는다. 폰에서는 아래에서 올라온다 */}
+      {sheet && <div className="doc-scrim" aria-hidden onClick={() => setSheet(false)} />}
+      <aside className="rail doc-side" data-open={sheet || undefined} aria-label="옆 칸">
+        <div className="doc-side-head">
+          <div className="ui-tabs" role="tablist" aria-label="옆 칸">
+            {tabs.map(([id, label, n]) => (
+              <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} onClick={() => setTab(id)}>
+                {label}
+                {n ? <span className="ui-num">{n}</span> : null}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="icon-btn doc-side-close" aria-label="옆 칸 닫기" onClick={() => setSheet(false)}>
+            <X size={20} aria-hidden />
+          </button>
+        </div>
+        <div className="doc-tab" role="tabpanel" id="pane-gaps" aria-labelledby="tab-gaps" hidden={tab !== "gaps"}>
+          {!readOnly && (
+            <GapPanel
+              docId={docId}
+              title={title}
+              kind={kind}
+              gaps={gaps}
+              kept={[...kept].filter((id) => ruleOf(id) !== "new").length}
+              alone={alone}
+              serverAi={serverAi}
+              open={gapsOpen}
+              setOpen={(v) => (v ? openGaps() : setGapsOpen(false))}
+              one={one}
+              setOne={setOne}
+              active={gapOn}
+              setActive={showGap}
+              getText={() => ta.current?.value ?? ""}
+              fill={fillGap}
+              keep={(g) => gapEdit.current!.edit([], [g.id])}
+              unkeep={() => gapEdit.current?.unkeep()}
+              addExtra={(x) => setExtra((e) => [...e, ...x])}
+              onAi={added.length ? undefined : () => (setOne(false), setOther({}))}
+              left={count.noSpace >= 80 ? Math.max(0, spellLeft) : 0}
+            />
+          )}
+        </div>
+        <div className="doc-tab" role="tabpanel" id="pane-talk" aria-labelledby="tab-talk" hidden={tab !== "talk"}>
+          <Suggestions
             docId={docId}
-            title={title}
-            kind={kind}
-            gaps={gaps}
-            kept={[...kept].filter((id) => ruleOf(id) !== "new").length}
-            alone={alone}
-            serverAi={serverAi}
-            open={gapsOpen}
-            setOpen={(v) => (v ? openGaps() : setGapsOpen(false))}
-            one={one}
-            setOne={setOne}
-            active={gapOn}
-            setActive={showGap}
-            getText={() => ta.current?.value ?? ""}
-            fill={fillGap}
-            keep={(g) => gapEdit.current!.edit([], [g.id])}
-            unkeep={() => gapEdit.current?.unkeep()}
-            addExtra={(x) => setExtra((e) => [...e, ...x])}
-            onAi={added.length ? undefined : () => (setOne(false), setOther({}))}
-            left={count.noSpace >= 80 ? Math.max(0, spellLeft) : 0}
+            version={suggestionsVersion}
+            readOnly={readOnly}
           />
-        )}
-        {/* 지금 할 것(빈 곳) 다음에 모둠원이 정할 것(제안, 댓글), 그다음 도구. 도구는 필요할 때 펼친다 */}
-        <Suggestions
-          docId={docId}
-          version={suggestionsVersion}
-          readOnly={readOnly}
-        />
-        <Comments
-          docId={docId}
-          quote={quote}
-          clearQuote={() => setQuote("")}
-          version={commentsVersion}
-          readOnly={readOnly}
-          canComment
-          open={readOnly} // 선생님은 피드백이 할 일이라 펼쳐 둔다
-        />
-        <KeywordMap
-          docId={docId}
-          serverAi={serverAi}
-          title={title}
-          text={calm} // 치는 동안은 그대로 두고 손을 멈추면 바꾼다 (별자리를 다시 그리는 게 무겁다)
-          career={career}
-          skip={crew}
-          open={space}
-          setOpen={setSpace}
-          onFind={(w) => {
-            const el = ta.current;
-            if (!el) return;
-            const i = el.value.indexOf(w);
-            if (i < 0) return;
-            if (!space) el.focus({ preventScroll: true });
-            el.setSelectionRange(i, i + w.length);
-          }}
-        />
-        {!readOnly && count.noSpace >= 80 && ( // 소제목 말고 쓴 글이 좀 쌓이면
-          <Spell
+          <Comments
             docId={docId}
-            text={calm}
-            getText={() => ta.current?.value ?? ""}
-            fix={(fs) => gapEdit.current?.edit(editsOf(fs), []) ?? null}
-            onCount={setSpellLeft}
-            open={gaps.length === 0 || spellWant}
+            quote={quote}
+            clearQuote={() => setQuote("")}
+            version={commentsVersion}
+            readOnly={readOnly}
+            canComment
+            open={readOnly} // 선생님은 피드백이 할 일이라 펼쳐 둔다
           />
-        )}
-        {!readOnly && (!record || rubric) && (
-          <Rubric
-            docId={docId}
-            text={calm}
-            rubric={rubric}
-            setRubric={setRubric}
-            due={due}
-            spell={spellLeft}
-            asks={gaps.filter((g) => g.why.startsWith("채점 기준")).length}
-            onAsk={() => {
-              setGapOn(gaps.find((g) => g.why.startsWith("채점 기준"))?.id ?? gapOn);
-              openGaps();
-            }}
-            open={kind === "assessment"}
-          />
-        )}
-        <SourceCheck
-          docId={docId}
-          text={calm}
-          onLine={(line) => {
-            const el = ta.current;
-            if (!el) return;
-            const lines = el.value.split("\n");
-            const at = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
-            el.focus({ preventScroll: true });
-            el.setSelectionRange(at, at + (lines[line]?.length ?? 0));
-            showLine(line, true);
-          }}
-        />
-        {!readOnly && (
-          <AiPanel
-            serverAi={serverAi}
-            docId={docId}
-            title={title}
-            kind={kind}
-            getText={() => ta.current?.value ?? ""}
-            onOther={() => setOther({})}
-            here={{
-              spell: () => {
-                if (count.noSpace < 80) return false;
-                setSpellWant(true);
-                show("check");
-                return true;
-              },
-              gaps: openGaps,
-              one: () => {
+        </div>
+        <div className="doc-tab" role="tabpanel" id="pane-check" aria-labelledby="tab-check" hidden={tab !== "check"} data-empty="점검할 글이 아직 없어요">
+          {!readOnly && count.noSpace >= 80 && ( // 소제목 말고 쓴 글이 좀 쌓이면
+            <Spell
+              docId={docId}
+              text={calm}
+              getText={() => ta.current?.value ?? ""}
+              fix={(fs) => gapEdit.current?.edit(editsOf(fs), []) ?? null}
+              onCount={setSpellLeft}
+              open={gaps.length === 0 || spellWant}
+            />
+          )}
+          {!readOnly && (!record || rubric) && (
+            <Rubric
+              docId={docId}
+              text={calm}
+              rubric={rubric}
+              setRubric={setRubric}
+              due={due}
+              spell={spellLeft}
+              asks={gaps.filter((g) => g.why.startsWith("채점 기준")).length}
+              onAsk={() => {
+                setGapOn(gaps.find((g) => g.why.startsWith("채점 기준"))?.id ?? gapOn);
                 openGaps();
-                setOne(true);
-              },
+              }}
+              open={kind === "assessment"}
+            />
+          )}
+          <SourceCheck
+            docId={docId}
+            text={calm}
+            onLine={(line) => {
+              const el = ta.current;
+              if (!el) return;
+              const lines = el.value.split("\n");
+              const at = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+              el.focus({ preventScroll: true });
+              el.setSelectionRange(at, at + (lines[line]?.length ?? 0));
+              showLine(line, true);
             }}
           />
-        )}
+        </div>
+        <div className="doc-tab" role="tabpanel" id="pane-space" aria-labelledby="tab-space" hidden={tab !== "space"} data-empty="별이 아직 없어요">
+          <KeywordMap
+            docId={docId}
+            serverAi={serverAi}
+            title={title}
+            text={calm} // 치는 동안은 그대로 두고 손을 멈추면 바꾼다 (별자리를 다시 그리는 게 무겁다)
+            career={career}
+            skip={crew}
+            open={space}
+            setOpen={setSpace}
+            onFind={(w) => {
+              const el = ta.current;
+              if (!el) return;
+              const i = el.value.indexOf(w);
+              if (i < 0) return;
+              if (!space) el.focus({ preventScroll: true });
+              el.setSelectionRange(i, i + w.length);
+            }}
+          />
+        </div>
+        <div className="doc-tab" role="tabpanel" id="pane-ai" aria-labelledby="tab-ai" hidden={tab !== "ai"}>
+          {!readOnly && (
+            <AiPanel
+              serverAi={serverAi}
+              docId={docId}
+              title={title}
+              kind={kind}
+              getText={() => ta.current?.value ?? ""}
+              onOther={() => setOther({})}
+              here={{
+                spell: () => {
+                  if (count.noSpace < 80) return false;
+                  setSpellWant(true);
+                  show("check");
+                  return true;
+                },
+                gaps: openGaps,
+                one: () => {
+                  openGaps();
+                  setOne(true);
+                },
+              }}
+            />
+          )}
+        </div>
       </aside>
     </div>
+    </>
   );
 }

@@ -10,9 +10,9 @@ export default function PokeButton({ teamId, to, name }: { teamId: number; to: n
   return (
     <button
       type="button"
-      className="btn-sm btn-ghost"
+      className="btn-sm btn-quiet"
       aria-label={`${name} 콕 찌르기`}
-      title="맡은 일과 마감을 넣어 알림을 보내요 (하루 한 번)"
+      title="하루 한 번"
       disabled={busy}
       onClick={async () => {
         setBusy(true);

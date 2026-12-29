@@ -37,52 +37,45 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
   const one = (v: number | null) => (v === null ? "-" : v.toFixed(1));
 
   return (
-    <main>
-      <Link href={`/teams/${team.id}`} className="crumb no-print">
-        {team.name}
-      </Link>
-      <div className="page-head">
-        <div>
-          <h1>{team.name} 기여도 보고서</h1>
-          <p>글자 수가 아니라 무엇을 했는지로 모았어요. {new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} 기준.</p>
+    <div className="team-contrib">
+      <section className="ui-sheet deeds">
+        <div className="ui-sheet-head">
+          <h2>
+            누가 무엇을 했나 <span className="ui-num">{new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</span>
+          </h2>
+          <span className="ui-actions no-print">
+            {pass ? (
+              <>
+                <PrintButton />
+                <a href={`/api/teams/${team.id}/report`} className="btn btn-sm">
+                  CSV
+                </a>
+              </>
+            ) : (
+              <Link href={`/teams/${team.id}/pass`}>인쇄, CSV는 모둠 패스</Link>
+            )}
+          </span>
         </div>
-        <div className="row no-print">
-          {pass ? (
-            <>
-              <PrintButton />
-              <a href={`/api/teams/${team.id}/report`} className="btn">
-                CSV(엑셀)로 받기
-              </a>
-            </>
-          ) : (
-            <Link href={`/teams/${team.id}/pass`} className="btn">
-              인쇄·CSV는 모둠 패스로 열려요
-            </Link>
-          )}
-        </div>
-      </div>
-
-      <section className="card deeds">
-        <h2>누가 무엇을 했나</h2>
         <Deeds people={report.map((r) => r.name)} rows={DEEDS.map((d) => ({ name: d.name, cells: report.map((r) => ({ n: d.n(r), say: d.say(r) })) }))} />
       </section>
 
-      <section className="card" id="did">
-        <h2>앱 밖에서 한 일</h2>
-        <p className="muted">실험, 조사, 촬영처럼 앱이 못 본 일을 적어 두세요. 다른 모둠원이 맞다고 눌러 주면 이름이 같이 남아요.</p>
+      <section className="ui-sheet" id="did">
+        <div className="ui-sheet-head">
+          <h2>앱 밖에서 한 일</h2>
+        </div>
         {did.length > 0 && (
-          <ul className="list">
+          <ul className="ui-list">
             {did.map((t) => (
-              <li key={t.id}>
+              <li key={t.id} className="ui-row">
                 <Avatar name={t.name} />
-                <span className="grow">
-                  {t.title}
-                  <small>
+                <span className="ui-row-main">
+                  <span className="ui-row-title">{t.title}</span>
+                  <span className="ui-row-meta">
                     {t.name}, {t.day}
-                  </small>
+                  </span>
                 </span>
                 {t.seen ? (
-                  <small>{t.seen} 확인</small>
+                  <span className="ui-pill is-ok">{t.seen} 확인</span>
                 ) : !teacher && t.user_id !== user.id ? (
                   <form action={seeTask.bind(null, team.id, t.id)} className="no-print">
                     <button type="submit" className="btn-sm" aria-label={`${t.name}, ${t.title} 맞아요`}>
@@ -90,7 +83,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
                     </button>
                   </form>
                 ) : (
-                  <small>확인 전</small>
+                  <span className="ui-pill">확인 전</span>
                 )}
               </li>
             ))}
@@ -112,10 +105,14 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
       </section>
 
       {teacher ? (
-        <section className="card" id="peer">
-          <h2>서로 평가</h2>
-          <p className="muted">
-            학생 {peer.total}명 중 {peer.gave}명이 냈어요{peer.missing.length > 0 && ` (아직: ${peer.missing.map((m) => m.name).join(", ")})`}. 점수는 1~3, 동료가 준 것의 평균이에요. 학생들은 서로의 평가를 볼 수 없어요.
+        <section className="ui-sheet" id="peer">
+          <div className="ui-sheet-head">
+            <h2>
+              서로 평가 <span className="ui-num">{peer.gave}/{peer.total}명</span>
+            </h2>
+          </div>
+          <p className="ui-meta">
+            동료 평균 (1~3){peer.missing.length > 0 && `, 아직: ${peer.missing.map((m) => m.name).join(", ")}`}
           </p>
           {peer.missing.length > 0 && (
             <div className="no-print peer-remind">
@@ -143,7 +140,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
                     ))}
                     <td>
                       {l.self ? l.self.join(" / ") : "-"}
-                      {l.gap && <small> 동료 평균보다 1점 넘게 높음</small>}
+                      {l.gap && <span className="ui-pill is-hl">동료보다 1점 넘게 높음</span>}
                     </td>
                     <td className="peer-seen">{seen(l.id)}</td>
                   </tr>
@@ -173,11 +170,13 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
         </section>
       ) : (
         peer.total > 0 && (
-          <section className="card no-print" id="peer">
-            <h2>서로 평가</h2>
-            <p className="muted">
-              모둠원마다(나도) 세 가지를 골라 주세요. {hasTeacher ? "낸 평가는 선생님만 보고, 선생님은 누가 썼는지도 봐요." : "선생님이 이 모둠에 들어오면 선생님만 봐요. 선생님은 누가 썼는지도 봐요."} 모둠원끼리는 서로 볼 수 없어요. 학생 {peer.total}명 중 {peer.gave}명이 냈어요.
-            </p>
+          <section className="ui-sheet no-print" id="peer">
+            <div className="ui-sheet-head">
+              <h2>
+                서로 평가 <span className="ui-num">{peer.gave}/{peer.total}명</span>
+              </h2>
+            </div>
+            <p className="ui-meta">{hasTeacher ? "선생님만 봐요 (쓴 사람 포함)." : "선생님이 들어오면 선생님만 봐요 (쓴 사람 포함)."} 모둠원끼리는 못 봐요.</p>
             <PeerForm action={savePeer.bind(null, team.id)} submit={mine.at ? "고쳐서 내기" : "평가 내기"}>
               {peer.lines.map((m) => (
                 <fieldset key={m.id} className="peer-one">
@@ -193,21 +192,23 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
                     </p>
                   ))}
                   <label>
-                    한 줄 (안 써도 돼요)
+                    한 줄 (선택)
                     <input name={`note-${m.id}`} maxLength={100} defaultValue={mine.of.get(m.id)?.note ?? ""} placeholder={m.id === user.id ? "내가 잘한 것, 아쉬운 것" : "잘한 것, 고마운 것, 아쉬운 것"} />
                   </label>
                 </fieldset>
               ))}
             </PeerForm>
-            {mine.at && <small>마지막으로 낸 때: {Number(mine.at.slice(5, 7))}월 {Number(mine.at.slice(8, 10))}일 {mine.at.slice(11, 16)}</small>}
+            {mine.at && <p className="ui-meta">{Number(mine.at.slice(5, 7))}월 {Number(mine.at.slice(8, 10))}일 {mine.at.slice(11, 16)}에 냄</p>}
           </section>
         )
       )}
 
       {shares.length > 0 && (
-        <section className="card part-shares">
-          <h2>칸마다 누가 썼나</h2>
-          <p className="muted">지금 글에 남아 있는 글자로 봐요. 빗금은 AI가 쓴 글이나 가져온 글이에요.</p>
+        <section className="ui-sheet part-shares">
+          <div className="ui-sheet-head">
+            <h2>칸마다 누가 썼나</h2>
+            <span className="ui-meta">빗금: AI, 가져온 글</span>
+          </div>
           {shares.map((d) => (
             <div key={d.id}>
               <h3>
@@ -235,11 +236,10 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
         </section>
       )}
 
-      <h2 style={{ margin: "32px 0 12px" }}>한 사람씩</h2>
-      <div className="stack">
+      <div className="ui-grid contrib-people">
         {report.map((r) => (
-          <section key={r.id} className="card">
-            <div className="card-head">
+          <section key={r.id} className="ui-sheet">
+            <div className="ui-sheet-head">
               <h3 className="member-h">
                 <Avatar name={r.name} large /> {r.name}
               </h3>
@@ -258,10 +258,8 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
                 </div>
               ))}
             </dl>
-            <h4>날짜별 활동</h4>
-            {r.timeline.length === 0 ? (
-              <p className="muted">기록이 없어요.</p>
-            ) : (
+            {r.timeline.length > 0 && <h4>날짜별</h4>}
+            {r.timeline.length > 0 && (
               <ul className="timeline">
                 {r.timeline.map((t) => (
                   <li key={t.day}>
@@ -274,8 +272,10 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
         ))}
       </div>
 
-      <h2 style={{ margin: "32px 0 12px" }}>숫자로 보기</h2>
-      <p className="muted">글자 수가 많다고 기여가 큰 건 아니에요. 참고로만 보세요. AI가 한 일은 사람이 직접 한 일과 따로 셌어요.</p>
+      <section className="ui-sheet">
+      <div className="ui-sheet-head">
+        <h2>숫자 (참고용)</h2>
+      </div>
       <div className="table-wrap numbers">
         <table>
           <thead>
@@ -296,6 +296,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
           </tbody>
         </table>
       </div>
-    </main>
+      </section>
+    </div>
   );
 }

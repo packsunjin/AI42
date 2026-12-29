@@ -66,7 +66,7 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
       {refable && (
         <p className="form" style={{ marginBottom: 10 }}>
           <label>
-            추천 코드 (선택: 다른 모둠에게 받았다면 두 모둠 다 30일 더)
+            추천 코드 (선택)
             <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="R로 시작하는 8자" maxLength={8} />
           </label>
         </p>

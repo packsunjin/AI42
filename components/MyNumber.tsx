@@ -19,7 +19,7 @@ export default function MyNumber() {
     <div className="my-number">
       <div className="ui-row">
         <span className="ui-row-main">
-          <span className="ui-row-title">다른 컴퓨터에서 로그인</span>
+          <span className="ui-row-title">숫자 로그인</span>
         </span>
         <button
           type="button"
@@ -42,9 +42,8 @@ export default function MyNumber() {
         )}
       </div>
       {shown && (
-        <p className="my-left">
-          {left >= 60 ? `${Math.floor(left / 60)}분 ` : ""}
-          {left % 60}초 안에 넣으세요. 남에게 보여 주지 마세요.
+        <p className="ui-meta">
+          {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} 남음, 남에게 보여 주지 마세요
         </p>
       )}
     </div>
