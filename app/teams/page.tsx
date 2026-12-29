@@ -130,7 +130,7 @@ export default async function TeamsPage() {
           </div>
           <ActionForm
             action={createTeam}
-            submit="만들기"
+            submit="모둠 만들기"
             fields={[
               { name: "name", label: "모둠 이름", required: true, placeholder: "2학년 3반 과학 1모둠" },
               { name: "description", label: "탐구 주제 (선택)", textarea: true },

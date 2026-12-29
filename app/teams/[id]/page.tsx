@@ -67,7 +67,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
               <summary className="btn btn-sm">새 보고서</summary>
               <ActionForm
                 action={createDoc.bind(null, team.id)}
-                submit="만들기"
+                submit="보고서 만들기"
                 fields={[
                   { name: "kind", label: "종류", options: KINDS.map((k) => [k.id, k.label]) },
                   { name: "title", label: "제목", required: true, placeholder: "콩나물 성장과 빛의 색" },
