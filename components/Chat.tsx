@@ -34,6 +34,8 @@ export default function Chat({
   const router = useRouter();
   const [messages, setMessages] = useState(initial);
   const [text, setText] = useState("");
+  const [up, setUp] = useState(false); // 화면이 준비되기 전에는 단추를 막지 않는다 (먼저 쓴 말도 보내지게)
+  useEffect(() => setUp(true), []);
   const [error, setError] = useState("");
   const [live, setLive] = useState(false);
   const [sending, setSending] = useState(false);
@@ -239,7 +241,7 @@ export default function Chat({
               }
             }}
           />
-          <button type="submit" disabled={sending || !text.trim()}>
+          <button type="submit" disabled={up && (sending || !text.trim())}>
             보내기
           </button>
         </form>

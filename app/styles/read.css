@@ -15,3 +15,10 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* 옆 칸: 질문은 크게, 칸 이름은 작게, 입력칸은 넉넉히 */
 .doc-side { font-size: 15px; line-height: 1.6; }
 .doc-side input, .doc-side textarea { font-size: 15px; }
+
+/* 평가요소: 역량 이름 위, 항목 알약은 아래에서 줄바꿈 (폰에서 넘치지 않게) */
+.crit-row { flex-direction: column; align-items: stretch; gap: 6px; }
+.crit-pills { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pass-table { max-width: 100%; overflow-x: auto; }
+.pass-table table { min-width: 0; width: 100%; }
+@media (max-width: 480px) { .pass-table th, .pass-table td { padding: 8px 6px; font-size: 14px; } }

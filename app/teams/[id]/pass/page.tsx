@@ -42,6 +42,7 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
         </div>
         <div className="price">{PASS.price.toLocaleString()}원</div>
         <p className="ui-meta">모둠 전원, {PASS.days}일 (한 학기), 자동 결제 없음</p>
+        <div className="pass-table">
         <table>
           <thead>
             <tr>
@@ -85,6 +86,7 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
             )}
           </tbody>
         </table>
+        </div>
         <div className="pass-pay">
           {teacher ? (
             <p className="ui-meta">선생님은 결제할 수 없어요.</p>

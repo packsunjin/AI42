@@ -556,17 +556,30 @@ export default function DocEditor({
     const el = ta.current;
     if (!ready || !el || readOnly || !window.matchMedia(WIDE).matches) return;
     if (document.activeElement && document.activeElement !== document.body) return;
+    auto.current = true; // 저절로 둔 커서는 "누른 자리"로 치지 않는다 (표·사진은 결과 칸에)
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
+    const off = () => {
+      auto.current = false;
+      follow.current();
+    };
+    el.addEventListener("pointerdown", off, { once: true });
+    el.addEventListener("keydown", off, { once: true });
+    return () => {
+      el.removeEventListener("pointerdown", off);
+      el.removeEventListener("keydown", off);
+    };
   }, [ready, readOnly]);
 
   // 커서를 따라간다: 인용할 글, 표 넣을 자리, 누른 빈 곳.
   // React의 onSelect는 휴대폰에서 손잡이로 고른 글과, 화면이 준비되기 전에 누른 자리를 놓친다
   const follow = useRef(() => {});
+  const auto = useRef(false);
   follow.current = () => {
     const t = ta.current;
     if (!t || document.activeElement !== t) return;
     const [a, b] = [t.selectionStart, t.selectionEnd];
+    if (auto.current) return;
     caret.current = a;
     setQuote(t.value.slice(a, b).slice(0, 300));
     const g = gapsOpen && a === b ? gaps.find((x) => x.quote && x.start <= a && x.start + x.quote.length >= a) : undefined;

@@ -14,9 +14,9 @@ export default function CriteriaSummary({ text, kind = "report", onPick }: { tex
   return (
     <section aria-label="평가요소">
       {areas.map((a) => (
-        <div key={a.area} className="ui-row">
+        <div key={a.area} className="ui-row crit-row">
           <span className="ui-row-title">{a.area}</span>
-          <span className="ui-row-end" style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+          <span className="crit-pills">
             {a.items.map((x) => (
               <button
                 key={x.item}
