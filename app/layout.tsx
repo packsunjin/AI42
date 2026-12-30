@@ -18,7 +18,7 @@ import { memberColor } from "@/components/Avatar";
 import AppNav from "@/components/AppNav";
 import Logo from "@/components/Logo";
 import { unreadCount } from "@/lib/notify";
-import { listTeams } from "@/lib/teams";
+import { listTeams, recentDocs } from "@/lib/teams";
 import Burst from "@/components/Burst";
 import Sky from "@/components/Sky";
 import ScrollTop from "@/components/ScrollTop";
@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Calm />
         <Ready />
         {user ? (
-          <AppNav name={user.name} email={user.email} unread={unreadCount(user.id)} teams={listTeams(user.id).map((t) => ({ id: t.id, name: t.name, color: memberColor(t.name) }))} />
+          <AppNav name={user.name} email={user.email} unread={unreadCount(user.id)} teams={listTeams(user.id).map((t) => ({ id: t.id, name: t.name, color: memberColor(t.name) }))} docs={recentDocs(user.id)} />
         ) : (
           <header className="topbar">
             <div className="topbar-in">

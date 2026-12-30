@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
-import { Bell, GraduationCap, Home, PanelLeft, Plug, Plus, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, GraduationCap, Home, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
 import Logo from "./Logo";
 import AccountMenu from "./AccountMenu";
 import BellCount, { useUnread } from "./Bell";
@@ -11,13 +11,56 @@ import Palette, { openPalette } from "./Palette";
 import TeamRowMenu from "./TeamRowMenu";
 
 type Team = { id: number; name: string; color: string };
+type Doc = { id: number; title: string };
 
-/** 로그인한 화면의 틀: 컴퓨터는 왼쪽 줄, 폰은 아래 탭. 몰입 화면(main[data-full])에서는 CSS 가 숨긴다 */
-export default function AppNav({ name, email = "", unread: initial, teams }: { name: string; email?: string; unread: number; teams: Team[] }) {
+/** 로그인한 화면의 틀: 컴퓨터는 왼쪽 줄, 폰은 위 줄 + 왼쪽에서 나오는 같은 줄. 몰입 화면(main[data-full])에서는 CSS 가 숨긴다 */
+export default function AppNav({ name, email = "", unread: initial, teams, docs = [] }: { name: string; email?: string; unread: number; teams: Team[]; docs?: Doc[] }) {
   const path = usePathname() ?? "";
   const unread = useUnread(initial);
   const on = (href: string, exact = false) => (exact ? path === href : path === href || path.startsWith(href + "/")) ? ("page" as const) : undefined;
   const alarm = unread ? `알림 ${unread}개 안 읽음` : "알림";
+  const [open, setOpen] = useState(false);
+  const side = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+
+  // 폰 서랍: 화면이 바뀌면 닫는다
+  useEffect(() => setOpen(false), [path]);
+
+  // 열면 첫 칸에 커서, Tab 은 안에서만 돌고 Esc 로 닫는다
+  useEffect(() => {
+    if (!open) return;
+    const h = document.documentElement;
+    h.dataset.drawer = "open";
+    const els = () => [...(side.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? [])].filter((e) => e.offsetParent);
+    els()[0]?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        shut();
+      } else if (e.key === "Tab") {
+        const all = els();
+        if (!all.length) return;
+        const i = all.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) {
+          e.preventDefault();
+          all[all.length - 1].focus();
+        } else if (!e.shiftKey && i === all.length - 1) {
+          e.preventDefault();
+          all[0].focus();
+        }
+      }
+    };
+    addEventListener("keydown", key);
+    return () => {
+      removeEventListener("keydown", key);
+      delete h.dataset.drawer;
+    };
+  }, [open]);
+
+  function shut() {
+    setOpen(false);
+    menu.current?.focus();
+  }
 
   // 홈의 새 모둠, 코드로 들어가기로 오면 그 칸에 바로 쓴다
   useEffect(() => {
@@ -51,7 +94,29 @@ export default function AppNav({ name, email = "", unread: initial, teams }: { n
 
   return (
     <>
-      <nav className="app-side" aria-label="메뉴">
+      <header className="app-top">
+        <button ref={menu} type="button" className="app-top-btn" aria-label="메뉴" aria-expanded={open} aria-controls="app-side" onClick={() => setOpen(true)}>
+          <Menu size={22} aria-hidden />
+          {unread > 0 && <span className="app-top-dot" aria-hidden />}
+        </button>
+        <Link href="/teams" className="app-top-logo" aria-label="글자리 홈">
+          <Logo />
+        </Link>
+        <Link href="/teams#start" className="app-top-btn" aria-label="새 보고서" onClick={() => setTimeout(aim, 50)}>
+          <SquarePen size={20} aria-hidden />
+        </Link>
+      </header>
+      {open && <div className="app-scrim" aria-hidden onClick={shut} />}
+      <nav
+        ref={side}
+        id="app-side"
+        className="app-side"
+        aria-label="메뉴"
+        data-open={open || undefined}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a[href]")) setOpen(false);
+        }}
+      >
         <div className="app-side-top">
           <Link href="/teams" className="app-logo" aria-label="글자리 홈">
             <Logo />
@@ -60,6 +125,9 @@ export default function AppNav({ name, email = "", unread: initial, teams }: { n
             <PanelLeft size={20} aria-hidden />
           </button>
         </div>
+        <Link href="/teams#start" className="app-start" data-tip="새 보고서" onClick={() => setTimeout(aim, 50)}>
+          <SquarePen size={20} aria-hidden /> <span>새 보고서</span>
+        </Link>
         <Link href="/teams" aria-current={on("/teams", true)} data-tip="홈">
           <Home size={20} aria-hidden /> <span>홈</span>
         </Link>
@@ -83,6 +151,18 @@ export default function AppNav({ name, email = "", unread: initial, teams }: { n
         <Link href="/classes" aria-current={on("/classes")} data-tip="수업">
           <GraduationCap size={20} aria-hidden /> <span>수업</span>
         </Link>
+        {docs.length > 0 && (
+          <>
+            <p className="app-side-label">최근</p>
+            <div className="app-recent">
+              {docs.map((d) => (
+                <Link key={d.id} href={`/docs/${d.id}`} aria-current={on(`/docs/${d.id}`)} title={d.title}>
+                  <span>{d.title}</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
         <p className="app-side-label">모둠</p>
         <div className="app-teams">
           {teams.map((t) => (
@@ -106,22 +186,6 @@ export default function AppNav({ name, email = "", unread: initial, teams }: { n
         </div>
       </nav>
       <Palette teams={teams} />
-      <nav className="app-tabs" aria-label="탭">
-        <Link href="/teams" aria-current={on("/teams")}>
-          <Home size={22} aria-hidden />
-          <span>홈</span>
-        </Link>
-        <Link href="/search" aria-current={on("/search")}>
-          <Search size={22} aria-hidden />
-          <span>찾기</span>
-        </Link>
-        <Link href="/notifications" aria-current={on("/notifications")} aria-label={alarm}>
-          <Bell size={22} aria-hidden />
-          <span>알림</span>
-          <BellCount n={unread} />
-        </Link>
-        <AccountMenu name={name} email={email} tab />
-      </nav>
     </>
   );
 }
@@ -149,8 +213,8 @@ function label() {
   b.dataset.tip = on ? "메뉴 펴기" : "메뉴 접기";
 }
 
-/** 주소의 #new, #join 칸의 첫 입력에 커서 */
+/** 주소의 #start, #new, #join 칸의 첫 입력에 커서 */
 function aim() {
   const h = location.hash;
-  if (h === "#new" || h === "#join") document.querySelector<HTMLInputElement>(`${h} input:not([type=hidden])`)?.focus();
+  if (h === "#start" || h === "#new" || h === "#join") document.querySelector<HTMLInputElement>(`${h} input:not([type=hidden])`)?.focus();
 }

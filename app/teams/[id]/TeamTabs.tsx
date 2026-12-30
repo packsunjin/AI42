@@ -13,7 +13,7 @@ const TABS: [string, string][] = [
   ["/meet", "모일 시간"],
 ];
 
-/** 모둠 탭 (밴드처럼). 지금 화면만 밑줄 */
+/** 모둠 탭. 지금 화면은 채운 바탕 */
 export default function TeamTabs({ teamId }: { teamId: number }) {
   const path = usePathname();
   const nav = useRef<HTMLElement>(null);

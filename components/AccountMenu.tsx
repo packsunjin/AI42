@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { Bell, CircleHelp, CreditCard, LogOut, Settings, User } from "lucide-react";
+import { Bell, CircleHelp, CreditCard, LogOut, Settings } from "lucide-react";
 import Avatar from "./Avatar";
 import { logout } from "@/app/actions";
 
@@ -14,8 +14,8 @@ const ITEMS = [
   { href: "/help", label: "도움말", Icon: CircleHelp },
 ];
 
-/** 내 계정 줄을 누르면 위에 뜨는 작은 메뉴 (폰은 아래에서 올라오는 판) */
-export default function AccountMenu({ name, email, tab = false }: { name: string; email: string; tab?: boolean }) {
+/** 내 계정 줄을 누르면 위에 뜨는 작은 메뉴 (폰은 서랍 아래에서 올라오는 판) */
+export default function AccountMenu({ name, email }: { name: string; email: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -62,7 +62,7 @@ export default function AccountMenu({ name, email, tab = false }: { name: string
   }
 
   return (
-    <div className={tab ? "acct is-tab" : "acct"} ref={box}>
+    <div className="acct" ref={box}>
       {open && (
         <>
           <div className="acct-scrim" aria-hidden onClick={() => close()} />
@@ -97,7 +97,8 @@ export default function AccountMenu({ name, email, tab = false }: { name: string
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         data-on={here || undefined}
-        title={tab ? undefined : name}
+        aria-current={here ? "page" : undefined}
+        title={name}
         onClick={() => setOpen(!open)}
         onKeyDown={(e) => {
           if (e.key === "ArrowUp" || e.key === "ArrowDown") {
@@ -106,8 +107,8 @@ export default function AccountMenu({ name, email, tab = false }: { name: string
           }
         }}
       >
-        {tab ? <User size={22} aria-hidden /> : <Avatar name={name} />}
-        <span>{tab ? "나" : name}</span>
+        <Avatar name={name} />
+        <span>{name}</span>
       </button>
     </div>
   );

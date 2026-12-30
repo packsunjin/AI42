@@ -85,3 +85,13 @@ export function refCode(teamId: number): string {
   db.prepare("UPDATE teams SET ref_code = ? WHERE id = ?").run(code, teamId);
   return code;
 }
+
+/** 왼쪽 줄 "최근": 내 모둠들의 문서, 고친 순 */
+export function recentDocs(userId: number, n = 8) {
+  return all<{ id: number; title: string }>(
+    `SELECT d.id, d.title FROM docs d JOIN team_members m ON m.team_id = d.team_id
+     WHERE m.user_id = ? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC, d.id DESC LIMIT ?`,
+    userId,
+    n,
+  );
+}

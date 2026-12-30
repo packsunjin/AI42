@@ -10,6 +10,7 @@ import Carry from "@/components/Carry";
 import InstallApp from "@/components/InstallApp";
 import Dday from "@/components/Dday";
 import Now from "@/components/Now";
+import HomeStart from "@/components/HomeStart";
 import Avatar, { teamColors } from "@/components/Avatar";
 import { createTeam, joinTeam, toggleTask } from "../actions";
 
@@ -23,23 +24,13 @@ export default async function TeamsPage() {
   const classes = myClasses(user.id).length > 0;
 
   return (
-    <main className="ui-page home">
-      <div className="ui-head">
-        <h1>내 모둠</h1>
-        <div className="ui-actions">
-          {classes && (
-            <Link href="/classes" className="btn">
-              수업
-            </Link>
-          )}
-          <a href="#join" className="btn">
-            코드로 들어가기
-          </a>
-          <a href="#new" className={top ? "btn" : "btn btn-primary"}>
-            새 모둠
-          </a>
-        </div>
-      </div>
+    <main className="ui-page is-narrow home">
+      <HomeStart name={user.name} team={teams.some((t) => roleIn(t.id, user.id) !== "teacher")} />
+      <p className="home-links">
+        {classes && <Link href="/classes">수업</Link>}
+        <a href="#join">코드로 들어가기</a>
+        <a href="#new">새 모둠</a>
+      </p>
 
       <Carry />
       <InstallApp />

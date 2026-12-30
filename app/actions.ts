@@ -162,6 +162,25 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
   redirect(`/docs/${lastInsertRowid}`);
 }
 
+/** 홈의 큰 칸: 최근 모둠에 보고서를, 모둠이 없으면 그 이름으로 모둠을 만든다 */
+export async function startHome(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const q = str(form, "q");
+  const back = (r: FormState) => (r ? { ...r, values: { q, kind: str(form, "kind") } } : r);
+  const t = db
+    .prepare(
+      `SELECT m.team_id AS id FROM team_members m WHERE m.user_id = ? AND m.role != 'teacher'
+       ORDER BY (SELECT MAX(a.created_at) FROM activity a WHERE a.team_id = m.team_id) DESC, m.team_id DESC LIMIT 1`,
+    )
+    .get(user.id) as { id: number } | undefined;
+  if (t) {
+    form.set("title", q);
+    return back(await createDoc(t.id, _, form));
+  }
+  form.set("name", q);
+  return back(await createTeam(_, form));
+}
+
 /** 내 AI 연결용 토큰 만들기. 토큰은 이때 한 번만 보여준다. */
 export async function newToken(_: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
