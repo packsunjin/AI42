@@ -5,6 +5,8 @@ import { get } from "@/lib/db";
 import { publish } from "@/lib/events";
 import { toB64 } from "@/lib/b64";
 import { BLANK, polishOf, stagesOf } from "@/lib/polishRules";
+import { cellAt, cellsOf } from "@/lib/sectionClaim";
+import { claimsOf } from "@/lib/sectionClaimDb";
 
 type P = { params: Promise<{ docId: string }> };
 
@@ -31,6 +33,18 @@ export async function POST(req: Request, { params }: P) {
   if (next.includes(BLANK)) return jsonError(400, `${BLANK} 자리를 채워 주세요.`);
   if (next === find) return jsonError(400, "바뀐 곳이 없어요.");
   const id = ctx.doc.id;
+  // 칸 맡기: 남이 맡은 칸의 문장이면 force 일 때만
+  if (body?.force !== true) {
+    const text = docText(id);
+    const at = text.indexOf(find);
+    const cell = at >= 0 ? cellAt(cellsOf(text), at) : null;
+    const owner = cell && claimsOf(id).find((c) => c.cell === cell.key);
+    if (owner && owner.id !== ctx.user.id)
+      return NextResponse.json(
+        { error: `「${cell.key}」 칸은 ${owner.name} 님이 맡은 칸이에요. 그래도 고칠까요?`, claimed: { cell: cell.key, name: owner.name } },
+        { status: 409 },
+      );
+  }
   const recent = get<{ n: number }>(
     "SELECT COUNT(*) n FROM doc_versions WHERE doc_id = ? AND label = '문장 다듬기 전' AND created_at > datetime('now', '-10 minutes')",
     id,

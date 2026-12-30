@@ -8,3 +8,17 @@
 .polish-do { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .polish-do .ui-meta { margin-right: auto; }
 .polish-do button { min-height: 44px; }
+
+/* 세특 흐름: 다섯 칸 줄. 위 막대 색으로 있음(파랑)·없음(빨강) */
+.polish-page .polish-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.polish-page .polish-stages li { display: grid; gap: 2px; padding: 10px 0 0; border-top: 4px solid var(--red-soft); font-size: 13px; }
+.polish-page .polish-stages li:has(.is-ok) { border-top-color: var(--star); }
+.polish-page .polish-stages .ui-pill { height: auto; padding: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 650; }
+.polish-page .polish-stages .ui-pill.is-red { color: var(--red); }
+.polish-page .polish-item + .polish-item { border-top: 1px solid var(--grid-soft); }
+.polish-page .polish-new { background: color-mix(in srgb, var(--star) 7%, var(--paper)); }
+@media (max-width: 520px) {
+  .polish-page .polish-stages { gap: 4px; }
+  .polish-page .polish-stages li { font-size: 12px; }
+  .polish-page .polish-stages .ui-pill { font-size: 13px; white-space: normal; word-break: keep-all; }
+}

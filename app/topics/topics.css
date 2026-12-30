@@ -26,9 +26,9 @@ ol.topics > li > details > summary:focus-visible { outline: 2px solid var(--star
 .tp-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tp-tags small { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--grid-soft); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .tp-tags .tp-lv[data-lv="쉬움"] { background: var(--ok-soft); color: var(--ok); }
-.tp-tags .tp-lv[data-lv="보통"] { background: var(--ai-soft); color: var(--ai); }
+.tp-tags .tp-lv[data-lv="보통"] { background: var(--hl-soft); color: #6b5300; }
 .tp-tags .tp-lv[data-lv="어려움"] { background: var(--red-soft); color: var(--red); }
-.tp-tags .overlap-n { background: var(--hl-soft); color: #6b5300; }
+.tp-tags .overlap-n { background: var(--sheet); color: var(--ink); box-shadow: inset 0 0 0 1px var(--grid); }
 .tp-fold { flex-shrink: 0; color: var(--muted); transition: transform .15s ease; }
 ol.topics > li > details[open] > summary .tp-fold { transform: rotate(180deg); color: var(--ink); }
 
@@ -65,6 +65,7 @@ ol.topics > li > details[open] > summary .tp-fold { transform: rotate(180deg); c
   .topics-pick .btn { grid-column: 1 / -1; }
   .topics-pick select { font-size: 16px; }
   .topics-filter a { min-height: 40px; }
+  .topics-filter > i { display: none; }
   .tp-facts > div { grid-template-columns: 1fr; gap: 2px; }
   .tp-start select { font-size: 16px; }
   .topics-like li { flex-direction: column; gap: 2px; }

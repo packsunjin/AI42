@@ -3,6 +3,7 @@ import { all, db, get, logActivity } from "./db";
 import { authorship, type DocRow } from "./docs";
 import { headingLines, sharesOf, writersOf } from "./docView";
 import { publish } from "./events";
+import { trackComment } from "./feedbackTrack";
 import { mentioned, notify } from "./notify";
 import { listMembers } from "./teams";
 import { PEER_KINDS, type PeerKind } from "./peerKinds";
@@ -75,7 +76,8 @@ export function addPeerNote(doc: DocRow, userId: number, index: number, title: s
   const sec = secs[index]?.title === title ? secs[index] : secs.find((s) => s.title === title);
   if (!sec) return "그 칸을 찾지 못했어요. 새로 열어 주세요.";
   const label = PEER_KINDS[kind].label;
-  db.prepare("INSERT INTO comments (doc_id, user_id, quote, body, via_ai) VALUES (?, ?, ?, ?, 0)").run(doc.id, userId, sec.title.slice(0, 300), `[${label}] ${body}`);
+  const cm = db.prepare("INSERT INTO comments (doc_id, user_id, quote, body, via_ai) VALUES (?, ?, ?, ?, 0)").run(doc.id, userId, sec.title.slice(0, 300), `[${label}] ${body}`);
+  trackComment(doc.id, Number(cm.lastInsertRowid), sec.title.slice(0, 300));
   const r = db.prepare("INSERT INTO peer_reads (doc_id, user_id, section, kind, body) VALUES (?, ?, ?, ?, ?)").run(doc.id, userId, sec.title, kind, body);
   logActivity(doc.team_id, userId, "comment", doc.title);
   publish(doc.team_id, { type: "comments", docId: doc.id });

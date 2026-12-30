@@ -5,7 +5,7 @@ import { fitJosa } from "./josa";
 import { listBooks, myDocs } from "./reading";
 import { recordLine } from "./readingText";
 import { KIND_ORDER, type Piece } from "./recordFit";
-import { SLOTS, subjectOf, summaryOf } from "./summary";
+import { SLOTS, docSubject, summaryOf } from "./summary";
 
 /* 과목별 세특 맞추기에 쓸 내 조각: 활동 요약 칸, 독서 기록, 실험 일지. 읽기만 한다 */
 
@@ -38,7 +38,7 @@ export function fitSubjects(userId: number, career: string): FitSubject[] {
   for (const d of myDocs(userId)) {
     const doc = getDoc(d.id);
     if (!doc) continue;
-    const subject = subjectOf(d.team, d.title);
+    const subject = docSubject(d.id, d.team, d.title);
     subjectOfDoc.set(d.id, subject);
     const s = summaryOf(doc, userId).slots;
     for (const slot of SLOTS) {

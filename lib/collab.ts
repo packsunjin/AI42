@@ -4,6 +4,7 @@ import { publish } from "./events";
 import { messageById } from "./messages";
 import { applyReplace, docText, locate, type DocRow } from "./docs";
 import { toB64 } from "./b64";
+import { trackComment } from "./feedbackTrack";
 import { onChat, onComment, onSuggestion, onTaskAssigned, today } from "./notify";
 import { doneIn, overlap, tasksIn } from "./chatTask";
 
@@ -64,13 +65,14 @@ export function postMessage(teamId: number, userId: number, body: string, viaAi:
 export function addComment(doc: DocRow, userId: number, body: string, quote: string, viaAi: boolean) {
   body = body.trim();
   if (!body || body.length > 2000) return "댓글은 1~2000자로 써 주세요.";
-  db.prepare("INSERT INTO comments (doc_id, user_id, quote, body, via_ai) VALUES (?, ?, ?, ?, ?)").run(
+  const { lastInsertRowid } = db.prepare("INSERT INTO comments (doc_id, user_id, quote, body, via_ai) VALUES (?, ?, ?, ?, ?)").run(
     doc.id,
     userId,
     quote.slice(0, 300),
     body,
     viaAi ? 1 : 0,
   );
+  if (!viaAi) trackComment(doc.id, Number(lastInsertRowid), quote.slice(0, 300));
   const teacher = get("SELECT 1 FROM team_members WHERE team_id = ? AND user_id = ? AND role = 'teacher'", doc.team_id, userId);
   logActivity(doc.team_id, userId, viaAi ? "ai.comment" : teacher ? "teacher.comment" : "comment", doc.title);
   publish(doc.team_id, { type: "comments", docId: doc.id });

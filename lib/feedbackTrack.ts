@@ -19,7 +19,9 @@ export function regionOf(text: string, quote: string): string | null {
   if (!q) return "";
   const lines = text.split("\n");
   const heads = headingLines(text);
-  const h = lines.findIndex((l, i) => heads.has(i) && l.trim() === q);
+  // 소제목 인용은 "## 제목" 이든 "제목" 이든 같은 소제목으로 본다
+  const bare = (x: string) => x.trim().replace(/^#+\s*/, "").trim();
+  const h = lines.findIndex((l, i) => heads.has(i) && (l.trim() === q || bare(l) === bare(q)));
   if (h >= 0) {
     let j = h + 1;
     while (j < lines.length && !heads.has(j)) j++;
@@ -101,6 +103,17 @@ export function feedbackList(docId: number): FbSummary {
     skip: items.filter((i) => i.state === "skip").length,
     items,
   };
+}
+
+/** 댓글을 단 그때의 글을 before 로 남긴다 (이미 있으면 그대로). 실패해도 댓글 달기는 막지 않는다 */
+export function trackComment(docId: number, commentId: number, quote: string) {
+  try {
+    const text = peekText(docId);
+    const before = regionOf(text, quote) ?? quote.trim();
+    db.prepare("INSERT OR IGNORE INTO feedback_track (comment_id, doc_id, before) VALUES (?, ?, ?)").run(commentId, docId, before);
+  } catch {
+    /* 처음 볼 때 feedbackList 가 남긴다 */
+  }
 }
 
 /** 선생님 표에 쓰는 반영 수 */

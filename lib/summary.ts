@@ -1,5 +1,6 @@
 import "server-only";
-import { authorship, getDoc, listDocs, type DocRow } from "./docs";
+import { get } from "./db";
+import { authorship, getDoc, listDocs, peekText, type DocRow } from "./docs";
 import { headingLines } from "./docView";
 import { fitJosa } from "./josa";
 import { keywords } from "./keywords";
@@ -202,6 +203,36 @@ export function subjectOf(team: string, title: string): string {
   return team;
 }
 
+/** 글의 "과목과 단원" 칸에 적은 과목 (같은 줄 뒤나 바로 아래 줄). 없으면 "" */
+export function subjectInText(text: string): string {
+  const lines = text.split("\n");
+  const i = lines.findIndex((l) => /^#{0,3}\s*과목과 단원/.test(l.trim()));
+  if (i < 0) return "";
+  const rest = lines[i].trim().replace(/^#{0,3}\s*과목과 단원\s*(\([^)]*\))?\s*[:：-]?\s*/, "");
+  const heads = headingLines(text);
+  const next = i + 1 < lines.length && !heads.has(i + 1) ? lines[i + 1] : "";
+  const v = (rest || next).trim();
+  if (!v) return "";
+  for (const [re, name] of SUBJECTS) if (re.test(v)) return name;
+  const w = v.split(/[\s,·\-–(/]/)[0].trim();
+  return w.length >= 2 && w.length <= 12 ? w : "";
+}
+
+/** 문서 하나의 과목: "과목과 단원" 칸 → 수업 이름(모둠이 수업에 이어져 있으면) → 모둠 이름·제목 (lib/calendar.ts 와 같은 짐작) */
+export function docSubject(docId: number, team: string, title: string): string {
+  try {
+    const own = subjectInText(peekText(docId));
+    if (own) return own;
+  } catch {
+    /* 글을 못 읽으면 이름으로 */
+  }
+  const klass = get<{ name: string }>(
+    "SELECT c.name FROM docs d JOIN teams t ON t.id = d.team_id JOIN classes c ON c.id = t.class_id WHERE d.id = ?",
+    docId,
+  )?.name;
+  return subjectOf(klass ? `${klass} ${team}` : team, title);
+}
+
 const CAREER = /진로|꿈|되고\s*싶|희망|학과|전공|직업|직무/;
 /** 진로 칸에 적은 말: "식품공학자" → 식품공학자, 식품공학 */
 function careerWords(career: string): string[] {
@@ -237,7 +268,7 @@ export function myCheck(userId: number, career: string) {
       id: i.id,
       title: i.title,
       team: i.team,
-      subject: subjectOf(i.team, i.title),
+      subject: docSubject(i.id, i.team, i.title),
       kind: i.kind,
       career: CAREER.test(said) || cw.some((w) => said.includes(w)),
       numbers: ss.filter((s) => NUMBER.test(s) && MEASURE.test(s)).length,

@@ -29,17 +29,21 @@ export default function PolishList({ docId, start, readOnly }: { docId: number; 
     localStorage.setItem(key, JSON.stringify(next));
   };
 
-  const put = async (w: Weak) => {
+  const put = async (w: Weak, force = false): Promise<void> => {
     const next = (draft[w.id] ?? w.frame).trim();
     if (next.includes(BLANK)) return toast(`${BLANK} 자리를 채워 주세요.`, "error");
     setBusy(w.id);
     const r = await fetch(`/api/docs/${docId}/polish`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ find: w.find, next }),
+      body: JSON.stringify({ find: w.find, next, force }),
     }).catch(() => null);
     setBusy("");
     const j = await r?.json().catch(() => null);
+    if (r?.status === 409 && j?.claimed && !force) {
+      if (confirm(j.error)) return put(w, true);
+      return;
+    }
     if (!r?.ok) return toast(j?.error ?? "넣지 못했어요.", "error");
     setData(j);
     toast("문서에 넣었어요");

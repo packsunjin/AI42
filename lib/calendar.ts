@@ -1,6 +1,6 @@
 import "server-only";
 import { all, db } from "./db";
-import { subjectOf } from "./summary";
+import { docSubject, subjectOf } from "./summary";
 import { addDays, isDay, type CalItem, type Exam } from "./calendarDays";
 
 /*
@@ -25,7 +25,7 @@ export function calendarItems(userId: number, today: string): CalItem[] {
   );
   const sub = (klass: string | null, team: string, title: string) => subjectOf(klass ? `${klass} ${team}` : team, title);
   return [
-    ...docs.map((d) => ({ key: `d${d.id}`, kind: "due" as const, day: d.due, title: d.title, team: d.team, subject: sub(d.klass, d.team, d.title), href: `/docs/${d.id}` })),
+    ...docs.map((d) => ({ key: `d${d.id}`, kind: "due" as const, day: d.due, title: d.title, team: d.team, subject: docSubject(d.id, d.team, d.title), href: `/docs/${d.id}` })),
     ...tasks.map((k) => ({ key: `t${k.id}`, kind: "task" as const, day: k.due, title: k.title, team: k.team, subject: sub(k.klass, k.team, k.title), href: `/teams/${k.team_id}/tasks` })),
   ].sort((a, b) => a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind));
 }

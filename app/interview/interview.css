@@ -11,7 +11,9 @@
 .iv .iv-group button.ui-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .iv .iv-group button.ui-row:hover .ui-row-title { text-decoration: none; }
 .iv .iv-group button.ui-row:focus-visible { outline: 2px solid var(--star); outline-offset: -2px; }
-.iv .iv-mark { padding: 2px 8px; border-radius: 999px; background: var(--grid-soft); font-weight: 600; }
+.iv .iv-mark { padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.iv .iv-mark::before { background: var(--muted); opacity: .45; }
+.iv .iv-mark:is(.is-ok, .is-again)::before { opacity: 1; }
 .iv .iv-mark.is-ok { background: var(--ok-soft); }
 .iv .iv-mark.is-again { background: var(--red-soft); }
 .iv .iv-review { box-shadow: inset 3px 0 0 var(--red); }

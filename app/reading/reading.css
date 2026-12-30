@@ -30,7 +30,7 @@
 .rd-count { font-weight: 700; letter-spacing: -0.02em; }
 .rd-book h2 { font-weight: 700; letter-spacing: -0.02em; }
 .rd-book > .ui-meta { margin: 0 0 2px; font-size: 13px; }
-.rd-book blockquote { border-left-color: var(--star); color: var(--ink); line-height: 1.65; }
+.rd-book blockquote { border-left-color: var(--sun); color: var(--ink); line-height: 1.65; }
 .rd-book .rd-line { padding: 10px 14px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--star) 7%, var(--paper)); word-break: keep-all; overflow-wrap: anywhere; }
 .rd-book .rd-line .rd-label { display: block; margin: 0 0 2px; font-size: 12px; color: var(--star); }
 .rd-book .rd-next .rd-label, .rd-book p > .rd-label { font-size: 13px; }

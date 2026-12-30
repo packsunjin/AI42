@@ -285,10 +285,23 @@ export function applyReplace(
   // 바뀌지 않는 앞뒤 글자는 건드리지 않는다 (글자 수를 정확히 세려고)
   const [off, del, ins] = diff(find, replace);
   const before = Y.encodeStateVector(doc);
-  doc.transact(() => {
-    if (del) text.delete(at + off, del);
-    if (ins) text.insert(at + off, ins);
-  });
+  // 사람이 직접 고친 글(문장 다듬기)은 그 사람 글로 남도록 새 편집기 번호로 넣고 doc_clients 에 적는다.
+  // 수락된 AI 제안(viaAi)은 예전처럼 서버 번호 그대로 → 누구의 글로도 세지 않는다.
+  const serverClient = doc.clientID;
+  if (!viaAi && ins) {
+    let c = 0;
+    while (!c || doc.store.clients.has(c)) c = Math.floor(Math.random() * 0x7fffffff) + 1;
+    db.prepare("INSERT OR IGNORE INTO doc_clients (doc_id, client, user_id) VALUES (?, ?, ?)").run(docId, c, userId);
+    doc.clientID = c;
+  }
+  try {
+    doc.transact(() => {
+      if (del) text.delete(at + off, del);
+      if (ins) text.insert(at + off, ins);
+    });
+  } finally {
+    doc.clientID = serverClient;
+  }
   store(docId, doc);
   record(docId, doc, userId, ins.length, del, viaAi);
   return Y.encodeStateAsUpdate(doc, before);
