@@ -97,52 +97,62 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   );
 }
 
+/** 한 칸 안의 작은 제목 */
+const Sub = ({ children }: { children: React.ReactNode }) => <h3 className="set-sub">{children}</h3>;
+
+/** 이름 왼쪽, 고르는 것 오른쪽인 줄 */
+function Row({ label, meta, children, id }: { label: string; meta?: React.ReactNode; children?: React.ReactNode; id?: string }) {
+  return (
+    <li className="ui-row" id={id}>
+      <span className="ui-row-main">
+        <span className="ui-row-title">{label}</span>
+        {meta && <span className="ui-row-meta">{meta}</span>}
+      </span>
+      {children}
+    </li>
+  );
+}
+
 async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
   if (part === "general")
     return (
-      <>
-        <section className="ui-sheet">
-          <ul className="ui-list">
-            <li className="ui-row">
-              <Avatar name={user.name} large />
-              <span className="ui-row-main">
-                <span className="ui-row-title">{user.name}</span>
-                <span className="ui-row-meta">{user.email}</span>
-              </span>
-            </li>
-            <li>
-              <Fold label="이름 바꾸기">
-                <ActionForm action={rename} submit="바꾸기" inline fields={[{ name: "name", label: "이름", required: true, auto: "name", value: user.name }]} />
-              </Fold>
-            </li>
-            <li>
-              <Fold label="비밀번호 바꾸기">
-                <ActionForm
-                  action={changePassword}
-                  submit="비밀번호 바꾸기"
-                  fields={[
-                    { name: "password", label: "지금 비밀번호", type: "password", required: true, auto: "current-password" },
-                    { name: "next", label: "새 비밀번호 (8자 이상)", type: "password", required: true, auto: "new-password" },
-                  ]}
-                />
-              </Fold>
-            </li>
-          </ul>
-        </section>
-        <section className="ui-sheet" id="number">
-          <MyNumber />
-        </section>
-        <section className="ui-sheet">
-          <ul className="ui-list">
-            <Go href="/classes" label="수업" meta="선생님" />
-          </ul>
-        </section>
-      </>
+      <section className="ui-sheet set-sheet">
+        <div className="set-me">
+          <Avatar name={user.name} large />
+          <span className="ui-row-main">
+            <span className="ui-row-title">{user.name}</span>
+            <span className="ui-row-meta">{user.email}</span>
+          </span>
+        </div>
+        <ul className="ui-list">
+          <li>
+            <Fold label="이름 바꾸기">
+              <ActionForm action={rename} submit="바꾸기" inline fields={[{ name: "name", label: "이름", required: true, auto: "name", value: user.name }]} />
+            </Fold>
+          </li>
+          <li>
+            <Fold label="비밀번호 바꾸기">
+              <ActionForm
+                action={changePassword}
+                submit="비밀번호 바꾸기"
+                fields={[
+                  { name: "password", label: "지금 비밀번호", type: "password", required: true, auto: "current-password" },
+                  { name: "next", label: "새 비밀번호 (8자 이상)", type: "password", required: true, auto: "new-password" },
+                ]}
+              />
+            </Fold>
+          </li>
+          <li id="number">
+            <MyNumber />
+          </li>
+          <Go href="/classes" label="수업" meta="선생님" />
+        </ul>
+      </section>
     );
 
   if (part === "notify")
     return (
-      <section className="ui-sheet">
+      <section className="ui-sheet set-sheet">
         <ul className="ui-list">
           <PushSwitch />
           <li>
@@ -154,15 +164,11 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
               <CalLink token={calToken(user.id)} />
             </div>
           </li>
-          <li className="ui-row">
-            <span className="ui-row-main">
-              <span className="ui-row-title">달력 주소 바꾸기</span>
-              <span className="ui-row-meta">주소를 아는 사람은 내 일정을 볼 수 있어요</span>
-            </span>
+          <Row label="달력 주소 바꾸기" meta="주소를 아는 사람은 내 일정을 볼 수 있어요">
             <form action={renewCal}>
               <ConfirmSubmit label="바꾸기" question="달력 주소를 바꿀까요? 예전 주소로 넣은 달력은 더 안 바뀌어요." className="btn-sm btn-quiet" />
             </form>
-          </li>
+          </Row>
           <Go href="/notifications" label="알림 목록" />
         </ul>
       </section>
@@ -170,7 +176,7 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
 
   if (part === "privacy")
     return (
-      <section className="ui-sheet">
+      <section className="ui-sheet set-sheet">
         <ul className="ui-list">
           <LearnSwitch />
           <Go href="/me/record" label="내 활동 모음" />
@@ -182,77 +188,63 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
   if (part === "ai") {
     const tokens = listTokens(user.id);
     return (
-      <>
-        <section className="ui-sheet">
-          <div className="ui-row">
-            <span className="ui-row-main">
-              <span className="ui-row-title">글자리 AI</span>
-              <span className="ui-row-meta">연결 없이 문서 화면에서</span>
-            </span>
+      <section className="ui-sheet set-sheet">
+        <ul className="ui-list">
+          <Row label="글자리 AI" meta="문서 화면에서 바로">
             <span className="ui-pill is-ok">켜짐</span>
-          </div>
-        </section>
-        <section className="ui-sheet">
-          <div className="ui-sheet-head">
-            <h2>MCP 토큰</h2>
-          </div>
-          {tokens.length > 0 && (
-            <ul className="ui-list">
-              {tokens.map((t) => (
-                <li key={t.id} className="ui-row">
-                  <span className="ui-row-main">
-                    <span className="ui-row-title">{t.name}</span>
-                    <span className="ui-row-meta">
-                      만든 날 <Time value={t.created_at} />, 마지막 사용 {t.last_used_at ? <Time value={t.last_used_at} /> : "없음"}
-                    </span>
-                  </span>
-                  <form action={removeToken}>
-                    <input type="hidden" name="id" value={t.id} />
-                    <button type="submit" className="btn-sm btn-quiet">
-                      삭제
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="acc-token-new">
-            <ActionForm action={newToken} submit="토큰 만들기" inline fields={[{ name: "name", label: "토큰 이름", placeholder: "노트북 Claude Code" }]} />
-          </div>
-        </section>
-      </>
+          </Row>
+        </ul>
+        <Sub>MCP 토큰</Sub>
+        <ul className="ui-list">
+          {tokens.map((t) => (
+            <Row
+              key={t.id}
+              label={t.name}
+              meta={
+                <>
+                  만든 날 <Time value={t.created_at} />, 마지막 사용 {t.last_used_at ? <Time value={t.last_used_at} /> : "없음"}
+                </>
+              }
+            >
+              <form action={removeToken}>
+                <input type="hidden" name="id" value={t.id} />
+                <button type="submit" className="btn-sm btn-quiet">
+                  삭제
+                </button>
+              </form>
+            </Row>
+          ))}
+        </ul>
+        <div className="acc-token-new">
+          <ActionForm action={newToken} submit="토큰 만들기" inline fields={[{ name: "name", label: "토큰 이름", placeholder: "노트북 Claude Code" }]} />
+        </div>
+      </section>
     );
   }
 
   if (part === "plan") {
     const teams = listTeams(user.id);
     return (
-      <>
-        <section className="ui-sheet">
-          <div className="ui-row">
-            <span className="ui-row-main">
-              <span className="ui-row-title">모둠 패스</span>
-              <span className="ui-row-meta">
-                {PASS.price.toLocaleString()}원, 모둠 하나 {PASS.days}일, 자동 결제 없음
-              </span>
-            </span>
-          </div>
-        </section>
+      <section className="ui-sheet set-sheet">
+        <ul className="ui-list">
+          <Row label="모둠 패스" meta={`모둠 하나 ${PASS.days}일, 자동 결제 없음`}>
+            <span className="set-value">{PASS.price.toLocaleString()}원</span>
+          </Row>
+        </ul>
         {teams.length > 0 && (
-          <section className="ui-sheet">
+          <>
+            <Sub>내 모둠</Sub>
             <ul className="ui-list">
               {teams.map((t) => (
                 <Go key={t.id} href={`/teams/${t.id}/pass`} label={t.name} meta={hasPass(t.id) ? "모둠 패스" : "무료"} />
               ))}
             </ul>
-          </section>
+          </>
         )}
-        <section className="ui-sheet">
-          <ul className="ui-list">
-            <Go href="/refund" label="환불 규정" />
-          </ul>
-        </section>
-      </>
+        <ul className="ui-list set-gap">
+          <Go href="/refund" label="환불 규정" />
+        </ul>
+      </section>
     );
   }
 
@@ -260,19 +252,16 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
     .filter((t) => t.member_count === 1)
     .map((t) => t.name);
   return (
-    <section className="ui-sheet">
+    <section className="ui-sheet set-sheet">
       <ul className="ui-list">
-        <li className="ui-row">
-          <span className="ui-row-main">
-            <span className="ui-row-title">이메일</span>
-            <span className="ui-row-meta">{user.email}</span>
-          </span>
-        </li>
+        <Row label="이메일">
+          <span className="set-value">{user.email}</span>
+        </Row>
         <li>
           <form action={logout}>
             <button type="submit" className="ui-row acc-row-btn" aria-label="로그아웃">
-              <LogOut size={20} className="acc-ic" aria-hidden />
               <span className="ui-row-title">로그아웃</span>
+              <LogOut size={18} className="acc-chev" aria-hidden />
             </button>
           </form>
         </li>

@@ -35,7 +35,8 @@ import CriteriaSummary from "@/components/CriteriaSummary";
 import RecordCheck from "@/components/RecordCheck";
 import OriginNote from "@/components/OriginNote";
 import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
-import { setDocKind } from "@/app/actions";
+import { renameDoc, setDocKind } from "@/app/actions";
+import { toast } from "./Toast";
 import { isBlank } from "@/lib/request";
 
 type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai";
@@ -162,13 +163,23 @@ export default function DocEditor({
   const [tab, setTab] = useState<Tab>(readOnly ? "talk" : "gaps");
   const [sheet, setSheet] = useState(false);
   // 넓은 화면에서 옆 칸 접기. 이 기기에 남긴다 (Ctrl+\)
-  const [fold, setFold] = useState(false);
+  const [fold, setFold_] = useState(false);
+  // 접고 펼 때만 이 기기에 남긴다. html[data-doc-side] 는 app/layout.tsx 가 그리기 전에 넣은 것과 같게 맞춘다
+  const setFold = (f: boolean) => {
+    setFold_(f);
+    try {
+      if (f) localStorage.setItem("doc-side", "0");
+      else localStorage.removeItem("doc-side");
+    } catch {}
+    if (f) document.documentElement.dataset.docSide = "0";
+    else delete document.documentElement.dataset.docSide;
+  };
   const opener = useRef<Element | null>(null); // 폰에서 옆 칸을 닫으면 눌렀던 단추로 돌아간다
   const show = (t: Tab) => {
     if (!sheet) opener.current = document.activeElement;
     setTab(t);
     setSheet(true);
-    setFold(false);
+    if (fold && window.matchMedia(WIDE).matches) setFold(false);
   };
   const closeSide = () => {
     setSheet(false);
@@ -177,21 +188,60 @@ export default function DocEditor({
   };
   useEffect(() => {
     try {
-      setFold(localStorage.getItem("doc-side") === "0");
+      setFold_(localStorage.getItem("doc-side") === "0");
     } catch {}
   }, []);
+  // 옆 칸 너비 (넓은 화면, 왼쪽 가장자리를 끌어서). 이 기기에 남기고, app/layout.tsx 가 그리기 전에 --doc-side-w 로 넣는다
+  const [sideW, setSideW] = useState(360);
   useEffect(() => {
     try {
-      if (fold) localStorage.setItem("doc-side", "0");
-      else localStorage.removeItem("doc-side");
+      const w = Number(localStorage.getItem("doc-side-w"));
+      if (w) setSideW(Math.min(520, Math.max(260, w)));
     } catch {}
-  }, [fold]);
+  }, []);
+  const resize = (w: number) => {
+    const n = Math.round(Math.min(520, Math.max(260, w)));
+    setSideW(n);
+    document.documentElement.style.setProperty("--doc-side-w", `${n}px`);
+    try {
+      localStorage.setItem("doc-side-w", String(n));
+    } catch {}
+  };
+  const drag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const right = document.querySelector(".doc-side")!.getBoundingClientRect().right;
+    el.setPointerCapture(e.pointerId);
+    document.documentElement.dataset.dragging = "";
+    const move = (ev: PointerEvent) => resize(right - ev.clientX);
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      delete document.documentElement.dataset.dragging;
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  // 위 줄 제목을 누르면 그 자리에서 이름 바꾸기 (⋯ 안의 "이름 바꾸기"와 같은 것)
+  const [naming, setNaming] = useState(false);
+  async function saveTitle(input: HTMLInputElement) {
+    const next = input.value.trim();
+    setNaming(false);
+    if (!next || next === title) return;
+    const fd = new FormData();
+    fd.set("title", next);
+    const r = await renameDoc(docId, undefined, fd);
+    if (r?.error) toast(r.error, "error"); // 고친 제목은 서버가 위 줄을 다시 그려서 보인다 (revalidatePath)
+  }
   // Esc: 폰의 옆 칸을 닫는다 (창이 떠 있으면 창이 먼저). Ctrl/Cmd+\: 넓은 화면의 옆 칸을 접고 편다
   const sideKeys = useRef((_: KeyboardEvent) => {});
   sideKeys.current = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "\\" && window.matchMedia(WIDE).matches) {
       e.preventDefault();
-      setFold((f) => !f);
+      setFold(!fold);
     } else if (e.key === "Escape" && sheet && !e.defaultPrevented && !document.querySelector("dialog[open]")) {
       e.preventDefault();
       closeSide();
@@ -909,9 +959,30 @@ export default function DocEditor({
 
   return (
     <>
-      <header className="ui-appbar doc-bar">
+      <header
+        className="ui-appbar doc-bar"
+        data-naming={naming || undefined}
+        data-edit={readOnly ? undefined : ""}
+        onClick={(e) => !readOnly && !naming && (e.target as Element).closest(".ui-appbar-title") && setNaming(true)}
+      >
         {head}
-        <span className={status === "저장됨" ? "status-pill ok" : "status-pill"} title={status} role="status">
+        {naming && (
+          <input
+            className="doc-title-edit"
+            aria-label="새 제목"
+            defaultValue={title}
+            maxLength={100}
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => saveTitle(e.currentTarget)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Enter") (e.preventDefault(), e.currentTarget.blur());
+              else if (e.key === "Escape") (e.preventDefault(), (e.currentTarget.value = title), e.currentTarget.blur());
+            }}
+          />
+        )}
+        <span className={status === "저장됨" ? "status-pill ok" : "status-pill"} data-tip={status === "저장됨" ? status : undefined} role="status">
           <span className={status === "저장됨" ? "dot on" : "dot"} />
           <span className="status-text">{status}</span>
         </span>
@@ -967,14 +1038,13 @@ export default function DocEditor({
                 </button>
               )}
             </span>
-            {fold && (
-              <span className="tool-set only-wide" role="group" aria-label="옆 칸">
-                <button type="button" className="tool side-open" title={"옆 칸 열기 (Ctrl+\\)"} onClick={() => setFold(false)}>
-                  <PanelRightOpen size={20} strokeWidth={1.75} aria-hidden />
-                  <span>옆 칸</span>
-                </button>
-              </span>
-            )}
+            {/* 늘 그려 두고 접혔을 때만 보인다 (editor.css): 그리기 전에 접은 것과 같이 나와서 도구 줄이 밀리지 않는다 */}
+            <span className="tool-set only-wide side-open-set" role="group" aria-label="옆 칸">
+              <button type="button" className="tool side-open" data-tip="옆 칸 열기" data-key={"Ctrl+\\"} onClick={() => setFold(false)}>
+                <PanelRightOpen size={20} strokeWidth={1.75} aria-hidden />
+                <span>옆 칸</span>
+              </button>
+            </span>
             <span className="tool-set only-sm" role="group" aria-label="옆 칸">
               <button type="button" className="tool" onClick={() => show("talk")}>
                 <MessageSquare size={20} strokeWidth={1.75} aria-hidden />
@@ -1169,6 +1239,25 @@ export default function DocEditor({
         />
       )}
       {/* 옆 칸: 탭 하나에 한 가지. 안 보이는 탭도 그대로 두어서 (hidden) 하던 것이 남는다. 폰에서는 아래에서 올라온다 */}
+      {/* 넓은 화면: 왼쪽 가장자리를 끌거나 화살표로 너비를 바꾼다 */}
+      <div
+        className="doc-side-grip"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="옆 칸 너비"
+        aria-valuemin={260}
+        aria-valuemax={520}
+        aria-valuenow={sideW}
+        tabIndex={0}
+        onPointerDown={drag}
+        onDoubleClick={() => resize(360)}
+        onKeyDown={(e) => {
+          const d = ({ ArrowLeft: 20, ArrowRight: -20 } as Record<string, number>)[e.key];
+          if (d) (e.preventDefault(), resize(sideW + d));
+          else if (e.key === "Home") (e.preventDefault(), resize(260));
+          else if (e.key === "End") (e.preventDefault(), resize(520));
+        }}
+      />
       {sheet && <div className="doc-scrim" aria-hidden onClick={closeSide} />}
       <aside className="rail doc-side" data-open={sheet || undefined} aria-label="옆 칸">
         <div className="doc-side-head">

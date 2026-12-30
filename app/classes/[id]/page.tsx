@@ -25,7 +25,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   return (
     <main className="ui-page">
       <AutoRefresh seconds={live ? 20 : 0} />
-      <div className="ui-head acc-wrap">
+      <div className="ui-head acc-wrap acc-head">
         <Link href="/classes" className="ui-back" aria-label="수업 목록">
           <ChevronLeft size={22} aria-hidden />
         </Link>
@@ -55,7 +55,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
           </h2>
         </div>
         {board.length === 0 ? (
-          <p className="ui-empty">연결된 모둠이 없어요</p>
+          <p className="ui-empty cls-empty">연결된 모둠이 없어요</p>
         ) : (
           <ul className="ui-list">
             {board.map((t) => {
@@ -138,7 +138,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
           <h2>수업 기록</h2>
         </div>
         {past.length === 0 ? (
-          <p className="ui-empty">기록이 없어요</p>
+          <p className="ui-empty cls-empty">기록이 없어요</p>
         ) : (
           <ul className="ui-list">
             {past.map((s) => (

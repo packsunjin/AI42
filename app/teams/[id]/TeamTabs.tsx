@@ -17,9 +17,13 @@ const TABS: [string, string][] = [
 export default function TeamTabs({ teamId }: { teamId: number }) {
   const path = usePathname();
   const nav = useRef<HTMLElement>(null);
-  // 좁은 화면에서 지금 탭이 가려지지 않게
+  // 좁은 화면에서 지금 탭이 가려지지 않게 (탭 줄만 옆으로 움직인다. 화면은 그대로)
   useEffect(() => {
-    nav.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const box = nav.current;
+    const on = box?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!box || !on) return;
+    const left = on.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+    if (left < box.scrollLeft || left + on.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = left - 16;
   }, [path]);
   return (
     <nav ref={nav} className="ui-tabs team-tabs no-print" aria-label="모둠 메뉴">

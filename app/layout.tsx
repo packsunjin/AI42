@@ -34,6 +34,8 @@ import { CALM_FIRST, HOLD_SUBMIT } from "@/lib/first";
 
 /** 접어 둔 왼쪽 줄은 그리기 전에 접는다 (components/AppNav.tsx) */
 const SIDE_FIRST = `try{if(localStorage.getItem("geuljari-side")==="fold")document.documentElement.dataset.side="fold"}catch(e){}`;
+/** 문서 옆 칸(접기, 너비)과 왼쪽 줄에서 접어 둔 모둠도 그리기 전에 (components/DocEditor.tsx, AppNav.tsx). 모둠은 AppNav 가 읽고 나면 지운다 */
+const DOC_FIRST = `try{var d=document.documentElement,s=localStorage;if(s.getItem("doc-side")==="0")d.dataset.docSide="0";var w=+s.getItem("doc-side-w");if(w>=260&&w<=520)d.style.setProperty("--doc-side-w",w+"px");var t=JSON.parse(s.getItem("geuljari-shut")||"[]");if(t.length){var c=document.createElement("style");c.id="shut-first";c.textContent=t.map(function(i){i=+i;return'.app-team[data-team="'+i+'"] .app-team-docs{display:none}.app-team[data-team="'+i+'"] .app-team-fold svg{transform:rotate(-90deg)}'}).join("");document.head.appendChild(c)}}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "글자리: 무임승차 없는 모둠 과제",
@@ -60,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: CALM_FIRST }} />
         <script dangerouslySetInnerHTML={{ __html: HOLD_SUBMIT }} />
         <script dangerouslySetInnerHTML={{ __html: SIDE_FIRST }} />
+        <script dangerouslySetInnerHTML={{ __html: DOC_FIRST }} />
       </head>
       <body className={user ? "is-app" : undefined}>
         <ScrollTop />
@@ -68,7 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Calm />
         <Ready />
         {user ? (
-          <AppNav name={user.name} email={user.email} unread={unreadCount(user.id)} teams={listTeams(user.id).map((t) => ({ id: t.id, name: t.name, color: memberColor(t.name) }))} docs={recentDocs(user.id)} />
+          <AppNav name={user.name} email={user.email} unread={unreadCount(user.id)} teams={listTeams(user.id).map((t) => ({ id: t.id, name: t.name, color: memberColor(t.name), owner: t.owner_id === user.id, description: t.description ?? "" }))} docs={recentDocs(user.id)} />
         ) : (
           <header className="topbar">
             <div className="topbar-in">

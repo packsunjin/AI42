@@ -11,9 +11,10 @@
 .acc-warn { font-size: 14px; color: var(--ink-2); }
 
 /* 로그아웃: 줄처럼 보이는 단추 (submit 기본 색을 덮는다) */
-button.acc-row-btn:not([data-slot])[type="submit"] { width: 100%; justify-content: flex-start; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--ink); transform: none; }
+button.acc-row-btn:not([data-slot])[type="submit"] { width: 100%; min-height: 56px; justify-content: flex-start; padding: 10px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; transform: none; }
 button.acc-row-btn:not([data-slot])[type="submit"]:hover { background: none; }
 button.acc-row-btn:hover .ui-row-title { text-decoration: underline; text-underline-offset: 3px; }
+button.acc-row-btn .ui-row-title { flex: 1; text-align: left; }
 
 /* 숫자 로그인 */
 .my-code:empty { display: none; }
@@ -31,17 +32,32 @@ button.acc-row-btn:hover .ui-row-title { text-decoration: underline; text-underl
 .acc-err { color: #c4262a; white-space: normal; }
 .acc-token-new { margin-top: 12px; }
 
-/* 알림: 안 읽은 줄 */
+/* 알림: 안 읽은 줄은 점과 굵은 글 */
 .acc-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; }
-.notice-list .unread .acc-dot { background: var(--board); }
+.notice-list .unread .acc-dot { background: var(--star); }
+.notice-sheet { padding-block: 6px; }
 .notice-list li:not(.unread) .ui-row-title { font-weight: 500; color: var(--ink-2); }
 .notice-list .ui-row-title { white-space: normal; }
 
-/* 찾기 */
-.acc-search { display: flex; gap: 8px; margin-bottom: 12px; }
-.acc-search input { flex: 1; min-width: 0; }
+/* 찾기: 돋보기가 든 입력칸 하나, 결과는 한 판 안에 종류별로 묶는다 */
+.acc-search { position: relative; margin-bottom: 12px; }
+.acc-search > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.acc-search input { height: 46px; padding-left: 42px; font-size: 16px; }
 .acc-search + .ui-sheet { margin-top: 0; }
-.search-group mark { background: var(--hl-soft); color: inherit; }
+.search-all { padding: 8px 16px 12px; }
+.search-group h2 { margin: 14px 8px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.search-group h2 .ui-num { margin-left: 4px; font-weight: 500; }
+.search-all .ui-list > li + li { border-top: 0; }
+.search-group a.ui-row { display: flex; align-items: flex-start; gap: 10px; min-height: 0; margin: 0; padding: 9px 8px; border-radius: 8px; outline: none; }
+.search-group a.ui-row:is(:hover, :focus-visible) { background: var(--grid-soft); }
+.search-group a.ui-row:hover .ui-row-title { text-decoration: none; }
+.search-group a.ui-row:focus-visible { box-shadow: inset 0 0 0 2px var(--star); }
+.search-ic { flex-shrink: 0; margin-top: 2px; color: var(--muted); }
+.search-group .ui-row-title { font-size: 14px; }
+.search-group .search-text { font-size: 13px; color: var(--muted); }
+.search-team { flex-shrink: 0; max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 21px; color: var(--muted); }
+.search-group mark { padding: 0 1px; border-radius: 3px; background: var(--hl-soft); color: inherit; }
+@media (max-width: 760px) { .search-all { padding: 4px 8px 8px; } .search-group a.ui-row { padding: 11px 8px; } }
 
 /* 수업 */
 .acc-bar { width: 72px; }
@@ -61,7 +77,9 @@ button.acc-row-btn:hover .ui-row-title { text-decoration: underline; text-underl
 .acc-state > .ui-sheet { margin-top: 32px; text-align: left; }
 .ui-head.acc-wrap > h1 { min-width: 140px; }
 /* 옛 알림 목록 규칙(세로 쌓기)을 줄 모양으로 되돌린다 */
-.notice-list li a.ui-row { flex-direction: row; align-items: center; gap: 12px; padding: 12px 0; border-radius: 0; text-align: left; }
+.notice-list li a.ui-row { flex-direction: row; align-items: center; gap: 12px; min-height: 52px; padding: 10px 0; border-radius: 0; text-align: left; }
+.notice-list .ui-row-title { font-size: 14px; }
+.notice-list .ui-row-meta { font-size: 13px; }
 .notice-list li a.ui-row:hover { background: none; }
 
 /* 내 계정 메뉴 (components/AccountMenu.tsx): 왼쪽 줄 아래 이름을 누르면 위에 뜬다 */
@@ -112,3 +130,27 @@ html[data-side="fold"] .app-side .acct-btn > span:not(.avatar) { display: none; 
   .set:not([data-pick]) .set-pane, .set[data-pick] :is(.set-top, .set-nav) { display: none; }
 }
 html[data-side="fold"] .acct-menu [role="menuitem"] { justify-content: flex-start; padding: 0 10px; }
+
+/* 설정 한 칸: 판 하나에 줄을 얇은 선으로 나눈다. 이름은 왼쪽, 고르는 것은 오른쪽 */
+.set-sheet { padding-block: 8px; }
+.set-me { display: flex; align-items: center; gap: 12px; padding: 12px 0 14px; border-bottom: 1px solid var(--grid-soft); }
+.set-sub { margin: 20px 0 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.set-sub + .ui-list:empty { display: none; }
+.set-value { flex-shrink: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--ink-2); }
+.set-gap { margin-top: 8px; border-top: 1px solid var(--grid-soft); }
+.set-sheet .acc-fold > summary { min-height: 56px; }
+.set-sheet .ui-row-title { font-size: 15px; font-weight: 500; }
+.set-sheet .acc-fold > summary { font-weight: 500; }
+.set-sheet .my-number .ui-row { padding: 10px 0; }
+.set-sheet .acc-token-new { margin: 8px 0 12px; }
+@media (min-width: 1024px) { .set-head { min-height: 32px; margin-bottom: 12px; } .set-head h2 { font-size: 17px; } }
+
+/* 수업 목록: 줄 아래에 새 수업 칸 */
+.cls-sheet .ui-list + .cls-new { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--grid-soft); }
+
+/* 폰: 입력칸 글자를 16px 로 (작으면 폰이 화면을 키운다), 누르는 곳은 40px 이상 */
+@media (max-width: 1023px) {
+  :is(.set, .cls-sheet, .acc-search, .auth) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; }
+  :is(.set, .cls-sheet, .notice-list, .acc-head, .cal-links, #settings) :is(button.btn-sm, a.btn-sm, .btn) { min-height: 40px; }
+}
+.cls-empty { padding: 4px 0 8px; text-align: left; }

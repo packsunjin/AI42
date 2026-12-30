@@ -16,7 +16,7 @@ export default async function NotificationsPage() {
   const unread = items.filter((n) => !n.read_at).length;
   return (
     <main className="ui-page is-narrow">
-      <div className="ui-head">
+      <div className="ui-head acc-head">
         <h1>
           알림{unread > 0 && <span className="ui-num">{unread}</span>}
         </h1>
@@ -29,7 +29,7 @@ export default async function NotificationsPage() {
         )}
       </div>
 
-      <section className="ui-sheet">
+      <section className="ui-sheet notice-sheet">
         {items.length === 0 ? (
           <p className="ui-empty">알림이 없어요</p>
         ) : (

@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await currentUser()) redirect(safeNext(next));
   const to = (q: string) => `/login?${new URLSearchParams({ ...(next && { next: safeNext(next) }), ...(q && { by: q }) })}`;
   return (
-    <AuthShell>
+    <AuthShell bare>
       {out && <DropCopies />}
       {out === "bye" && <p className="ui-banner">탈퇴했어요.</p>}
       {by === "number" ? (

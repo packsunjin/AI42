@@ -20,10 +20,11 @@ export default function MyNumber() {
       <div className="ui-row">
         <span className="ui-row-main">
           <span className="ui-row-title">숫자 로그인</span>
+          <span className="ui-row-meta">다른 기기에서 이 숫자로 로그인</span>
         </span>
         <button
           type="button"
-          className={shown ? "btn-sm" : "btn-sm btn-primary"}
+          className="btn-sm"
           onClick={async () => {
             const { code, seconds } = await getNumber();
             setGot({ code, until: Date.now() + seconds * 1000 });

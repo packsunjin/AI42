@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { myClasses } from "@/lib/classes";
 import { newClass } from "@/app/actions";
@@ -19,15 +19,8 @@ export default async function ClassesPage() {
         </Link>
         <h1>수업</h1>
       </div>
-      <section className="ui-sheet">
-        <div className="ui-sheet-head">
-          <h2>
-            내 수업{classes.length > 0 && <span className="ui-num">{classes.length}</span>}
-          </h2>
-        </div>
-        {classes.length === 0 ? (
-          <p className="ui-empty">수업이 없어요</p>
-        ) : (
+      <section className="ui-sheet cls-sheet">
+        {classes.length > 0 && (
           <ul className="ui-list">
             {classes.map((c) => (
               <li key={c.id}>
@@ -36,18 +29,16 @@ export default async function ClassesPage() {
                     <span className="ui-row-title">{c.name}</span>
                     <span className="ui-row-meta">모둠 {c.teams}개, 코드 {c.code}</span>
                   </span>
-                  {c.live && <span className="ui-pill is-hl">수업 중</span>}
+                  {!!c.live && <span className="ui-pill is-hl">수업 중</span>}
+                  <ChevronRight size={18} className="acc-chev" aria-hidden />
                 </Link>
               </li>
             ))}
           </ul>
         )}
-      </section>
-      <section className="ui-sheet">
-        <div className="ui-sheet-head">
-          <h2>새 수업</h2>
+        <div className="cls-new">
+          <ActionForm action={newClass} submit="수업 만들기" inline fields={[{ name: "name", label: classes.length ? "새 수업" : "첫 수업 이름", placeholder: "2학년 3반 과학", required: true }]} />
         </div>
-        <ActionForm action={newClass} submit="수업 만들기" inline fields={[{ name: "name", label: "수업 이름", placeholder: "2학년 3반 과학", required: true }]} />
       </section>
     </main>
   );

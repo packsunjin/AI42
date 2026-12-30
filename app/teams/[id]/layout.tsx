@@ -4,6 +4,8 @@ import { ChevronLeft, MoreHorizontal } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor, listMembers, roleIn } from "@/lib/teams";
 import { recentMessages } from "@/lib/messages";
+import { listDocs } from "@/lib/docs";
+import { daysTo } from "@/lib/tasks";
 import TeamColors from "@/components/TeamColors";
 import Avatar from "@/components/Avatar";
 import ChatDock from "@/components/ChatDock";
@@ -20,6 +22,9 @@ export default async function TeamLayout({ children, params }: { children: React
   const crew = members.filter((m) => m.role !== "teacher");
   const teacher = roleIn(team.id, user.id) === "teacher";
   const base = `/teams/${team.id}`;
+  // 머리 아래 한 줄: 몇 명, 가장 가까운 내는 날
+  const due = listDocs(team.id).map((d) => d.due).filter((d): d is string => !!d && daysTo(d) >= 0).sort()[0];
+  const dueLabel = due && new Date(due + "T00:00:00").toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
   return (
     <>
       <TeamColors teamId={team.id} />
@@ -28,7 +33,12 @@ export default async function TeamLayout({ children, params }: { children: React
           <Link href="/teams" className="ui-back no-print" aria-label="내 모둠">
             <ChevronLeft size={22} aria-hidden />
           </Link>
-          <h1>{team.name}</h1>
+          <div className="team-title">
+            <h1>{team.name}</h1>
+            <p className="team-meta">
+              {crew.length}명{dueLabel && `, ${dueLabel}에 내요`}
+            </p>
+          </div>
           <div className="ui-actions no-print">
             <Link href={`${base}/manage`} className="team-avatars" aria-label={`모둠원 ${crew.length}명`}>
               {crew.slice(0, 5).map((m) => (

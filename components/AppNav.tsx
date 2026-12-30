@@ -10,7 +10,7 @@ import BellCount, { useUnread } from "./Bell";
 import Palette, { openPalette } from "./Palette";
 import TeamRowMenu from "./TeamRowMenu";
 
-type Team = { id: number; name: string; color: string };
+type Team = { id: number; name: string; color: string; owner?: boolean; description?: string };
 type Doc = { id: number; title: string; team_id: number };
 
 /** 로그인한 화면의 틀: 컴퓨터는 왼쪽 줄, 폰은 위 줄 + 왼쪽에서 나오는 같은 줄. 몰입 화면(main[data-full])에서는 CSS 가 숨긴다 */
@@ -18,24 +18,32 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
   const path = usePathname() ?? "";
   const unread = useUnread(initial);
   const on = (href: string, exact = false) => (exact ? path === href : path === href || path.startsWith(href + "/")) ? ("page" as const) : undefined;
-  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기" }[path];
+  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기", "/notifications": "알림", "/classes": "수업", "/help": "도움말" }[path];
   const alarm = unread ? `알림 ${unread}개 안 읽음` : "알림";
   const [open, setOpen] = useState(false);
   const side = useRef<HTMLElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
-  const [shut_, setShut] = useState<number[]>([]);
+  const [shut_, setShut] = useState<number[] | null>(null); // null: 아직 안 읽음 (그동안은 app/layout.tsx 가 넣은 #shut-first 가 접어 둔다)
   const [kbd, setKbd] = useState("Ctrl+K");
 
   // 접어 둔 모둠, Mac 이면 ⌘K
   useEffect(() => {
     try {
       setShut(JSON.parse(localStorage.getItem("geuljari-shut") ?? "[]"));
-    } catch {}
+    } catch {
+      setShut([]);
+    }
     if (/Mac|iPhone|iPad/.test(navigator.platform)) setKbd("⌘K");
   }, []);
 
+  // 읽은 것이 화면에 그려진 뒤에 미리 접어 둔 것을 지운다
+  useEffect(() => {
+    if (shut_) document.getElementById("shut-first")?.remove();
+  }, [shut_]);
+
   function toggle(id: number) {
-    const next = shut_.includes(id) ? shut_.filter((x) => x !== id) : [...shut_, id];
+    const was = shut_ ?? [];
+    const next = was.includes(id) ? was.filter((x) => x !== id) : [...was, id];
     setShut(next);
     try {
       localStorage.setItem("geuljari-shut", JSON.stringify(next));
@@ -177,9 +185,9 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
         <div className="app-teams">
           {teams.map((t) => {
             const mine = docs.filter((d) => d.team_id === t.id);
-            const show = mine.length > 0 && !shut_.includes(t.id);
+            const show = mine.length > 0 && !shut_?.includes(t.id);
             return (
-              <div key={t.id} className="app-team">
+              <div key={t.id} className="app-team" data-team={t.id}>
                 <div className="app-team-row">
                   {mine.length > 0 ? (
                     <button type="button" className="app-team-fold" aria-expanded={show} aria-label={`${t.name} ${show ? "접기" : "펴기"}`} onClick={() => toggle(t.id)}>
@@ -192,7 +200,7 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
                     <i style={{ background: t.color }} aria-hidden />
                     <span>{t.name}</span>
                   </Link>
-                  <TeamRowMenu id={t.id} name={t.name} />
+                  <TeamRowMenu id={t.id} name={t.name} owner={t.owner} description={t.description} />
                 </div>
                 {show && (
                   <div className="app-team-docs">

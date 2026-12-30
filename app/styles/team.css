@@ -1,6 +1,12 @@
 /* team 화면 (app/styles/app.css 의 ui- 틀 위에 이 화면만의 것) */
 
-/* 머리: 이름, 모둠원 얼굴, 초대, ⋯ */
+/* 머리: 이름(크게)과 한 줄(몇 명, 내는 날), 모둠원 얼굴, 초대, ⋯ */
+.team-head { align-items: flex-start; }
+.team-head > .ui-back, .team-head > .ui-actions { margin-top: 2px; }
+.team-title { flex: 1; min-width: 0; }
+.team-title h1 { font-size: 28px; overflow-wrap: anywhere; }
+.team-meta { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .team-title h1 { font-size: 22px; } }
 .team-head .ui-actions { position: relative; }
 .team-avatars { display: flex; align-items: center; text-decoration: none; }
 .team-avatars .avatar + .avatar { margin-left: -6px; box-shadow: 0 0 0 2px var(--app-bg); }
@@ -36,13 +42,30 @@
 .chat-dock.open .chat-pane { bottom: calc(var(--bottom) + 82px + env(safe-area-inset-bottom)); }
 @media (max-width: 640px) { .chat-dock.open .chat-pane { bottom: var(--bottom); } }
 
-/* 보고서 줄: 채운 칸 막대 + 한 줄 정보 */
+/* 보고서 줄: 제목, 고친 사람과 언제, 채운 칸. 마우스를 올리면 ⋯ */
 .docs-head { position: relative; flex-wrap: wrap; }
-.new-doc > summary { list-style: none; cursor: pointer; }
+.new-doc > summary { display: inline-flex; list-style: none; cursor: pointer; }
 .new-doc > summary::-webkit-details-marker { display: none; }
-.new-doc[open] { flex-basis: 100%; }
-.new-doc[open] > summary { position: absolute; top: 0; right: 0; }
-.new-doc .form { margin-top: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--grid-soft); }
+.docs-head .new-doc[open] { flex-basis: 100%; }
+.docs-head .new-doc[open] > summary { position: absolute; top: 0; right: 0; }
+.new-doc .form { margin-top: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--grid-soft); text-align: left; }
+.docs-empty { padding: 48px 0; }
+.docs-empty p { margin: 0; font-size: 15px; }
+.docs-empty .new-doc .form { max-width: 420px; margin: 16px auto 0; border-bottom: 0; }
+.doc-rows .ui-row { min-height: 52px; padding: 8px; margin: 0 -8px; border-radius: 8px; }
+.doc-rows .ui-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.doc-rows .ui-row-end { gap: 6px; }
+.doc-row-menu { position: relative; }
+.doc-row-menu > summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; list-style: none; cursor: pointer; color: var(--muted); opacity: 0; }
+.doc-row-menu > summary::-webkit-details-marker { display: none; }
+.doc-rows .ui-row:hover .doc-row-menu > summary, .doc-row-menu[open] > summary, .doc-row-menu > summary:focus-visible { opacity: 1; }
+.doc-row-menu > summary:hover { background: var(--grid-soft); color: var(--ink); }
+@media (hover: none) { .doc-row-menu > summary { opacity: 1; } }
+.doc-row-menu .menu-box { right: 0; left: auto; width: 160px; gap: 12px; padding: 14px 16px; }
+.doc-row-menu .menu-box form { display: block; }
+.menu-box button.menu-link { width: calc(100% + 16px); border: 0; background: none; font: inherit; font-weight: 600; text-align: left; cursor: pointer; box-shadow: none; }
+.menu-box button.menu-link.is-danger { color: var(--red, #c62828); }
+.rename-form .row { display: flex; gap: 8px; }
 .doc-meta { display: flex; align-items: center; gap: 10px; }
 .doc-meta > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .doc-prog { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--ink-2); font-weight: 600; }
@@ -88,8 +111,13 @@
   .team-space { display: block; }
 }
 
-/* 모둠 탭: 지금 탭은 채운 둥근 바탕 */
-.team-tabs { gap: 4px; padding-bottom: 8px; }
+/* 모둠 탭: 지금 탭은 채운 둥근 바탕. 좁으면 탭 줄만 옆으로 밀린다 */
+.team-tabs { gap: 4px; padding-bottom: 8px; max-width: 100%; overscroll-behavior-x: contain; }
+.team-page { overflow-x: clip; }
+
+/* 왼쪽 줄 모둠 ⋯ 메뉴의 이름 바꾸기 (링크와 같은 모양) */
+.app-team-menu button[role="menuitem"] { display: flex; align-items: center; min-height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.app-team-menu button[role="menuitem"]:hover, .app-team-menu button[role="menuitem"]:focus-visible { background: var(--grid-soft); color: var(--ink); outline: 0; }
 .team-tabs a { margin: 0; padding: 6px 12px; border: 0; border-radius: 8px; font-size: 14px; }
 .team-tabs a:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .team-tabs a[aria-current="page"] { background: color-mix(in srgb, var(--star) 15%, transparent); color: var(--ink); font-weight: 650; }

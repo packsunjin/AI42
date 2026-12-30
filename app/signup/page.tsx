@@ -7,7 +7,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const { next } = await searchParams;
   if (await currentUser()) redirect(safeNext(next));
   return (
-    <AuthShell>
+    <AuthShell bare>
       <h1>회원가입</h1>
       <SignupForm next={next && safeNext(next)} />
     </AuthShell>

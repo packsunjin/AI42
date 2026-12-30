@@ -9,9 +9,8 @@ import { box } from "@/lib/box";
 import { later } from "@/lib/later";
 import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
-import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
+import { clean, formal, isNo, isUnsure, isYes } from "@/lib/tone";
 import { MODEL_URL, polish, warm } from "@/lib/polishClient";
-import { formal } from "@/lib/tone";
 import { sendLearn } from "@/lib/learnClient";
 import LearnAsk from "./LearnAsk";
 import { lazyView } from "./Later";
@@ -66,6 +65,7 @@ export default function GapPanel({
   const [key, setKey] = useState("");
   const [smooth, setSmooth] = useState<Record<string, string>>({}); // 답 → 글자리 AI가 다듬은 답
   const [plain, setPlain] = useState<string[]>([]); // "내가 쓴 대로"를 누른 질문
+  const [learn, setLearn] = useState(false); // 다듬은 문장을 처음 넣은 뒤에 학습에 보낼지 한 번 묻는다
   const sent = useRef(new Set<string>());
   const list = useRef<HTMLDivElement>(null);
 
@@ -128,13 +128,16 @@ export default function GapPanel({
   }
 
   const said = (g: Gap) => answers[g.id] ?? "";
-  /** 넣을 답: 글자리 AI가 다듬었으면 그것 */
-  const use = (g: Gap) => {
+  /** 글자리 AI가 다듬은 답 (없거나 그대로면 "") */
+  const smoothOf = (g: Gap) => {
     const k = said(g).trim();
     const p = Object.hasOwn(smooth, k) ? smooth[k] : ""; // 답이 "toString"이어도
-    return p && clean(p) !== clean(said(g)) && !plain.includes(g.id) ? p : said(g);
+    return p && clean(p) !== clean(k) ? p : "";
   };
-  const tidy = (g: Gap) => use(g) !== said(g);
+  /** 넣을 답: 글자리 AI가 다듬었으면 그것, 아니면 말끝만 격식체로. "내가 쓴 대로"면 적은 그대로 */
+  const use = (g: Gap) => (plain.includes(g.id) ? said(g) : smoothOf(g) || formal(said(g)));
+  /** 다듬어서 들어갈 문장이 달라졌는지 (말끝만 바뀌는 것은 문장 틀이 어차피 바꾸면 같다) */
+  const tidy = (g: Gap) => Boolean(g.make) && use(g) !== said(g) && g.make!(use(g)) !== g.make!(said(g));
   /** AI가 보탠 것에 "맞아"라고 답했는지 */
   const right = (g: Gap) => Boolean(g.sure) && isYes(said(g));
   const has = (g: Gap) => Boolean(g.make && (clean(said(g)) || isNo(said(g)) || right(g)));
@@ -150,14 +153,16 @@ export default function GapPanel({
     // 같은 문장의 다른 빈칸을 먼저 채웠으면, 고쳐 둔 문장 대신 지금 문장에 답을 넣는다
     const r = await fill(g, (now) => (d && now.quote === g.quote ? d.text : now.make!(a)), d?.ai ? { answer: a } : undefined);
     if (typeof r === "string") return r;
-    // 학습을 켠 사람만: 다듬기 결과와 고른 것 (가리기는 sendLearn 안에서)
-    const k = said(g).trim(), p = Object.hasOwn(smooth, k) ? smooth[k] : "";
-    if (p && clean(p) !== clean(k))
-      void sendLearn({ kind: "polish", rough: k, ai: p, choice: d && !d.ai ? "edit" : plain.includes(g.id) ? "mine" : "ai", final: d && !d.ai ? d.text : a, model: MODEL_URL.split("/").pop()!, doc: kind, section: "" }, []);
+    // 학습을 켠 사람만: 다듬기 결과와 고른 것 (가리기는 sendLearn 안에서). 아직 안 물었으면 넣은 뒤에 한 번 묻는다
+    const p = smoothOf(g);
+    if (p) {
+      void sendLearn({ kind: "polish", rough: said(g).trim(), ai: p, choice: d && !d.ai ? "edit" : plain.includes(g.id) ? "mine" : "ai", final: d && !d.ai ? d.text : a, model: MODEL_URL.split("/").pop()!, doc: kind, section: "" }, []);
+      setLearn(true);
+    }
     void fetch(`/api/docs/${docId}/gaps`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: g.ask, text: r.text, ai: d?.ai ? true : tidy(g) ? "local" : false }),
+      body: JSON.stringify({ question: g.ask, text: r.text, ai: d?.ai ? true : p && !plain.includes(g.id) ? "local" : false }),
     });
     return r.undo;
   }
@@ -323,7 +328,6 @@ export default function GapPanel({
                 <button type="button" className="btn-sm btn-ghost" onClick={() => setPlain((p) => (p.includes(g.id) ? p.filter((k) => k !== g.id) : [...p, g.id]))}>
                   {tidy(g) ? "내가 쓴 대로" : "다듬은 대로"}
                 </button>
-                <LearnAsk />
               </small>
             ) : (
               <small>들어갈 문장</small>
@@ -354,6 +358,7 @@ export default function GapPanel({
           {!g.sure && <button type="button" className="btn-sm btn-ghost" onClick={() => skip(g, "이대로 뒀어요.")}>이대로 두기</button>}
         </div>
       )}
+      {big && learn && <LearnAsk />}
     </form>
   );
 
@@ -396,6 +401,7 @@ export default function GapPanel({
       )}
       <div className="row gap-foot">
         {msg && <span role="status">{msg}</span>}
+        {learn && !one && <LearnAsk />}
         {steps.length > 0 && <button type="button" className="btn-sm btn-ghost" onClick={undo}>되돌리기</button>}
         {open && ready.length > 1 && (
           <button type="button" className="btn-sm btn-primary" disabled={!!busy} onClick={submitAll}>답한 {ready.length}개 한꺼번에 넣기</button>

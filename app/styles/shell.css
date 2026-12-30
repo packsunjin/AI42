@@ -141,6 +141,12 @@ body.is-app:has(main.home) { background: #fff; }
 .pal-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pal-item small { flex-shrink: 0; color: var(--muted); font-size: 13px; }
 .pal-item i { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
+.pal-item i { margin: 0 3px; }
+.palette .pal-input input, .palette .pal-input input:is(:hover, :focus) { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+.palette .pal-input input::-webkit-search-cancel-button { display: none; }
+.pal-item > svg { flex-shrink: 0; color: var(--muted); }
+.pal-item[aria-selected="true"] > svg { color: var(--ink-2); }
+@media (max-width: 1023px) { .pal-item { min-height: 44px; } .pal-input kbd { display: none; } }
 
 /* 왼쪽 줄 모둠 줄의 ⋯ */
 .app-team-row { position: relative; }

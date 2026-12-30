@@ -2,18 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Bell, CheckSquare, FileText, LogIn, MessageCircle, MessageSquare, Paperclip, Plus, Search, Settings, type LucideIcon } from "lucide-react";
 
 type Team = { id: number; name: string; color: string };
 type Hit = { kind: string; title: string; text: string; link: string; team: string };
-type Item = { group: string; label: string; meta?: string; href: string; color?: string };
+type Item = { group: string; label: string; meta?: string; href: string; color?: string; icon?: LucideIcon };
 
 const ACTIONS: Item[] = [
-  { group: "바로 가기", label: "새 모둠", href: "/teams#new" },
-  { group: "바로 가기", label: "코드로 들어가기", href: "/teams#join" },
-  { group: "바로 가기", label: "알림", href: "/notifications" },
-  { group: "바로 가기", label: "설정", href: "/settings" },
+  { group: "바로 가기", label: "새 모둠", href: "/teams#new", icon: Plus },
+  { group: "바로 가기", label: "코드로 들어가기", href: "/teams#join", icon: LogIn },
+  { group: "바로 가기", label: "알림", href: "/notifications", icon: Bell },
+  { group: "바로 가기", label: "설정", href: "/settings", icon: Settings },
 ];
+const KIND_ICON: Record<string, LucideIcon> = { 문서: FileText, "할 일": CheckSquare, 채팅: MessageSquare, 댓글: MessageCircle, 자료: Paperclip };
 
 /** 찾기 창을 연다 (Ctrl+K, 왼쪽 줄의 찾기) */
 export const openPalette = () => dispatchEvent(new Event("palette"));
@@ -65,10 +66,10 @@ export default function Palette({ teams }: { teams: Team[] }) {
     const has = (t: string) => !s || t.toLowerCase().includes(s);
     const list: Item[] = [
       ...teams.filter((t) => has(t.name)).map((t) => ({ group: "모둠", label: t.name, href: `/teams/${t.id}`, color: t.color })),
-      ...hits.map((h) => ({ group: h.kind === "문서" ? "보고서" : h.kind, label: h.title, meta: h.team, href: h.link })),
+      ...hits.map((h) => ({ group: h.kind === "문서" ? "보고서" : h.kind, label: (h.kind === "채팅" || h.kind === "댓글") && h.text ? `${h.title}: ${h.text}` : h.title, meta: h.team, href: h.link, icon: KIND_ICON[h.kind] ?? FileText })),
       ...ACTIONS.filter((a) => has(a.label)),
     ];
-    if (s) list.push({ group: "", label: `"${q.trim()}" 모두 찾기`, href: `/search?q=${encodeURIComponent(q.trim())}` });
+    if (s) list.push({ group: "", label: `"${q.trim()}" 모두 찾기`, href: `/search?q=${encodeURIComponent(q.trim())}`, icon: Search });
     return list;
   }, [q, hits, teams]);
 
@@ -163,7 +164,7 @@ export default function Palette({ teams }: { teams: Team[] }) {
                 onMouseMove={() => i !== cur && setAt(i)}
                 onClick={() => go(it)}
               >
-                {it.color && <i style={{ background: it.color }} aria-hidden />}
+                {it.color ? <i style={{ background: it.color }} aria-hidden /> : it.icon && <it.icon size={16} aria-hidden />}
                 <span>{it.label}</span>
                 {it.meta && <small>{it.meta}</small>}
               </li>,

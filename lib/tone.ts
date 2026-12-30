@@ -307,7 +307,8 @@ const nameIn = (said: string) => {
 
 /** 답 → 글에 넣을 문장. frame 은 답이 낱말뿐일 때 쓰는 틀 */
 export function toSentence(answer: string, tone: Tone, frame = "{}이다"): string {
-  const parts = answer.split(/(?<=[^\d\s])[.!]+\s+|\n+|(?<=\?)\s+/).filter((s) => clean(s));
+  // 말끝을 바꾸기 전에 격식체로: 그래야 "-습니다", "-음" 으로 바꿔도 "쟀" 같은 말이 남지 않는다
+  const parts = formal(answer).split(/(?<=[^\d\s])[.!]+\s+|\n+|(?<=\?)\s+/).filter((s) => clean(s));
   return parts
     .map((s, i) => {
       if (/\?\s*$/.test(s)) return s.trim();
@@ -339,6 +340,7 @@ export function toSentence(answer: string, tone: Tone, frame = "{}이다"): stri
 
 /** 답 → 까닭 문장: "꽂기 쉬웠어" → "꽂기 쉬웠기 때문이다." */
 export function toReason(answer: string, tone: Tone): string {
+  answer = formal(answer);
   const p = parse(answer);
   if (p.kind === "clause") return `${end(p, "gi")} 때문${conj("이", tone)}.`;
   if (p.kind === "noun") return `${p.head} 때문${conj("이", tone)}.`;

@@ -3,17 +3,30 @@
 
 main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dvh; background: var(--app-bg); }
 
-/* 위 줄 */
-.doc-bar { top: var(--top); gap: 6px; }
+/* 위 줄: 44px 한 줄. 왼쪽은 모둠 / 제목 (제목을 누르면 고친다), 오른쪽은 작은 단추 */
+.doc-bar { top: var(--top); height: 44px; gap: 4px; padding: 0 8px 0 16px; }
 .doc-bar .ui-pill { flex: none; }
-.doc-bar .status-pill { flex: none; min-width: 0; gap: 6px; padding: 0 4px; background: none; font-size: 14px; font-weight: 500; color: var(--muted); }
-.doc-bar .presence { flex: none; }
+.doc-bar .ui-back { display: inline-flex; align-items: center; width: auto; max-width: 28%; height: 30px; margin-left: -6px; padding: 0 6px; border-radius: 6px; font-size: 14px; color: var(--muted); text-decoration: none; }
+.doc-bar .ui-back svg { display: none; }
+.doc-bar .ui-back::after { content: attr(aria-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-bar .ui-back:hover { color: var(--ink); }
+.doc-bar .ui-back + .ui-appbar-title::before { content: "/"; margin-right: 8px; color: var(--grid); font-weight: 400; }
+.doc-bar .ui-appbar-title { flex: 0 1 auto; padding: 4px 6px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.doc-bar[data-edit] .ui-appbar-title { cursor: text; }
+.doc-bar[data-edit] .ui-appbar-title:hover { background: var(--grid-soft); }
+.doc-bar[data-naming] .ui-appbar-title { display: none; }
+.doc-bar .doc-title-edit { flex: 0 1 360px; min-width: 80px; width: auto; height: 30px; min-height: 0; margin: 0; padding: 0 6px; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 600; }
+.doc-bar .status-pill { flex: none; min-width: 0; margin-right: auto; gap: 6px; padding: 0 4px; background: none; font-size: 13px; font-weight: 500; color: var(--muted); }
+/* 잘 저장되면 점만 (올리면 이름). 안 되면 글로 */
+.doc-bar .status-pill.ok { padding: 8px; }
+.doc-bar .status-pill.ok .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.doc-bar .presence { flex: none; min-width: 0; overflow: hidden; }
 .doc-bar .presence small { display: none; }
 .doc-views { display: flex; align-items: center; gap: 2px; }
-.doc-views a { padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.doc-views a { padding: 5px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
 .doc-views a:hover { background: var(--grid-soft); color: var(--ink); text-decoration: none; }
 .doc-bar .doc-manage { flex: none; position: relative; }
-.doc-bar .doc-manage > summary { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--ink-2); list-style: none; cursor: pointer; }
+.doc-bar .doc-manage > summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-2); list-style: none; cursor: pointer; }
 .doc-bar .doc-manage > summary::-webkit-details-marker { display: none; }
 .doc-bar .doc-manage > summary:hover, .doc-bar .doc-manage[open] > summary { background: var(--grid-soft); color: var(--ink); }
 .doc-bar .menu-box .menu-link { display: flex; align-items: center; min-height: 36px; margin: -6px -8px; padding: 0 8px; border-radius: 8px; color: var(--ink); font-weight: 600; text-decoration: none; }
@@ -24,31 +37,47 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
 .menu-views a:hover { background: var(--grid-soft); }
 
 /* 글과 옆 칸 */
-.doc-page .doc-layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; max-width: 1320px; margin: 0 auto; padding: 16px 24px 0; scroll-margin-top: calc(var(--top) + 56px); }
+.doc-page .doc-layout { position: relative; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; max-width: 1400px; margin: 0 auto; padding: 16px 24px 0; scroll-margin-top: calc(var(--top) + 44px); }
 .doc-page .paper { border-radius: var(--r-panel); box-shadow: none; }
 
-/* 도구 줄: 한 줄, 넘치면 옆으로 민다. 글자 수는 끝에 */
-.doc-page .paper-bar { top: calc(var(--top) + 56px); display: block; padding: 4px 12px; }
-.doc-page .paper-bar .paper-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; width: auto; margin: 0; padding: 2px 0; overflow-x: auto; scrollbar-width: none; }
+/* 글 칸: 한 줄 72자 안팎으로 가운데, 위는 넉넉히 (소제목 띠와 쓴 사람 색이 같은 자리에 겹치므로 둘 다 같게) */
+.doc-page .paper .ink .backdrop,
+.doc-page .paper .ink textarea { padding: 56px max(48px, calc((100% - 72ch) / 2)) 120px; }
+
+/* 도구 줄: 한 줄, 넘치면 옆으로 민다. 글자 수는 끝에. 높이는 늘 같다 */
+.doc-page .paper-bar { top: calc(var(--top) + 44px); display: block; padding: 0 12px; }
+.doc-page .paper-bar .paper-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; width: auto; min-height: 44px; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
 .doc-page .paper-bar .paper-tools::-webkit-scrollbar { display: none; }
 .doc-page .paper-tools > select { margin-left: 12px !important; }
-.doc-page .paper-tools .counter { flex: none; min-width: 0; margin-left: auto; padding-left: 16px; text-align: right; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.doc-page .paper-tools .counter { flex: none; min-width: 0; margin-left: auto; padding-left: 16px; text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .doc-page .paper-tools .flag-btn { flex: none; }
+.doc-page .paper-tools .side-open-set { display: none; }
 .doc-page .paper-bar .doc-outline { display: flex; align-items: center; gap: 0; width: auto; margin: 0 -12px; padding: 4px 12px 2px; border: 0; border-top: 1px solid var(--grid-soft); overflow-x: auto; scrollbar-width: none; }
 .doc-page .paper-bar .doc-outline::-webkit-scrollbar { display: none; }
 .only-sm { display: none !important; }
 
 /* 옆 칸 */
-.doc-page .doc-side { position: sticky; top: calc(var(--top) + 72px); display: block; max-height: calc(100dvh - var(--top) - 88px); overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; border-radius: var(--r-panel); background: var(--paper); }
+.doc-page .doc-side { position: sticky; top: calc(var(--top) + 60px); display: block; max-height: calc(100dvh - var(--top) - 76px); overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; border-radius: var(--r-panel); background: var(--paper); }
 .doc-side-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px; margin: 0 -20px; padding: 0 12px 0 20px; background: var(--paper); border-bottom: 1px solid var(--grid); }
 .doc-side-head .ui-tabs { flex: 1; min-width: 0; margin: 0 0 -1px; border: 0; }
 .doc-side-close { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; }
-/* 접은 옆 칸: 글 칸만 읽기 좋은 너비로 가운데 */
+/* 접은 옆 칸: 글 칸만 읽기 좋은 너비로 가운데. html[data-doc-side] 는 app/layout.tsx 가 그리기 전에 넣는다 */
 .only-wide { display: inline-flex; }
+.doc-side-grip { display: none; }
 @media (min-width: 981px) {
-  .doc-page .doc-layout[data-fold] { grid-template-columns: minmax(0, 960px); justify-content: center; }
-  .doc-page .doc-layout[data-fold] > .doc-side { display: none; }
+  .doc-page .doc-layout[data-fold], html[data-doc-side="0"] .doc-page .doc-layout { grid-template-columns: minmax(0, 960px); justify-content: center; }
+  .doc-page .doc-layout[data-fold] > .doc-side, html[data-doc-side="0"] .doc-page .doc-layout > .doc-side { display: none; }
+  .doc-page .doc-layout[data-fold] .side-open-set, html[data-doc-side="0"] .doc-page .side-open-set { display: inline-flex; }
 }
+/* 옆 칸 너비: 왼쪽 가장자리(사이 틈)를 끈다. 260~520px, 이 기기에 남긴다 */
+@media (min-width: 1024px) {
+  .doc-page .doc-layout { grid-template-columns: minmax(0, 1fr) var(--doc-side-w, 360px); }
+  .doc-page .doc-side-grip { display: block; position: absolute; z-index: 6; top: 16px; bottom: 0; right: calc(24px + var(--doc-side-w, 360px)); width: 16px; cursor: col-resize; touch-action: none; outline: 0; }
+  .doc-side-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 2px; border-radius: 1px; }
+  .doc-side-grip:hover::after, .doc-side-grip:focus-visible::after, html[data-dragging] .doc-side-grip::after { background: var(--ai); }
+  .doc-page .doc-layout[data-fold] > .doc-side-grip, html[data-doc-side="0"] .doc-page .doc-side-grip { display: none; }
+}
+html[data-dragging], html[data-dragging] * { cursor: col-resize !important; user-select: none; }
 .doc-tab { padding-top: 4px; }
 .doc-tab:empty::before { content: attr(data-empty); display: block; padding: 32px 0; text-align: center; font-size: 14px; color: var(--muted); }
 /* 탭 안의 묶음은 판이 아니라 구분선으로 */
@@ -66,6 +95,8 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
 @media (max-width: 980px) {
   .doc-page .doc-layout { display: block; padding: 0; }
   .doc-page .paper { border-radius: 0; }
+  .doc-page .paper .ink .backdrop,
+  .doc-page .paper .ink textarea { padding: 32px max(20px, calc((100% - 72ch) / 2)) 96px; }
   .only-sm { display: inline-flex !important; }
   .only-wide { display: none !important; }
   .doc-page .doc-side { display: none; }
@@ -74,13 +105,22 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
   .doc-side-close { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; }
   .doc-scrim { display: block; position: fixed; inset: 0; z-index: 89; background: rgb(23 26 51 / 0.32); }
 }
+@media (max-width: 640px) {
+  .doc-page .paper .ink .backdrop,
+  .doc-page .paper .ink textarea { padding: 24px 16px 96px; }
+}
 @media (max-width: 760px) {
   .doc-views { display: none; }
   .menu-views { display: grid; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--grid); }
   main.doc-blank .menu-views { display: none; }
-  .doc-bar { padding: 0 8px 0 12px; gap: 2px; }
+  .doc-bar { padding: 0 4px 0 8px; gap: 2px; }
   .doc-bar .presence.alone { display: none; }
-  /* 잘 저장되면 점만. 안 되면 글로 */
-  .doc-bar .status-pill.ok .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* 폰: 모둠 이름 대신 뒤로 화살표만, 제목이 남은 자리를 다 쓴다 */
+  .doc-bar .ui-back { width: 36px; height: 36px; margin: 0; padding: 0; justify-content: center; color: var(--ink); }
+  .doc-bar .ui-back svg { display: block; }
+  .doc-bar .ui-back::after, .doc-bar .ui-back + .ui-appbar-title::before { content: none; }
+  .doc-bar .ui-appbar-title, .doc-bar .doc-title-edit { flex: 1 1 auto; min-width: 0; }
+  .doc-bar .status-pill { margin-right: 0; }
+  .doc-bar .doc-manage > summary { width: 40px; height: 40px; }
   .doc-page .paper-tools .counter { padding-left: 10px; }
 }
