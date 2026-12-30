@@ -31,3 +31,25 @@
 .fit-ham input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 3px 0 0; padding: 0; }
 .fit-piece .fit-text { flex: 1; min-width: 0; }
 .fit-ham { white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+
+/* 다듬기: 한도는 한 묶음 단추, 고른 조각은 왼쪽 색 줄, 초안은 옅은 바탕 칸 */
+.fit-top label:not(.fit-ham) { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.fit-limits { padding: 3px; border-radius: 10px; background: var(--grid-soft); gap: 2px; }
+.fit-limits button.btn-sm { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-weight: 600; box-shadow: none; }
+.fit-limits button.btn-sm:hover { color: var(--ink); background: none; }
+.fit-limits button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.fit input[type="checkbox"] { accent-color: var(--star); }
+.fit-h { font-weight: 700; letter-spacing: -0.02em; }
+.fit-piece { margin: 0 -10px; padding: 12px 10px; border-radius: 10px; }
+.fit-piece + .fit-piece { border-top: 0; box-shadow: 0 -1px 0 var(--grid-soft); }
+.fit-piece[data-on] { background: color-mix(in srgb, var(--star) 6%, var(--paper)); box-shadow: inset 3px 0 0 var(--star); }
+.fit-move .btn-sm { min-width: 32px; justify-content: center; }
+.fit-out .fit-draft { margin: 0 0 8px; padding: 14px 16px; border-radius: var(--r-ctl); background: var(--sheet); word-break: keep-all; overflow-wrap: anywhere; }
+.fit-out .fit-h { align-items: center; }
+.fit-count { padding: 2px 10px; border-radius: 999px; background: var(--ok-soft); font-size: 14px; }
+.fit-count[data-over] { background: var(--red-soft); }
+@media (max-width: 760px) {
+  .fit-limits { width: 100%; }
+  .fit-limits button.btn-sm { flex: 1; min-height: 40px; }
+  .fit-move .btn-sm { min-width: 40px; min-height: 40px; }
+}

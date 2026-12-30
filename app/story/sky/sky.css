@@ -30,3 +30,21 @@
 @media (max-width: 640px) {
   .sky-stage { border-radius: 12px; margin: 0 -8px; }
 }
+
+/* 다듬기: 위 한 줄은 숫자 칸, 밤하늘은 화면 높이 안에 */
+.sky .sky-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 16px 20px; border-radius: var(--r-panel); background: var(--paper); font-size: 14px; line-height: 1.5; }
+.sky .sky-score b { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sky .sky-score a { font-weight: 600; color: var(--star); }
+.sky .sky-stage { max-width: min(100%, calc(100dvh - 220px)); margin-inline: auto; min-width: min(100%, 420px); }
+.sky .sky-legend { justify-content: center; }
+.sky .sky-todo h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.sky .sky-todo ul { padding: 0; list-style: none; }
+.sky .sky-todo li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.sky .sky-todo li + li { margin: 0; border-top: 1px solid var(--grid-soft); }
+.sky .sky-todo li a { min-width: 0; color: var(--ink); font-weight: 600; text-decoration: none; }
+.sky .sky-todo li a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .sky .sky-score { padding: 12px 16px; }
+  .sky .sky-stage { max-width: none; min-width: 0; margin: 0 -8px; }
+  .sky .ui-head .btn-sm { min-height: 40px; }
+}
