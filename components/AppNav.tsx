@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, GraduationCap, Home, Lightbulb, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
+import { Bell, BookOpen, ChevronDown, GraduationCap, Home, Lightbulb, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
 import Logo from "./Logo";
 import AccountMenu from "./AccountMenu";
 import BellCount, { useUnread } from "./Bell";
@@ -183,6 +183,9 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
         </Link>
         <Link href="/topics" aria-current={on("/topics")} data-tip="주제 찾기">
           <Lightbulb size={16} aria-hidden /> <span>주제 찾기</span>
+        </Link>
+        <Link href="/reading" aria-current={on("/reading")} data-tip="독서 기록">
+          <BookOpen size={16} aria-hidden /> <span>독서 기록</span>
         </Link>
         <p className="app-side-label">모둠</p>
         <div className="app-teams">

@@ -1,4 +1,5 @@
 import { dueIn, type Who } from "./chatTask";
+import { dayLabel } from "./when";
 
 /*
  * 회의록 "할 일" 칸의 한 줄 → 할 일 (AI 없이 규칙으로). import 는 chatTask 뿐이라 node 로 바로 시험할 수 있다.
@@ -47,4 +48,36 @@ export function linesOf(text: string, crew: Who[], today: string): Line[] {
     if (t && !out.some((o) => o.title === t.title)) out.push(t);
   }
   return out.slice(0, 20);
+}
+
+export type MeetingTask = { id: number; title: string; who: string | null; due: string | null; done: number };
+export type Meeting = {
+  id: number;
+  day: string;
+  attend: string;
+  decided: string;
+  todo: string;
+  next_day: string;
+  next_what: string;
+  updated_at: string;
+  editor: string | null;
+};
+
+/** 참석 칸 "3,5" → 이름들 */
+export const attendNames = (attend: string, crew: { id: number; name: string }[]) => {
+  const ids = new Set(attend.split(",").map(Number));
+  return crew.filter((c) => ids.has(c.id)).map((c) => c.name);
+};
+
+/** 보고서 "과정" 칸에 붙일 회의 기록 */
+export function meetingText(m: Meeting, crew: { id: number; name: string }[], tasks: MeetingTask[]): string {
+  const who = attendNames(m.attend, crew);
+  const list = (s: string) => s.split("\n").map((x) => x.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  const out = [`${dayLabel(m.day)} 모둠 회의${who.length ? ` (참석 ${who.join(", ")})` : ""}`];
+  const dec = list(m.decided);
+  if (dec.length) out.push(`정한 것: ${dec.join(", ")}`);
+  const todo = tasks.length ? tasks.map((t) => `${t.title}${t.who ? `(${t.who})` : ""}`) : list(m.todo);
+  if (todo.length) out.push(`나눈 일: ${todo.join(", ")}`);
+  if (m.next_day) out.push(`다음 회의: ${dayLabel(m.next_day)}${m.next_what.trim() ? `, ${list(m.next_what).join(", ")}` : ""}`);
+  return out.join("\n");
 }

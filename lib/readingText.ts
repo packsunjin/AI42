@@ -22,9 +22,9 @@ export function followUp(question: string, docTitle = "", career = ""): string {
   if (!q) return "";
   const qq = `"${q}"${fitJosa(q, "을")}`;
   const frames: [RegExp, string][] = [
-    [/해결|줄이|막|개선|바꾸려면|대책|방안/, `${qq} 풀 방법 두 가지를 세우고, 같은 조건에서 효과를 견주어 볼 수 있을까?`],
+    [/해결|줄이|막으려면|개선|바꾸려면|대책|방안/, `${qq} 풀 방법 두 가지를 세우고, 같은 조건에서 효과를 견주어 볼 수 있을까?`],
     [/영향|관계|따라|달라지|변하/, `${qq} 확인하려면 바꿀 것 하나와 잴 것 하나를 정해, 3번 이상 재고 그래프로 나타내 볼 수 있을까?`],
-    [/얼마나|몇|정도|수치|양|속도|비율/, `${qq} 잴 기준과 단위를 정하고, 3번 이상 재어 평균으로 비교해 볼 수 있을까?`],
+    [/얼마나|몇|정도|수치|속도|비율/, `${qq} 잴 기준과 단위를 정하고, 3번 이상 재어 평균으로 비교해 볼 수 있을까?`],
     [/다른|다르|차이|비교|같은가|같을까/, `${qq} 확인하려면 견줄 두 대상을 정하고, 같은 조건에서 차이를 표로 정리해 볼 수 있을까?`],
     [/왜|이유|까닭|원인/, `${qq} 밝히려면 원인으로 보이는 조건 하나만 바꿔 결과를 견주어 볼 수 있을까?`],
     [/어떻게|방법|과정/, `${qq} 작게 직접 해 보고, 단계마다 결과를 수치로 기록해 볼 수 있을까?`],
@@ -43,13 +43,13 @@ export function recordLine(b: Pick<Book, "title" | "author" | "quote" | "questio
   if (!title) return "";
   const author = b.author.trim();
   const book = author ? `『${title}』(${author})` : `『${title}』`;
-  const parts = [`${book}${fitJosa(author || title, "을 읽고")}`];
+  const parts = [`${book}${fitJosa(title, "을 읽고")}`];
   const quote = trim(b.quote);
   const q = trim(b.question);
   if (quote) parts.push(` "${quote}"${fitJosa(quote, "이라는")} 문장에 주목함.`);
   else parts.push(" 책의 핵심 내용을 정리함.");
-  if (q) parts.push(` 이를 통해 "${q}?"${fitJosa(q + "?", "이라는")} 질문을 품게 됨.`.replace("??", "?"));
-  if (b.doc_title && b.role === "동기") parts.push(` 이 질문을 탐구 동기로 삼아 '${b.doc_title}' 탐구를 진행함.`);
+  if (q) parts.push(` 이를 통해 "${q}"${fitJosa(q, "이라는")} 질문을 품게 됨.`);
+  if (b.doc_title && b.role === "동기") parts.push(` 이 ${q ? "질문" : "책"}을 탐구 동기로 삼아 '${b.doc_title}' 탐구를 진행함.`);
   else if (b.doc_title) parts.push(` '${b.doc_title}' 탐구에서 책의 내용을 근거로 들어 주장을 뒷받침함.`);
   else if (q) parts.push(" 이 질문을 후속 탐구로 이어 가고자 함.");
   const c = career.split(",")[0]?.trim();

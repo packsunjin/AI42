@@ -12,7 +12,8 @@ import Dday from "@/components/Dday";
 import { passOf } from "@/lib/plan";
 import { KINDS } from "@/lib/templates";
 import { upcomingMeets } from "@/lib/meet";
-import { whenLabel } from "@/lib/when";
+import { nextMeeting } from "@/lib/meeting";
+import { dayLabel, whenLabel } from "@/lib/when";
 import { all } from "@/lib/db";
 import HashGo from "./HashGo";
 import Ago from "./Ago";
@@ -44,6 +45,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
   const nextOf = new Map(todos.flatMap((t) => (t.docId ? [[t.docId, t] as const] : [])));
   const did = todos.find((t) => t.id.startsWith("did:"));
   const meet = upcomingMeets(team.id)[0];
+  const meeting = nextMeeting(team.id); // 회의록에 적은 다음 회의 (app/teams/[id]/meetings)
   const until = pass.expires_at ? new Date(pass.expires_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "";
 
   // 새 보고서: 누르면 아래에 종류·제목 칸이 펴진다
@@ -75,6 +77,12 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
           <Link href={`/teams/${team.id}/meet`}>보기</Link>
         </p>
       )}
+      {meeting && !meet && (
+        <p className="ui-banner">
+          <span>다음 회의 {dayLabel(meeting.next_day)}</span>
+          <Link href={`/teams/${team.id}/meetings/${meeting.id}`}>회의록</Link>
+        </p>
+      )}
       {justPaid && pass.active && <p className="ui-banner">모둠 패스 {until}까지</p>}
       {teacher && <p className="ui-banner">선생님 보기 (읽기 전용)</p>}
       {did && (
@@ -91,13 +99,21 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
             <h2 id="docs-h">
               보고서<span className="ui-num">{docs.length}</span>
             </h2>
-            {newDoc}
+            <span className="docs-head-end">
+              <Link href={`/teams/${team.id}/meetings`} className="btn btn-sm mtg-link">
+                회의록
+              </Link>
+              {newDoc}
+            </span>
           </div>
         )}
         {docs.length === 0 ? (
           <div className="ui-empty docs-empty">
             <p id="docs-h">아직 보고서가 없어요.</p>
             {newDoc}
+            <Link href={`/teams/${team.id}/meetings`} className="btn btn-sm mtg-link">
+              회의록
+            </Link>
           </div>
         ) : (
           <ul className="ui-list doc-rows">

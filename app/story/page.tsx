@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { myStory } from "@/lib/summary";
+import { booksByDoc } from "@/lib/reading";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "내 탐구 흐름 | 글자리" };
@@ -12,6 +13,7 @@ export default async function StoryPage() {
   const { items, links } = myStory(user.id);
   const title = new Map(items.map((i) => [i.id, i.title]));
   const later = new Set(links.map((l) => l.from));
+  const books = booksByDoc(user.id);
   return (
     <main className="ui-page is-narrow rec story">
       <div className="ui-head">
@@ -25,6 +27,9 @@ export default async function StoryPage() {
           </Link>
           <Link href="/interview" className="btn-sm">
             면접 준비
+          </Link>
+          <Link href="/reading" className="btn-sm">
+            독서 기록
           </Link>
         </div>
       </div>
@@ -61,10 +66,24 @@ export default async function StoryPage() {
                     ))}
                   </p>
                 )}
+                {books.has(i.id) && (
+                  <p className="story-link story-books">
+                    읽은 책:{" "}
+                    {books.get(i.id)!.map((b, k) => (
+                      <span key={b.id}>
+                        {k > 0 && ", "}
+                        {b.title} ({b.role})
+                      </span>
+                    ))}
+                  </p>
+                )}
                 {!later.has(i.id) && i.next && <p className="story-next">후속 주제: {i.next}</p>}
                 <p>
                   <Link href={`/me/summary/${i.id}`} className="btn-sm">
                     활동 요약
+                  </Link>{" "}
+                  <Link href={`/reading?doc=${i.id}`} className="btn-sm">
+                    책 잇기
                   </Link>
                 </p>
               </li>
