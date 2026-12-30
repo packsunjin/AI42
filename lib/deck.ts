@@ -30,6 +30,8 @@ export const THEME_IDS = ["sky", "paper", "board", "grid", "marker"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export type Deck = { theme: ThemeId; minutes: number; slides: Slide[]; cut: string[] }; // cut: 학생이 뺀 장
 export const MINUTES = [3, 5, 10];
+/** 고를 수 있는 발표 시간. 처음 만들 때는 MINUTES 셋만 보여 준다 */
+export const TALK_MINUTES = [2, 3, 4, 5, 7, 10];
 
 const hash = (s: string) => {
   let h = 5381;
@@ -212,7 +214,10 @@ export function deckOf(paper: Paper, o: { kind: string; minutes: number; subject
   }
   if (refs.length) out.push({ id: "refs", look: "refs", title: NAME.refs!, lines: refs, rank: 1, pool: [], open: "참고한 자료입니다.", weight: 0.1 });
 
-  const keep = new Set([...out].sort((a, b) => a.rank - b.rank).slice(0, 2 + o.minutes)); // 제목과 끝 장을 더하면 3분 7장, 5분 9장
+  // 제목과 끝 장을 더하면 3분 7장, 5분 9장. 문서의 그래프와 사진은 먼저 넣는다 (글 장은 둘 이상 남긴다)
+  const slots = 2 + o.minutes;
+  const must = out.filter((d) => d.pic?.t === "chart" || d.pic?.t === "photo").slice(0, Math.max(2, slots - 2));
+  const keep = new Set([...must, ...out.filter((d) => !must.includes(d)).sort((a, b) => a.rank - b.rank).slice(0, Math.max(2, slots - must.length))]);
   const body = out.filter((d) => keep.has(d));
 
   const big = asked || asQuestion(title);
@@ -358,7 +363,7 @@ export function readDeck(raw: unknown): Deck | null {
   const slides = x.slides.slice(0, 40).map(readSlide).filter((s): s is Slide => !!s && !seen.has(s.id) && !!seen.add(s.id));
   return {
     theme: THEME_IDS.includes(x.theme as ThemeId) ? (x.theme as ThemeId) : "sky",
-    minutes: MINUTES.includes(x.minutes as number) ? (x.minutes as number) : 5,
+    minutes: TALK_MINUTES.includes(x.minutes as number) ? (x.minutes as number) : 5,
     slides, cut: list(x.cut, 60).map((c) => str(c, 160)).filter(Boolean),
   };
 }
@@ -372,6 +377,6 @@ export function readPatch(raw: unknown): Patch {
     ...(Array.isArray(x.drop) && { drop: ids(x.drop) }),
     ...(Array.isArray(x.cut) && { cut: ids(x.cut) }),
     ...(THEME_IDS.includes(x.theme as ThemeId) && { theme: x.theme as ThemeId }),
-    ...(MINUTES.includes(x.minutes as number) && { minutes: x.minutes as number }),
+    ...(TALK_MINUTES.includes(x.minutes as number) && { minutes: x.minutes as number }),
   };
 }

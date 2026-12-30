@@ -1,0 +1,16 @@
+/* ── 발표 준비: 시간 맞추기, 문서 그림, 청중 질문 (components/TalkFit.tsx, components/TalkQuestions.tsx) ── */
+.talk-fit { display: grid; gap: 8px; margin-top: 10px; }
+.talk-fit .ui-meta { margin: 0; }
+.talk-ask { margin-top: 12px; }
+.talk-qs { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.talk-qs li { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--grid); border-radius: 10px; background: var(--paper); }
+.talk-qs li.is-done { background: var(--grid-soft); }
+.talk-q, .talk-a { margin: 0; font-size: 14px; line-height: 1.5; }
+.talk-q b, .talk-a b { margin-right: 6px; }
+.talk-a { color: var(--ink-2); padding-left: 10px; border-left: 3px solid var(--grid); }
+.talk-new { display: flex; gap: 8px; align-items: flex-start; }
+.talk-new input, .talk-new textarea { flex: 1; min-width: 0; }
+.talk-sum li button { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 6px 0; background: none; border: 0; text-align: left; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.talk-sum li button:disabled { color: var(--muted); cursor: default; }
+.talk-sum li button > :last-child { flex: none; color: var(--ink-2); }
+/* ── 발표 준비 끝 ── */

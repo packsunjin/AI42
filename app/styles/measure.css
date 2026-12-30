@@ -1,0 +1,19 @@
+/* 폰으로 실험: 실험 일지의 3번 재기, 타이머, 보내기 전 줄 (components/Measure*.tsx, LabLog.tsx) */
+.measure-rep { display: grid; gap: 6px; }
+.measure-trials { display: flex; gap: 6px; align-items: center; }
+.measure-trials input { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.measure-trials button { flex: none; min-height: 44px; }
+.measure-avg { display: flex; align-items: baseline; gap: 6px; color: var(--ink-2); }
+.measure-avg b { font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.measure-avg small { color: var(--muted); }
+.lab-pic[aria-pressed="true"] { background: var(--hl-soft); }
+
+.measure-timer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--grid); border-radius: var(--r-ctl); background: var(--paper-solid); color: var(--ink-2); }
+.measure-timer time { min-width: 4.5ch; font-size: 22px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.measure-timer time.on { color: var(--ok); }
+.measure-timer button { min-height: 40px; }
+.measure-goals { display: flex; gap: 2px; margin-left: auto; }
+
+.lab-picked img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
+.lab-held li { color: var(--ink-2); }
+.lab-held .ui-badge { font-size: 12px; padding: 1px 6px; border-radius: 999px; background: var(--hl-soft); color: var(--ink); }

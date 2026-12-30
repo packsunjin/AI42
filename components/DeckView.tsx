@@ -9,7 +9,9 @@ import RoomCode from "./RoomCode";
 import Show from "./Show";
 import SlideView from "./SlideView";
 import { secondsOf } from "@/lib/brief";
-import { deckOf, diffDeck, isEdited, MINUTES, patchDeck, share, syncDeck, type Deck, type Slide, type SlideLook, type SlidePic } from "@/lib/deck";
+import { TalkFit, TalkPics } from "./TalkFit";
+import { TalkAsk, TalkList, useTalk } from "./TalkQuestions";
+import { deckOf, diffDeck, isEdited, MINUTES, TALK_MINUTES, patchDeck, share, syncDeck, type Deck, type Slide, type SlideLook, type SlidePic } from "@/lib/deck";
 import { later } from "@/lib/later";
 import { paperOf, type Cover } from "@/lib/paper";
 import { fileName, saveFile } from "@/lib/saveFile";
@@ -23,7 +25,7 @@ const NONE: Deck = { theme: "sky", minutes: 5, slides: [], cut: [] };
 const LOOK: [SlideLook, string][] = [["text", "글"], ["steps", "차례"], ["big", "큰 숫자"], ["pic", "그림"], ["refs", "참고 자료"], ["title", "첫 장"], ["end", "끝 장"]];
 
 /** 발표: 문서를 발표 자료와 대본으로. 문서를 고치면 손대지 않은 장은 따라 바뀐다 */
-export default function DeckView({ docId, teamId, title, kind, state, start, cover, ai, names, readOnly, made }: {
+export default function DeckView({ docId, teamId, title, kind, state, start, cover, ai, names, readOnly, made, me }: {
   docId: number;
   teamId: number;
   title: string;
@@ -35,6 +37,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
   names: string[];
   readOnly: boolean;
   made: boolean; // 끝 장에 "글자리로 만들었어요"
+  me: number;
 }) {
   const text = useDeferredValue(useDocText(docId, teamId, state));
   const [deck, setDeck] = useState(start);
@@ -44,6 +47,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const api = `/api/docs/${docId}/deck`;
+  const talk = useTalk(docId, teamId);
 
   const paper = useMemo(() => {
     const lines = [...ai.uses, ...(cover.otherAi.trim() ? [`글자리 밖에서 쓴 AI: ${cover.otherAi.trim()}`] : [])];
@@ -279,12 +283,20 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
                 <i style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} />
               </div>
               <div className="seg" role="radiogroup" aria-label="발표 시간">
-                {MINUTES.map((m) => (
+                {TALK_MINUTES.map((m) => (
                   <button key={m} type="button" role="radio" aria-checked={deck.minutes === m} disabled={readOnly} onClick={() => set({ minutes: m })}>
                     {m}분
                   </button>
                 ))}
               </div>
+              <TalkFit
+                slides={slides}
+                minutes={deck.minutes}
+                now={now}
+                readOnly={readOnly}
+                more={() => new Map(make(10).map((s) => [s.id, s.script]))}
+                apply={(list) => set({ slides: list })}
+              />
               {names.length > 1 && (
                 <ul className="ui-list deck-parts">
                   {parts.map((p) => (
@@ -322,6 +334,14 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
                 ))}
               </div>
             </section>
+
+            <TalkPics
+              pictures={pictures}
+              slides={slides}
+              readOnly={readOnly}
+              add={(name, pic) => add({ look: "pic", title: pic.title || name.replace(/^\S+: /, ""), pic, script: pic.t === "chart" ? "그래프를 보시면 " : "" })}
+            />
+            <TalkList talk={talk} slides={slides} pick={setPick} />
 
             {gone.length > 0 && !readOnly && (
               <section className="ui-sheet">
@@ -457,6 +477,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
                     </div>
                   )}
                 </div>
+                <TalkAsk talk={talk} slide={now.id} title={now.title} me={me} canAnswer={!readOnly} />
               </>
             ) : (
               <p className="ui-sheet ui-empty">장이 없어요.</p>

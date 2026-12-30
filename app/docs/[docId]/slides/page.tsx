@@ -33,6 +33,7 @@ export default async function SlidesPage({ params }: { params: Promise<{ docId: 
         names={speakers(doc.team_id)}
         readOnly={role === "teacher"}
         made={!hasPass(doc.team_id)}
+        me={user.id}
       />
     </main>
   );

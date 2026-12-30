@@ -439,3 +439,42 @@ db.exec(`CREATE TABLE IF NOT EXISTS interview_answers (
   at       TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, qid)
 )`);
+
+// ── 폰으로 실험 (실험 일지: 3번 재기, 끊겼을 때 모아 보내기). lib/labLog.ts, lib/measure.ts ──
+addColumn(db, "lab_notes", "trials", "TEXT NOT NULL DEFAULT ''"); // 여러 번 잰 값 "1.2,1.4,1.3" (value 는 그 평균)
+addColumn(db, "lab_notes", "ckey", "TEXT NOT NULL DEFAULT ''"); // 화면이 붙인 표 (다시 보내도 한 줄만)
+// ── 폰으로 실험 끝 ──
+
+// ── 발표 준비: 청중 질문 (lib/talkStore.ts). 친구가 발표 장마다 남기는 질문과 발표자의 답 ──
+db.exec(`CREATE TABLE IF NOT EXISTS talk_questions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id      INTEGER NOT NULL,
+  slide_id    TEXT NOT NULL,
+  slide_title TEXT NOT NULL DEFAULT '',
+  user_id     INTEGER NOT NULL,
+  text        TEXT NOT NULL,
+  answer      TEXT NOT NULL DEFAULT '',
+  answered_by INTEGER,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS talk_questions_doc ON talk_questions(doc_id, created_at)");
+// ── 발표 준비 끝 ──
+
+// ── 같이 쓰기 (lib/sectionClaimDb.ts, lib/history.ts). 칸 맡기, 칸마다 고친 기록 ──
+db.exec(`CREATE TABLE IF NOT EXISTS section_claims (
+  doc_id  INTEGER NOT NULL,
+  cell    TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  at      TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (doc_id, cell)
+)`);
+db.exec(`CREATE TABLE IF NOT EXISTS section_history (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id  INTEGER NOT NULL,
+  cell    TEXT NOT NULL,
+  user_id INTEGER,
+  text    TEXT NOT NULL,
+  label   TEXT NOT NULL DEFAULT '',
+  at      TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS section_history_doc ON section_history(doc_id, cell, id)");

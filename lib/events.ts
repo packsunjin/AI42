@@ -15,6 +15,7 @@ export type TeamEvent =
   | { type: "suggestions"; docId: number }
   | { type: "deck"; docId: number; from: string } // 발표를 고침. from: 고친 화면
   | { type: "show"; docId: number; n: number; ms: number | null; from: string } // 발표를 넘김. ms: 시작한 지 얼마나
+  | { type: "talk"; docId: number } // 발표 청중 질문이 바뀜 (lib/talkStore.ts)
   | { type: "presence"; users: PresenceUser[] } // 지금 접속한 사람들
   | { type: "meet"; by: number; set?: boolean }; // 모일 시간이 바뀜 (lib/meet.ts). set: 정한 모임이 바뀜
 
