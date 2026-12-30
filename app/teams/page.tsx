@@ -22,15 +22,23 @@ export default async function TeamsPage() {
   const mine = myTasks(user.id);
   const [top, ...rest] = teams.filter((t) => roleIn(t.id, user.id) !== "teacher").flatMap((t) => todosOf(t.id, user.id, 5)).sort((a, b) => a.order - b.order);
   const classes = myClasses(user.id).length > 0;
+  const team = teams.some((t) => roleIn(t.id, user.id) !== "teacher");
+  const join = (
+    <section className="home-join" id="join" aria-labelledby="join-h">
+      <h2 id="join-h">코드로 들어가기</h2>
+      <ActionForm action={joinTeam.bind(null, "")} submit="참여하기" inline fields={[{ name: "code", label: "초대 코드", required: true, placeholder: "초대 코드" }]} />
+    </section>
+  );
 
   return (
     <main className="ui-page is-narrow home">
-      <HomeStart name={user.name} team={teams.some((t) => roleIn(t.id, user.id) !== "teacher")} />
-      <p className="home-links">
-        {classes && <Link href="/classes">수업</Link>}
-        <a href="#join">코드로 들어가기</a>
-        <a href="#new">새 모둠</a>
-      </p>
+      <HomeStart name={user.name} team={team} />
+      {classes && (
+        <p className="home-links">
+          <Link href="/classes">수업</Link>
+        </p>
+      )}
+      {!team && join}
 
       <Carry />
       <InstallApp />
@@ -69,15 +77,13 @@ export default async function TeamsPage() {
         </section>
       )}
 
+      {teams.length > 0 && (
       <section className="ui-sheet">
         <div className="ui-sheet-head">
           <h2>
             모둠<span className="ui-num">{teams.length}</span>
           </h2>
         </div>
-        {teams.length === 0 ? (
-          <p className="ui-empty">모둠이 없어요</p>
-        ) : (
           <ul className="ui-list">
             {teams.map((t) => {
               const members = listMembers(t.id).filter((m) => m.role !== "teacher");
@@ -111,30 +117,26 @@ export default async function TeamsPage() {
               );
             })}
           </ul>
-        )}
       </section>
+      )}
 
-      <div className="ui-grid home-forms">
-        <section className="ui-sheet" id="new">
-          <div className="ui-sheet-head">
-            <h2>새 모둠</h2>
-          </div>
-          <ActionForm
-            action={createTeam}
-            submit="모둠 만들기"
-            fields={[
-              { name: "name", label: "모둠 이름", required: true, placeholder: "2학년 3반 과학 1모둠" },
-              { name: "description", label: "탐구 주제 (선택)", textarea: true },
-            ]}
-          />
-        </section>
-        <section className="ui-sheet" id="join">
-          <div className="ui-sheet-head">
-            <h2>코드로 들어가기</h2>
-          </div>
-          <ActionForm action={joinTeam.bind(null, "")} submit="참여하기" fields={[{ name: "code", label: "초대 코드", required: true }]} />
-        </section>
-      </div>
+      {team && (
+        <details className="home-more">
+          <summary>새 모둠, 코드로 들어가기</summary>
+          <section className="home-join" id="new" aria-labelledby="new-h">
+            <h2 id="new-h">새 모둠</h2>
+            <ActionForm
+              action={createTeam}
+              submit="모둠 만들기"
+              fields={[
+                { name: "name", label: "모둠 이름", required: true, placeholder: "2학년 3반 과학 1모둠" },
+                { name: "description", label: "탐구 주제 (선택)", textarea: true },
+              ]}
+            />
+          </section>
+          {join}
+        </details>
+      )}
     </main>
   );
 }

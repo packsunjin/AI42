@@ -86,11 +86,14 @@ export function refCode(teamId: number): string {
   return code;
 }
 
-/** 왼쪽 줄 "최근": 내 모둠들의 문서, 고친 순 */
-export function recentDocs(userId: number, n = 8) {
-  return all<{ id: number; title: string }>(
-    `SELECT d.id, d.title FROM docs d JOIN team_members m ON m.team_id = d.team_id
-     WHERE m.user_id = ? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC, d.id DESC LIMIT ?`,
+/** 왼쪽 줄 모둠 아래 문서: 모둠마다 최근에 고친 n개 */
+export function recentDocs(userId: number, n = 5) {
+  return all<{ id: number; title: string; team_id: number }>(
+    `SELECT id, title, team_id FROM (
+       SELECT d.id, d.title, d.team_id, ROW_NUMBER() OVER (PARTITION BY d.team_id ORDER BY d.updated_at DESC, d.id DESC) AS k
+       FROM docs d JOIN team_members m ON m.team_id = d.team_id
+       WHERE m.user_id = ? AND d.deleted_at IS NULL
+     ) WHERE k <= ? ORDER BY team_id, k`,
     userId,
     n,
   );

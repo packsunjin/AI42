@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ArrowUp } from "lucide-react";
-import { startHome, type FormState } from "@/app/actions";
+import { createTeam, startHome, type FormState } from "@/app/actions";
 
 const CHIPS: [string, string][] = [
   ["report", "탐구 보고서"],
@@ -11,31 +11,32 @@ const CHIPS: [string, string][] = [
   ["experiment", "실험 보고서"],
 ];
 
-/** 홈 가운데 큰 칸: 제목 쓰고 Enter 면 보고서 (모둠이 없으면 모둠) */
+/** 홈 가운데 큰 칸: 제목 쓰고 Enter 면 보고서. 모둠이 없으면 이 칸이 새 모둠 */
 export default function HomeStart({ name, team }: { name: string; team: boolean }) {
-  const [state, act, pending] = useActionState<FormState, FormData>(startHome, undefined);
+  const [state, act, pending] = useActionState<FormState, FormData>(team ? startHome : createTeam, undefined);
   const [kind, setKind] = useState(state?.values?.kind ?? "");
-  const [q, setQ] = useState(state?.values?.q ?? "");
+  const [q, setQ] = useState(state?.values?.q ?? state?.values?.name ?? "");
   return (
     <section className="home-start" id="start" aria-labelledby="start-h">
       <h1 id="start-h">{name}님, 오늘은 뭘 쓸까요?</h1>
-      <form action={act} className="home-box">
+      <form action={act} className="home-box" id={team ? undefined : "new"}>
         <label className="sr-only" htmlFor="start-q">
           {team ? "보고서 제목" : "모둠 이름"}
         </label>
         <input
           id="start-q"
-          name="q"
+          name={team ? "q" : "name"}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={team ? "보고서 제목" : "모둠 이름"}
           autoComplete="off"
-          maxLength={100}
+          maxLength={team ? 100 : 50}
           required
         />
         <input type="hidden" name="kind" value={kind} />
-        <button type="submit" aria-label="만들기" disabled={pending || !q.trim()}>
+        <button type="submit" aria-label={team ? "만들기" : "모둠 만들기"} disabled={pending || !q.trim()}>
           <ArrowUp size={20} aria-hidden />
+          {!team && <span className="sr-only">모둠 만들기</span>}
         </button>
       </form>
       {state?.error && <p role="alert">{state.error}</p>}
