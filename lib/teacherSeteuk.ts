@@ -5,6 +5,7 @@ import { deckOfDoc } from "./deckStore";
 import { fitJosa } from "./josa";
 import { PEER_KINDS, type PeerKind } from "./peerRead"; // peer_reads 표도 여기서 만든다
 import type { PieceKind } from "./recordFit";
+import type { SeteukKind, SeteukPiece, SeteukStudent } from "./teacherSeteukTypes";
 import { labLine } from "./recordFitData";
 import { claimsOf } from "./sectionClaimDb";
 import { SLOTS, myPart, summaryOf } from "./summary";
@@ -17,32 +18,8 @@ import { listMembers } from "./teams";
  * 조각마다 근거(proof)를 붙여 화면에서 근거 있는 문장을 표시한다. 읽기만 한다.
  */
 
-export type SeteukKind = "topic" | "motive" | "did" | "claim" | "lab" | "numbers" | "talk" | "feedback" | "peer" | "learned" | "next";
-export type SeteukPiece = {
-  id: string;
-  kind: SeteukKind;
-  fit: PieceKind; // 바이트 맞추기(lib/recordFit.ts)에서 쓸 무게
-  source: string; // 보고서 제목
-  text: string; // 관찰 말투 (~함)
-  proof: string; // 무엇에서 나왔는지
-  own: boolean; // 학생이 직접 쓴 문장에서 왔는지 (아니면 활동 기록으로 지은 문장)
-  on: boolean;
-};
-export type SeteukStudent = { id: number; name: string; team: string; career: string; pieces: SeteukPiece[] };
+export * from "./teacherSeteukTypes";
 
-export const SETEUK_NAME: Record<SeteukKind, string> = {
-  topic: "주제",
-  motive: "동기",
-  did: "한 일",
-  claim: "맡은 칸",
-  lab: "실험 기록",
-  numbers: "수치·근거",
-  talk: "발표",
-  feedback: "피드백 반영",
-  peer: "친구 읽기",
-  learned: "배운 점",
-  next: "후속 탐구",
-};
 const FIT: Record<SeteukKind, PieceKind> = {
   topic: "motive",
   motive: "motive",
@@ -70,7 +47,7 @@ const observed = (text: string) =>
 function scrub(text: string, self: string, others: string[]) {
   let t = text;
   for (const n of others.filter((n) => n && n !== self)) t = t.split(n).join("모둠원");
-  if (self) t = t.split(self).join("").replace(/\s{2,}/g, " ");
+  if (/^[가-힣A-Za-z ]+$/.test(self)) t = t.replace(new RegExp(`${self}(?:이가|가|이는|은|는|이|의|와|과|도)?\\s*`, "g"), "").replace(/\s{2,}/g, " ");
   return t.replace(/^[\s,]+/, "").trim();
 }
 
@@ -78,6 +55,7 @@ type Fb = { n: number; teacher: number };
 
 export function classSeteuk(classId: number): SeteukStudent[] {
   const teams = all<{ id: number; name: string }>("SELECT id, name FROM teams WHERE class_id = ? ORDER BY name", classId);
+  const teacherId = get<{ teacher_id: number }>("SELECT teacher_id FROM classes WHERE id = ?", classId)?.teacher_id ?? 0;
   const by = new Map<number, SeteukStudent>();
   for (const t of teams) {
     const members = listMembers(t.id);
@@ -103,8 +81,9 @@ export function classSeteuk(classId: number): SeteukStudent[] {
         const talks = (deck?.slides ?? []).filter((s) => s.who && s.who.split(/[\s,·]+/).includes(m.name));
         const answers = get<{ n: number }>("SELECT COUNT(*) n FROM talk_questions WHERE doc_id = ? AND answered_by = ? AND answer != ''", d.id, m.id)?.n ?? 0;
         const fb = get<Fb>(
-          `SELECT COUNT(*) n, COALESCE(SUM(EXISTS(SELECT 1 FROM team_members tm WHERE tm.team_id = ? AND tm.user_id = c.user_id AND tm.role = 'teacher')), 0) teacher
+          `SELECT COUNT(*) n, COALESCE(SUM(c.user_id = ? OR EXISTS(SELECT 1 FROM team_members tm WHERE tm.team_id = ? AND tm.user_id = c.user_id AND tm.role = 'teacher')), 0) teacher
            FROM feedback_track f JOIN comments c ON c.id = f.comment_id WHERE f.doc_id = ? AND f.state = 'done' AND f.decided_by = ?`,
+          teacherId,
           t.id,
           d.id,
           m.id,
@@ -112,7 +91,7 @@ export function classSeteuk(classId: number): SeteukStudent[] {
         const reads = all<{ kind: PeerKind; n: number }>("SELECT kind, COUNT(*) n FROM peer_reads WHERE doc_id = ? AND user_id = ? GROUP BY kind", d.id, m.id);
         if (chars < 15 && !claims.length && !lab && !talks.length && !answers && !fb.n && !reads.length) return;
 
-        add("topic", `‘${title}’${fitJosa(title, "을")} 주제로 한 모둠 탐구에 참여함.`, `${title} 보고서에 직접 쓴 글 ${chars.toLocaleString()}자`, false, first || chars >= 200);
+        if (chars >= 15) add("topic", `‘${title}’${fitJosa(title, "을")} 주제로 한 모둠 탐구에 참여함.`, `${title} 보고서에 직접 쓴 글 ${chars.toLocaleString()}자`, false, first || chars >= 200);
         if (chars >= 15) {
           const s = summaryOf(d, m.id).slots;
           for (const slot of SLOTS) {

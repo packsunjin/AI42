@@ -1,5 +1,4 @@
 /* 선생님 세특 쓰기 (/classes/[id]/seteuk). 조각 목록과 초안은 fit.css 를 같이 쓴다 */
-.stk-top { position: sticky; top: 0; z-index: 2; }
 .stk-student .fit-piece .ui-pill { margin-left: 4px; }
 .stk-student textarea { width: 100%; min-height: 150px; line-height: 1.7; resize: vertical; }
 .stk-proof { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14px; line-height: 1.6; }

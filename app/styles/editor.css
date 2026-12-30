@@ -150,3 +150,33 @@ html[data-dragging], html[data-dragging] * { cursor: col-resize !important; user
 .lab-list time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .lab-memo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lab-list img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+
+/* ── 폰으로 쓰기 (W) ── html[data-kbd] 와 --kb 는 components/DocEditor.tsx "폰 키보드" 가 넣는다 */
+@media (max-width: 980px) {
+  /* 키보드가 올라오면 위 줄은 도구만: 목차, 막대, 채팅 단추를 숨겨 쓰는 칸을 넓게 */
+  html[data-kbd] .doc-page .paper-bar .doc-outline,
+  html[data-kbd] .doc-page .meter,
+  html[data-kbd] .doc-page .who-legend,
+  html[data-kbd] .doc-page .chat-dock:not(.open) .chat-fab { display: none; }
+  /* 아래에서 올라오는 옆 칸, 채팅, 표·사진 창은 키보드 위에 */
+  html[data-kbd] .doc-page .doc-side[data-open] { bottom: var(--kb, 0px); max-height: calc(80dvh - var(--kb, 0px)); }
+  html[data-kbd] .doc-page .chat-dock.open .chat-pane { bottom: var(--kb, 0px); }
+  html[data-kbd] .doc-page .chat-dock.open .chat-log { height: min(52vh, calc(100dvh - var(--kb, 0px) - 190px)); }
+  html[data-kbd] .sheet[open] { margin-bottom: var(--kb, 0px); max-height: calc(92dvh - var(--kb, 0px)); }
+  /* 도구 줄이 넘치면 오른쪽 끝을 흐리게: 밀면 더 있다 */
+  @supports (animation-timeline: scroll()) {
+    .doc-page .paper-bar .paper-tools { animation: tools-more linear both; animation-timeline: scroll(self inline); }
+  }
+  /* 손가락으로 누르기 쉬운 크기 */
+  .table-grid .grid-end .grid-x { position: relative; }
+  .table-grid .grid-x::before { content: ""; position: absolute; inset: -9px; }
+  .doc-side .gap .gap-quote { padding: 5px 0; }
+  .doc-side summary { padding-block: 8px; }
+  .doc-side .ui-tabs [role="tab"] { min-height: 44px; }
+}
+@keyframes tools-more {
+  from { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  99% { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  to { mask-image: none; }
+}
+/* ── 폰으로 쓰기 (W) 끝 ── */

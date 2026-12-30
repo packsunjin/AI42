@@ -206,6 +206,63 @@ export default function DocEditor({
       if (w) setSideW(Math.min(520, Math.max(260, w)));
     } catch {}
   }, []);
+  // ── 폰 키보드 (W) ── 키보드가 올라오면 html[data-kbd] 와 --kb(키보드가 가린 높이, 아이폰)를 넣는다 (CSS: app/styles/editor.css 폰 키보드).
+  // 쓰는 줄이 위 줄과 키보드 사이에 보이게 굴린다. 안드로이드는 화면이 줄어서 --kb 는 0, 줄어든 만큼으로 키보드를 안다
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    let base = window.innerHeight;
+    let raf = 0;
+    const typing = (el: Element | null) =>
+      !!el && (el.tagName === "TEXTAREA" || (el as HTMLElement).isContentEditable || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file|range|color)$/.test((el as HTMLInputElement).type)));
+    const caret = () => {
+      const t = ta.current;
+      if (!t || document.activeElement !== t) return;
+      const line = t.value.slice(0, t.selectionEnd).split("\n").length - 1;
+      const box = document.querySelector(`.backdrop [data-line="${line}"]`)?.getBoundingClientRect();
+      if (!box) return;
+      const top = document.querySelector(".paper-bar")?.getBoundingClientRect().bottom ?? 0;
+      const bottom = vv.offsetTop + vv.height - 16;
+      if (box.bottom > bottom) window.scrollBy(0, box.bottom - bottom);
+      else if (box.top < top) window.scrollBy(0, box.top - top - 8);
+    };
+    const fit = (e?: Event) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const el = e?.type === "focusout" ? null : document.activeElement;
+        if (!typing(el)) base = window.innerHeight;
+        const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        const open = typing(el) && window.matchMedia("(max-width: 980px)").matches && (kb > 120 || base - window.innerHeight > 120);
+        root.style.setProperty("--kb", `${open ? kb : 0}px`);
+        if (open) root.dataset.kbd = "";
+        else delete root.dataset.kbd;
+        if (open) caret();
+      });
+    };
+    const onInput = (e: Event) => {
+      if (e.target === ta.current && "kbd" in root.dataset) fit();
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    addEventListener("resize", fit);
+    addEventListener("focusin", fit);
+    addEventListener("focusout", fit);
+    addEventListener("input", onInput);
+    return () => {
+      cancelAnimationFrame(raf);
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      removeEventListener("resize", fit);
+      removeEventListener("focusin", fit);
+      removeEventListener("focusout", fit);
+      removeEventListener("input", onInput);
+      delete root.dataset.kbd;
+      root.style.removeProperty("--kb");
+    };
+  }, []);
+  // ── 폰 키보드 (W) 끝 ──
   const resize = (w: number) => {
     const n = Math.round(Math.min(520, Math.max(260, w)));
     setSideW(n);

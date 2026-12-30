@@ -45,6 +45,9 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
           <Link href={`/classes/${c.id}/notes`} className="btn-sm">
             세특 초안
           </Link>
+          <Link href={`/classes/${c.id}/seteuk`} className="btn-sm">
+            기록으로 세특 쓰기
+          </Link>
           <form action={toggleClass.bind(null, c.id)}>
             <button type="submit">{live ? "수업 끝" : "수업 시작"}</button>
           </form>
