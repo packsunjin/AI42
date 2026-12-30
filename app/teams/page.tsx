@@ -39,7 +39,7 @@ export default async function TeamsPage() {
           <section className="home-start" aria-labelledby="start-h">
             <h1 id="start-h">{user.name}님, 오늘 수업</h1>
           </section>
-          <section className="ui-sheet">
+          <section className="ui-sheet" style={{ marginBottom: 24 }}>
             <ul className="ui-list">
               {myCls.map((c) => (
                 <li key={c.id}>
