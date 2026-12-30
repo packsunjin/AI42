@@ -303,7 +303,7 @@ export function topicsFor(subject: string, career: string): Topic[] {
   const own = k && (cur?.[k] ?? (NEAR[k] ? cur?.[NEAR[k]] : undefined));
   if (own) return own.map(parse);
   const field = career || "내 진로";
-  return (GENERIC[subject] ?? GENERIC["통합과학"]).map((s) => parse(s.replaceAll("{}", field)));
+  return (GENERIC[subject] ?? GENERIC["통합과학"]).map((s) => parse(fillFrame(s, field)));
 }
 
 /** 보고서 제목: "생명과학 | 손 씻는 방법에 따라 …" 은 길어서 주제만 */
