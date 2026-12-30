@@ -377,6 +377,11 @@ export function topicsFor(subject: string, career: string): Topic[] {
   const cur = CUR[subject];
   const from = k && (cur?.[k] ? k : NEAR[k] && cur?.[NEAR[k]] ? NEAR[k] : undefined);
   if (from) return cur![from].map((s) => parse(s, subject, from));
+  if (!career.trim() && cur) {
+    // 진로가 없으면 "내 진로와 …" 대신 그 과목의 직접 고른 주제를 진로마다 하나씩
+    const picks = Object.entries(cur).map(([c, list]) => parse(list[0], subject, c));
+    if (picks.length) return picks.slice(0, 6);
+  }
   const field = career || "내 진로";
   return (GENERIC[subject] ?? GENERIC["통합과학"]).map((s) => parse(fillFrame(s, field), subject, career));
 }
