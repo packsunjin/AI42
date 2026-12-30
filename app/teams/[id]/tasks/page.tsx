@@ -6,11 +6,14 @@ import { listTasks } from "@/lib/tasks";
 import { addTask, removeTask, toggleTask } from "@/app/actions";
 import ActionForm from "@/components/ActionForm";
 import Dday from "@/components/Dday";
+import SchedulePlan from "@/components/SchedulePlan";
+import { unplanned } from "@/lib/scheduleDb";
+import { today } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 
 /* 할 일 탭. 채팅에서 뽑힌 일도 여기로 (lib/chatTask.ts) */
-export default async function TasksPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TasksPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plan?: string }> }) {
   const user = await requireUser();
   const team = getTeamFor(Number((await params).id), user.id);
   if (!team) notFound();
@@ -18,6 +21,8 @@ export default async function TasksPage({ params }: { params: Promise<{ id: stri
   const tasks = listTasks(team.id);
   const crew = listMembers(team.id).filter((m) => m.role !== "teacher");
   const done = tasks.filter((t) => t.done).length;
+  const want = Number((await searchParams).plan) || 0;
+  const plans = teacher ? [] : unplanned(team.id);
 
   return (
     <section className="ui-sheet" id="tasks" aria-labelledby="tasks-h">
@@ -61,6 +66,9 @@ export default async function TasksPage({ params }: { params: Promise<{ id: stri
           ))}
         </ul>
       )}
+      {plans.map((d) => (
+        <SchedulePlan key={d.id} teamId={team.id} docId={d.id} title={d.title} kind={d.kind} due={d.due} today={today()} open={d.id === want} mates={crew.map((m) => ({ id: m.id, name: m.name }))} />
+      ))}
       {!teacher && (
         <details className="task-add">
           <summary className="btn btn-sm btn-quiet">할 일 추가</summary>

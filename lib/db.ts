@@ -423,3 +423,6 @@ db.exec(`CREATE TABLE IF NOT EXISTS lab_notes (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS lab_notes_doc ON lab_notes(doc_id, at)");
+
+// ── 일정 짜기 (lib/schedule.ts). 일정으로 넣은 할 일이면 그 문서. 두 번 넣지 않으려고 ──
+addColumn(db, "tasks", "plan_doc", "INTEGER");

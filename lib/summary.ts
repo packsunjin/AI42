@@ -1,5 +1,5 @@
 import "server-only";
-import { authorship, listDocs, type DocRow } from "./docs";
+import { authorship, getDoc, listDocs, type DocRow } from "./docs";
 import { headingLines } from "./docView";
 import { fitJosa } from "./josa";
 import { keywords } from "./keywords";
@@ -166,4 +166,89 @@ function nextTopic(w: string[]): string {
   if (w.length >= 2) return `${w[0]}${fitJosa(w[0], "과")} ${w[1]}의 관계를 조건을 바꿔 다시 재 보기`;
   if (w.length === 1) return `${w[0]}${fitJosa(w[0], "을")} 다른 방법으로 다시 알아보기`;
   return "";
+}
+
+/* ---------- 생기부 점검표 (/check) ---------- */
+
+/** 모둠 이름이나 제목에 나온 말로 과목을 짐작한다. 못 찾으면 모둠 이름 */
+const SUBJECTS: [RegExp, string][] = [
+  [/생명|생물/, "생명과학"],
+  [/화학/, "화학"],
+  [/물리/, "물리학"],
+  [/지구|지학/, "지구과학"],
+  [/통합\s*과학|통과/, "통합과학"],
+  [/통합\s*사회|통사/, "통합사회"],
+  [/과학/, "과학"],
+  [/수학|미적|확통|기하/, "수학"],
+  [/국어|문학|독서|화작|언매/, "국어"],
+  [/영어/, "영어"],
+  [/한국사|역사|세계사|동아시아/, "역사"],
+  [/윤리|도덕/, "윤리"],
+  [/지리/, "지리"],
+  [/경제/, "경제"],
+  [/정치|법/, "정치와 법"],
+  [/사회/, "사회"],
+  [/정보|코딩|프로그래밍/, "정보"],
+  [/기술|가정/, "기술·가정"],
+  [/미술/, "미술"],
+  [/음악/, "음악"],
+  [/체육/, "체육"],
+  [/보건/, "보건"],
+];
+export function subjectOf(team: string, title: string): string {
+  for (const s of [team, title]) for (const [re, name] of SUBJECTS) if (re.test(s)) return name;
+  return team;
+}
+
+const CAREER = /진로|꿈|되고\s*싶|희망|학과|전공|직업|직무/;
+/** 진로 칸에 적은 말: "식품공학자" → 식품공학자, 식품공학 */
+function careerWords(career: string): string[] {
+  return [...new Set(career.split(/[\s,./·]+/).flatMap((w) => (w.length >= 3 ? [w, w.slice(0, -1)] : w.length === 2 ? [w] : [])))];
+}
+
+export type CheckRow = {
+  id: number;
+  title: string;
+  team: string;
+  subject: string;
+  kind: string;
+  career: boolean;
+  numbers: number;
+  next: boolean;
+  share: number; // 내 몫 %
+  start: Record<SlotId, string>; // 처음 채워 둘 활동 요약
+};
+
+export function myCheck(userId: number, career: string) {
+  const { items, links } = myStory(userId);
+  const cw = careerWords(career);
+  const rows: CheckRow[] = [];
+  for (const i of items) {
+    const doc = getDoc(i.id);
+    if (!doc) continue;
+    const p = myPart(doc.id, userId);
+    const base = p.text.replace(/\s/g, "").length >= 30 ? p.text : p.all;
+    const ss = sentencesOf(base);
+    const said = ss.join(" ");
+    const total = p.all.replace(/\s/g, "").length;
+    rows.push({
+      id: i.id,
+      title: i.title,
+      team: i.team,
+      subject: subjectOf(i.team, i.title),
+      kind: i.kind,
+      career: CAREER.test(said) || cw.some((w) => said.includes(w)),
+      numbers: ss.filter((s) => NUMBER.test(s) && MEASURE.test(s)).length,
+      next: ss.some((s) => RULES.next.test(s)) || links.some((l) => l.from === i.id),
+      share: total ? Math.min(100, Math.round((p.chars / total) * 100)) : 0,
+      start: summaryOf(doc, userId).slots,
+    });
+  }
+  const followed = new Set(links.map((l) => l.to)).size;
+  const todo: { text: string; href: string }[] = [];
+  if (!career.trim() && rows.length) todo.push({ text: "설정에서 진로 적기", href: "/settings" });
+  for (const r of rows) if (!r.career) todo.push({ text: `${r.title} 보고서에 진로 연결 한 줄 넣기`, href: `/docs/${r.id}` });
+  for (const r of rows) if (!r.numbers) todo.push({ text: `${r.title} 보고서에 잰 값이나 근거 수치 한 줄 넣기`, href: `/docs/${r.id}` });
+  for (const r of rows) if (!r.next) todo.push({ text: `${r.title} 보고서에 후속 탐구 한 줄 넣기`, href: `/docs/${r.id}` });
+  return { rows, followed, todo: todo.slice(0, 3) };
 }

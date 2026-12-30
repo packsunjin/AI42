@@ -28,6 +28,7 @@ import { addMeet, dropMeet } from "@/lib/meet";
 import { postMessage } from "@/lib/collab";
 import { messageById } from "@/lib/messages";
 import { whenLabel } from "@/lib/when";
+import { findTopic, topicBody } from "@/lib/topics";
 
 export type { FormState };
 
@@ -123,7 +124,7 @@ export async function joinTeam(link: string, _: FormState, form: FormData): Prom
 }
 
 /** 팀 페이지에서 createDoc.bind(null, teamId) 로 쓴다. */
-export async function createDoc(teamId: number, _: FormState, form: FormData): Promise<FormState> {
+export async function createDoc(teamId: number, _: FormState, form: FormData, start?: (body: string) => string): Promise<FormState> {
   const user = await requireUser();
   const role = roleIn(teamId, user.id);
   if (!role) return { error: "팀을 찾을 수 없어요." };
@@ -144,7 +145,7 @@ export async function createDoc(teamId: number, _: FormState, form: FormData): P
   const kind = kindOf(str(form, "kind"));
   // 받은 양식(한글·워드)을 올리면 그 칸대로 시작한다. 안내 문구는 빈 칸의 흐린 안내로 (아무의 기여로도 세지 않음)
   const file = form.get("file");
-  let body = kind.body;
+  let body = typeof start === "function" ? start(kind.body) : kind.body;
   let guide = "";
   if (file instanceof File && file.size > 0) {
     const r = await importText(file);
@@ -530,5 +531,37 @@ export async function setCareers(_: FormState, form: FormData): Promise<FormStat
 export async function topicDoc(_: FormState, form: FormData): Promise<FormState> {
   const team = Number(str(form, "team"));
   if (!team) return { error: "모둠을 골라 주세요." };
-  return createDoc(team, _, form);
+  // 고른 주제로 첫 칸(과목, 탐구 질문, 방법, 더 해 볼 것)을 채워 시작한다
+  const t = findTopic(str(form, "title"), str(form, "subject"), str(form, "career"));
+  return createDoc(team, _, form, t ? (body) => topicBody(body, t) : undefined);
+}
+
+/* ---------- 일정 짜기 (lib/schedule.ts): 내는 날에서 거꾸로 센 단계를 할 일로 ---------- */
+
+/** 미리 본 단계를 할 일로 넣는다. 이미 넣은 보고서면 다시 넣지 않는다. 못 넣으면 까닭 */
+export async function addPlan(teamId: number, docId: number, rows: { title: string; day: string; who: number | null }[]): Promise<string | null> {
+  const user = await teamWriter(teamId);
+  if (!user) return "할 일을 만들 수 없어요.";
+  const doc = getDoc(docId);
+  if (!doc || doc.team_id !== teamId) return "이 보고서를 찾을 수 없어요.";
+  if (db.prepare("SELECT 1 FROM tasks WHERE plan_doc = ? LIMIT 1").get(docId)) return "이미 할 일로 넣었어요.";
+  const list = (Array.isArray(rows) ? rows : []).slice(0, 20).map((r) => ({
+    title: String(r?.title ?? "").trim().slice(0, 100),
+    day: isDay(String(r?.day ?? "")) ? String(r.day) : null,
+    who: r?.who && ["owner", "member"].includes(roleIn(teamId, Number(r.who)) ?? "") ? Number(r.who) : null,
+  })).filter((r) => r.title);
+  if (!list.length) return "넣을 단계가 없어요.";
+  const ins = db.prepare("INSERT INTO tasks (team_id, title, assignee_id, due, created_by, plan_doc) VALUES (?, ?, ?, ?, ?, ?)");
+  const told = new Set<number | null>(); // 알림은 사람마다 첫 단계 하나만
+  for (const r of list) {
+    const title = `${doc.title.slice(0, 40)}: ${r.title}`.slice(0, 100);
+    ins.run(teamId, title, r.who, r.day, user.id, docId);
+    if (!told.has(r.who)) onTaskAssigned(teamId, user.id, r.who, title, r.day);
+    told.add(r.who);
+  }
+  logActivity(teamId, user.id, "task.add", `${doc.title} 일정 ${list.length}개`);
+  publish(teamId, { type: "docs" });
+  revalidatePath(`/teams/${teamId}`, "layout");
+  revalidatePath("/teams");
+  return null;
 }

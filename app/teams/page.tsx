@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listMembers, listTeams, roleIn } from "@/lib/teams";
 import { hasPass } from "@/lib/plan";
-import { myTasks, taskStats } from "@/lib/tasks";
+import { daysTo, myTasks, taskStats } from "@/lib/tasks";
 import { teamProgress, todosOf } from "@/lib/next";
 import { myClasses } from "@/lib/classes";
 import ActionForm from "@/components/ActionForm";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export default async function TeamsPage() {
   const user = await requireUser();
   const teams = listTeams(user.id);
-  const mine = myTasks(user.id);
+  const mine = myTasks(user.id).filter((t) => !t.due || daysTo(t.due) > 0); // 오늘까지인 일은 위 오늘 할 일에 (components/Now.tsx)
   const [top, ...rest] = teams.filter((t) => roleIn(t.id, user.id) !== "teacher").flatMap((t) => todosOf(t.id, user.id, 5)).sort((a, b) => a.order - b.order);
   const classes = myClasses(user.id).length > 0;
   const team = teams.some((t) => roleIn(t.id, user.id) !== "teacher");
@@ -42,7 +42,7 @@ export default async function TeamsPage() {
 
       <Carry />
       <InstallApp />
-      <Now todo={top} />
+      <Now todo={top} me={user.id} />
 
       {(mine.length > 0 || rest.length > 0) && (
         <section className="ui-sheet">

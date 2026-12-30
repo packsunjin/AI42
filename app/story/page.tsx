@@ -19,6 +19,11 @@ export default async function StoryPage() {
           <ChevronLeft size={22} aria-hidden />
         </Link>
         <h1>내 탐구 흐름</h1>
+        <div className="ui-actions">
+          <Link href="/check" className="btn-sm">
+            생기부 점검표
+          </Link>
+        </div>
       </div>
       {items.length === 0 ? (
         <p className="ui-sheet ui-empty">쓴 보고서가 없어요</p>

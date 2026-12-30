@@ -38,6 +38,9 @@ export default async function RecordPage() {
           <Link href="/story" className="btn-sm">
             내 탐구 흐름
           </Link>
+          <Link href="/check" className="btn-sm">
+            생기부 점검표
+          </Link>
           {mine.length > 1 && <CopyButton text={mine.map(textOf).join("\n\n")} label="전체 복사" />}
         </div>
       </div>
