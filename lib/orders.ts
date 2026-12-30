@@ -166,3 +166,23 @@ export async function refund(order: Order): Promise<string | null> {
   await saveNow();
   return null;
 }
+
+/* ---------- 두 번 결제 막기, 확인 중인 결제 (round 14) ---------- */
+
+/** 승인을 불렀는데 아직 답을 못 본 결제. 3일이 지나면 더는 막지 않는다 (syncPending 과 같은 기간) */
+export const checking = (o: Order) => o.status === "pending" && !!o.payment_key && Date.now() - time(o.created_at) < 3 * DAY;
+
+/** 모둠에서 확인 중인 결제가 있으면 true */
+export const teamChecking = (teamId: number) =>
+  !!get("SELECT 1 FROM orders WHERE team_id = ? AND status = 'pending' AND payment_key IS NOT NULL AND created_at > datetime('now', '-3 days')", teamId);
+
+/** 하루 안에 이 모둠에서 이미 결제한 것 (친구와 겹쳐 사지 않게) */
+export const recentPaid = (teamId: number) =>
+  get<Order & { buyer: string }>(
+    `SELECT o.*, u.name AS buyer FROM orders o JOIN users u ON u.id = o.user_id
+     WHERE o.team_id = ? AND o.status = 'paid' AND o.paid_at > datetime('now', '-1 day') ORDER BY o.paid_at DESC, o.rowid DESC LIMIT 1`,
+    teamId,
+  );
+
+/** 패스가 며칠 남았는지 (끝났으면 0 이하) */
+export const daysLeft = (expiresAt: string) => Math.ceil((new Date(expiresAt).getTime() - Date.now()) / DAY);

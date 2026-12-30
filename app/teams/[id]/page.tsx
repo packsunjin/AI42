@@ -9,7 +9,7 @@ import { IMPORT_ACCEPT } from "@/lib/importDoc";
 import ActionForm from "@/components/ActionForm";
 import Carry from "@/components/Carry";
 import Dday from "@/components/Dday";
-import { passOf } from "@/lib/plan";
+import PassNotice from "@/components/PassNotice";
 import { KINDS } from "@/lib/templates";
 import { upcomingMeets } from "@/lib/meet";
 import { nextMeeting } from "@/lib/meeting";
@@ -38,7 +38,6 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
       team.id,
     ).map((x) => [x.doc_id, x.name]),
   );
-  const pass = passOf(team.id);
   const justPaid = (await searchParams).paid === "1";
   // 문서마다 다음에 할 것 (lib/next.ts). 문서가 아닌 것(친구가 한 일 확인)은 위에 한 줄
   const todos = teacher ? [] : todosOf(team.id, user.id, 40);
@@ -46,7 +45,6 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
   const did = todos.find((t) => t.id.startsWith("did:"));
   const meet = upcomingMeets(team.id)[0];
   const meeting = nextMeeting(team.id); // 회의록에 적은 다음 회의 (app/teams/[id]/meetings)
-  const until = pass.expires_at ? new Date(pass.expires_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "";
 
   // 새 보고서: 누르면 아래에 종류·제목 칸이 펴진다
   const newDoc = !teacher && (
@@ -83,7 +81,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
           <Link href={`/teams/${team.id}/meetings/${meeting.id}`}>회의록</Link>
         </p>
       )}
-      {justPaid && pass.active && <p className="ui-banner">모둠 패스 {until}까지</p>}
+      <PassNotice teamId={team.id} justPaid={justPaid} teacher={teacher} />
       {teacher && <p className="ui-banner">선생님 보기 (읽기 전용)</p>}
       {did && (
         <p className="ui-banner">

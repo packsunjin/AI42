@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { listTokens } from "@/lib/tokens";
 import { listTeams } from "@/lib/teams";
 import { calToken } from "@/lib/cal";
-import { hasPass, PASS } from "@/lib/plan";
+import { hasPass, PASS, passOf } from "@/lib/plan";
 import ActionForm from "@/components/ActionForm";
 import Avatar from "@/components/Avatar";
 import CalLink from "@/components/CalLink";
@@ -240,7 +240,7 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
             <Sub>내 모둠</Sub>
             <ul className="ui-list">
               {teams.map((t) => (
-                <Go key={t.id} href={`/teams/${t.id}/pass`} label={t.name} meta={hasPass(t.id) ? "모둠 패스" : "무료"} />
+                <Go key={t.id} href={`/teams/${t.id}/pass`} label={t.name} meta={hasPass(t.id) ? `모둠 패스, ${new Date(passOf(t.id).expires_at!).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}까지` : "무료"} />
               ))}
             </ul>
           </>

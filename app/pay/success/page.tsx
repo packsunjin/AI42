@@ -17,15 +17,23 @@ export default async function PaySuccess({
 
   let message = "";
   let waiting = false;
-  if (!order || order.user_id !== user.id) message = "주문을 찾을 수 없어요.";
-  else if (order.status === "paid") redirect(`/teams/${order.team_id}?paid=1`);
-  else if (order.status === "refunded") message = "이미 환불한 결제예요.";
-  else if (Number(amount) !== order.amount) message = "결제 금액이 주문과 달라요. 결제가 승인되지 않았어요.";
+  let charged: boolean | null = false; // 청구됐는지: false 안 됨, true 됐다가 환불, null 모름
+  if (!order || order.user_id !== user.id) {
+    message = "이 계정의 주문을 찾을 수 없어요. 결제한 계정으로 들어왔는지 확인해 주세요.";
+    charged = null;
+  } else if (order.status === "paid") redirect(`/teams/${order.team_id}?paid=1`);
+  else if (order.status === "refunded") {
+    message = "이미 환불한 결제예요.";
+    charged = true;
+  } else if (Number(amount) !== order.amount) message = "결제 금액이 주문과 달라요. 결제가 승인되지 않았어요.";
   else {
     const r = await confirmOrder(order, paymentKey);
     if (r.state === "paid") redirect(`/teams/${order.team_id}?paid=1`);
     if (r.state === "unknown") waiting = true;
-    else message = r.state === "no" ? r.message : "취소된 결제예요.";
+    else {
+      message = r.state === "no" ? r.message : "취소된 결제예요.";
+      if (r.state === "canceled") charged = true;
+    }
   }
 
   if (waiting)
@@ -43,8 +51,9 @@ export default async function PaySuccess({
     <main className="ui-page is-narrow pay">
       <h1>결제가 끝나지 않았어요</h1>
       <p role="alert">{message}</p>
-      <p className="ui-meta">청구되지 않았어요.</p>
-      {order && (
+      {charged === false && <p className="ui-meta">청구되지 않았어요.</p>}
+      {charged === true && <p className="ui-meta">결제 내역에서 환불 금액을 볼 수 있어요.</p>}
+      {order && charged !== null && (
         <Link href={`/teams/${order.team_id}/pass`} className="btn">
           모둠 패스
         </Link>

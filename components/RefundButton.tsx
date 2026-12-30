@@ -1,10 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { toast } from "@/components/Toast";
 import { refundOrder } from "@/app/actions";
 
 export default function RefundButton({ orderId, amount, full }: { orderId: string; amount: number; full: boolean }) {
   const [state, act, pending] = useActionState(refundOrder.bind(null, orderId), undefined);
+  // 환불되면 이 단추는 목록에서 사라지니, 안내는 화면 아래 한 줄로
+  useEffect(() => {
+    if (state?.message) toast(state.message);
+  }, [state]);
   return (
     <form
       action={act}

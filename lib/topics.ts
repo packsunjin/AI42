@@ -401,7 +401,7 @@ export const ALL_TOPICS: Topic[] = Object.entries(CUR).flatMap(([subject, m]) =>
 );
 
 const STOP = new Set(["따라", "따른", "비교", "보기", "재기", "만들기", "있는", "얼마나", "어떻게", "같은", "다른", "우리"]);
-const words = (s: string) =>
+export const words = (s: string) =>
   new Set(
     s
       .split(/[^가-힣A-Za-z0-9]+/)

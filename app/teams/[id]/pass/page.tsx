@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getTeamFor, refCode, roleIn } from "@/lib/teams";
-import { REF_DAYS, refundQuote, syncPending, teamOrders } from "@/lib/orders";
+import { checking, daysLeft, recentPaid, REF_DAYS, refundQuote, syncPending, teamOrders } from "@/lib/orders";
 import RefundButton from "@/components/RefundButton";
 import AutoReload from "@/components/AutoReload";
 import CopyButton from "@/components/CopyButton";
@@ -22,7 +22,9 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
   await syncPending(team.id);
   const pass = passOf(team.id);
   const orders = teamOrders(team.id);
-  const waiting = orders.some((o) => o.status === "pending");
+  const waiting = orders.some(checking);
+  const recent = recentPaid(team.id);
+  const left = pass.expires_at ? daysLeft(pass.expires_at) : 0;
   const problem = payProblem();
   const teacher = roleIn(team.id, user.id) === "teacher";
   const code = teacher ? "" : refCode(team.id);
@@ -30,10 +32,16 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="team-pass">
-      {pass.active && (
-        <p className="ui-banner">
-          {kst(pass.expires_at!)}까지 사용 중. 지금 사면 {PASS.days}일 연장
+      {pass.active ? (
+        <p className="ui-banner" id="pass-state">
+          {kst(pass.expires_at!)}까지 사용 중 ({left}일 남음). 지금 사면 {PASS.days}일 연장
         </p>
+      ) : (
+        pass.expires_at && (
+          <p className="ui-banner" id="pass-state">
+            {kst(pass.expires_at)}에 끝났어요. 다시 사면 오늘부터 {PASS.days}일
+          </p>
+        )
       )}
 
       <section className="ui-sheet pass-box" aria-labelledby="pass-h">
@@ -97,12 +105,19 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
           ) : problem ? (
             <p role="alert">{problem}</p>
           ) : (
+            <>
+            {recent && (
+              <p role="status" className="ui-meta">
+                {recent.user_id === user.id ? "이미" : `${recent.buyer}님이 이미`} 결제했어요. 겹쳐 사지 않았는지 확인해 주세요.
+              </p>
+            )}
             <PayButton
               teamId={team.id}
               clientKey={TOSS_CLIENT_KEY}
               label={`${PASS.price.toLocaleString()}원 결제하기`}
               refable={!referred}
             />
+            </>
           )}
         </div>
         {isTestMode() && (
@@ -128,17 +143,19 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
           </div>
           <ul className="ui-list">
             {orders.map((o) => {
-              const quote = o.user_id === user.id ? refundQuote(o) : null;
+              const mine = o.user_id === user.id;
+              const quote = refundQuote(o);
               return (
                 <li key={o.id} className="ui-row">
                   <div className="ui-row-main">
                     <span className="ui-row-title">
-                      {o.amount.toLocaleString()}원 {o.status === "refunded" ? `(${o.refunded.toLocaleString()}원 환불됨)` : o.status === "pending" ? "(확인 중)" : ""}
+                      {o.amount.toLocaleString()}원 {o.status === "refunded" ? `(${o.refunded.toLocaleString()}원 환불됨)` : o.status === "pending" ? (checking(o) ? "(확인 중)" : "(확인 안 됨)") : ""}
                     </span>
                     <span className="ui-row-meta">
-                      {kst(o.created_at.replace(" ", "T") + "Z")}, {o.buyer}
+                      {kst((o.paid_at ?? o.created_at).replace(" ", "T") + "Z")}, {o.buyer}
                       {o.method && `, ${o.method}`}
-                      {o.receipt && o.user_id === user.id && (
+                      {quote && !mine && `, 환불은 ${o.buyer}님만`}
+                      {o.receipt && mine && (
                         <>
                           {", "}
                           <a href={o.receipt} target="_blank" rel="noreferrer">
@@ -148,7 +165,7 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
                       )}
                     </span>
                   </div>
-                  {quote && <RefundButton orderId={o.id} amount={quote.amount} full={quote.full} />}
+                  {quote && mine && <RefundButton orderId={o.id} amount={quote.amount} full={quote.full} />}
                 </li>
               );
             })}

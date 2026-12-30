@@ -22,6 +22,8 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { deleteDoc, renameDoc, setDue } from "@/app/actions";
 import FeedbackTrack from "@/components/FeedbackTrack";
 import { feedbackList } from "@/lib/feedbackTrack";
+import FollowUp from "@/components/FollowUp";
+import { prevOf } from "@/lib/followUp";
 
 // 문서 화면에서 쓸 때 받는 창 (components/Later.tsx). 화면이 다 뜨면 받아만 둔다
 /** 받은 양식의 칸마다 안내 (lib/formFit.ts). 없거나 깨졌으면 빈 것 */
@@ -55,6 +57,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
   const team = getTeamFor(doc.team_id, user.id)!;
   const text = docText(doc.id);
   const members = listMembers(doc.team_id);
+  const prev = prevOf(doc.id);
 
   // 위 줄에는 아이콘만 (이름은 올리면 뜨고, 읽어 주기에는 그대로). ⋯ 안에는 글로
   const VIEWS: [string, string, React.ReactNode][] = [
@@ -108,6 +111,12 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
               <Link href={`/docs/${doc.id}/polish`} className="menu-link">
                 문장 다듬기
               </Link>
+              {prev && (
+                <Link href={`/docs/${prev.id}`} className="menu-link" title={prev.title}>
+                  앞선 탐구 보기
+                </Link>
+              )}
+              {!teacher && <FollowUp docId={doc.id} mode="menu" />}
               {!teacher && (
                 <>
                   <hr />

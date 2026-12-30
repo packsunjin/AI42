@@ -1,6 +1,7 @@
 import "server-only";
 import { careersOf } from "./careers";
 import { myPart, myStory } from "./summary";
+import { followLinks } from "./followUp";
 
 /*
  * 진로 별자리 (/story/sky): 내 보고서마다 키워드 별자리 하나, 가운데에 진로 별.
@@ -94,5 +95,11 @@ export function careerSky(userId: number, career: string): Sky {
     const said = sentences(texts.get(l.from) ?? "").filter((s) => NEXT.test(s)).join(" ");
     return { a: l.from, b: l.to, words: l.words, follow: !!said && l.words.some((w) => said.includes(w)) };
   });
+  // "이어서 보고서 만들기"로 이은 보고서는 키워드가 안 겹쳐도 후속 탐구 선으로
+  for (const c of followLinks(items.map((i) => i.id))) {
+    const l = out.find((x) => x.a === c.from && x.b === c.to);
+    if (l) l.follow = true;
+    else out.push({ a: c.from, b: c.to, words: [], follow: true });
+  }
   return { careers, reports, links: out, connected: reports.filter((r) => r.career).length };
 }

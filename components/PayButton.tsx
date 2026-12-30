@@ -29,17 +29,27 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
+  const [note, setNote] = useState("");
 
   async function pay() {
     setError("");
+    setNote("");
     setBusy(true);
     try {
-      const res = await fetch("/api/pay/order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId, ref }),
-      });
-      const order = await res.json();
+      const make = (again: boolean) =>
+        fetch("/api/pay/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ teamId, ref, again }),
+        });
+      let res = await make(false);
+      let order = await res.json().catch(() => ({}));
+      // 하루 안에 모둠에서 이미 샀으면 한 번 더 묻는다 (두 번 결제 막기)
+      if (res.status === 409 && order.again) {
+        if (!confirm(order.error)) return;
+        res = await make(true);
+        order = await res.json().catch(() => ({}));
+      }
       if (!res.ok) throw new Error(order.error ?? "주문을 만들지 못했어요.");
       await loadToss();
       const payment = window.TossPayments!(clientKey).payment({ customerKey: order.customerKey });
@@ -55,7 +65,9 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
     } catch (e) {
       // 사용자가 결제창을 닫은 경우도 여기로 온다
       const msg = e instanceof Error ? e.message : "결제를 시작하지 못했어요.";
-      if (!/취소|cancel/i.test(msg)) setError(msg);
+      const code = (e as { code?: string } | null)?.code ?? "";
+      if (code === "USER_CANCEL" || code === "PAY_PROCESS_CANCELED" || /취소|cancel/i.test(msg)) setNote("결제를 취소했어요. 청구되지 않았어요.");
+      else setError(msg);
     } finally {
       setBusy(false);
     }
@@ -79,6 +91,7 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
         {busy ? "결제창 여는 중…" : label}
       </button>
       {error && <p role="alert">{error}</p>}
+      {note && <p role="status" className="ui-meta">{note}</p>}
     </>
   );
 }

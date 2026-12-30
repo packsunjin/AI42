@@ -7,6 +7,7 @@ import { aiLines, aiLog } from "@/lib/aiLog";
 import { toB64 } from "@/lib/b64";
 import { coverOf } from "@/lib/cover";
 import PaperView from "@/components/PaperView";
+import FollowUp from "@/components/FollowUp";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,11 @@ export default async function PaperPage({ params }: { params: Promise<{ docId: s
         ai={aiLines(aiLog(doc.id))}
         readOnly={role === "teacher"}
       />
+      {role !== "teacher" && (
+        <div className="ui-page is-wide no-print">
+          <FollowUp docId={doc.id} mode="panel" />
+        </div>
+      )}
     </main>
   );
 }

@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { myStory } from "@/lib/summary";
 import { booksByDoc } from "@/lib/reading";
+import { followLinks } from "@/lib/followUp";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "내 탐구 흐름 | 글자리" };
@@ -12,7 +13,8 @@ export default async function StoryPage() {
   const user = await requireUser("/story");
   const { items, links } = myStory(user.id);
   const title = new Map(items.map((i) => [i.id, i.title]));
-  const later = new Set(links.map((l) => l.from));
+  const chain = followLinks(items.map((i) => i.id)); // "이어서 보고서 만들기"로 이은 것
+  const later = new Set([...links, ...chain].map((l) => l.from));
   const books = booksByDoc(user.id);
   return (
     <main className="ui-page is-narrow rec story">
@@ -36,8 +38,10 @@ export default async function StoryPage() {
         <ol className="ui-sheet story-list">
           {items.map((i) => {
             const from = links.filter((l) => l.to === i.id);
+            const before = chain.filter((l) => l.to === i.id);
+            const after = chain.filter((l) => l.from === i.id);
             return (
-              <li key={i.id} className="story-item" data-id={i.id}>
+              <li key={i.id} className={before.length || after.length ? "story-item is-chain" : "story-item"} data-id={i.id}>
                 <p className="ui-meta">
                   {i.day} {i.team}
                 </p>
@@ -52,6 +56,28 @@ export default async function StoryPage() {
                     </span>
                   ))}
                 </p>
+                {before.length > 0 && (
+                  <p className="story-link story-prev">
+                    앞선 탐구:{" "}
+                    {before.map((l, k) => (
+                      <span key={l.from}>
+                        {k > 0 && ", "}
+                        <Link href={`/docs/${l.from}`}>{title.get(l.from)}</Link>
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {after.length > 0 && (
+                  <p className="story-link story-after">
+                    이어서 쓴 보고서:{" "}
+                    {after.map((l, k) => (
+                      <span key={l.to}>
+                        {k > 0 && ", "}
+                        <Link href={`/docs/${l.to}`}>{title.get(l.to)}</Link>
+                      </span>
+                    ))}
+                  </p>
+                )}
                 {from.length > 0 && (
                   <p className="story-link">
                     이어지는 탐구:{" "}

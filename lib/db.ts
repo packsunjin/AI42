@@ -540,3 +540,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS feedback_track (
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS feedback_track_doc ON feedback_track(doc_id)");
 // ── 피드백 반영 끝 ──
+
+// ── 후속 탐구 잇기 (lib/followUp.ts). 이어서 만든 보고서가 가리키는 앞 보고서 ──
+addColumn(db, "docs", "prev_doc_id", "INTEGER");
+// ── 후속 탐구 잇기 끝 ──
