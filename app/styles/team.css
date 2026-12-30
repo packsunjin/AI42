@@ -109,6 +109,7 @@
 
 @media print {
   .team-space { display: block; }
+  .team-meta { display: none; }
 }
 
 /* 모둠 탭: 지금 탭은 채운 둥근 바탕. 좁으면 탭 줄만 옆으로 밀린다 */
