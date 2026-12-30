@@ -2,18 +2,64 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, CheckSquare, FileText, LogIn, MessageCircle, MessageSquare, Paperclip, Plus, Search, Settings, type LucideIcon } from "lucide-react";
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  CheckSquare,
+  CircleHelp,
+  ClipboardCheck,
+  FileText,
+  GitBranch,
+  GraduationCap,
+  Home,
+  Lightbulb,
+  ListChecks,
+  LogIn,
+  MessageCircle,
+  MessageSquare,
+  MessagesSquare,
+  NotebookText,
+  Paperclip,
+  PenLine,
+  Plug,
+  Plus,
+  Search,
+  Settings,
+  Sparkles,
+  SquarePen,
+  type LucideIcon,
+} from "lucide-react";
 
 type Team = { id: number; name: string; color: string };
 type Hit = { kind: string; title: string; text: string; link: string; team: string };
-type Item = { group: string; label: string; meta?: string; href: string; color?: string; icon?: LucideIcon };
+type Item = { group: string; label: string; meta?: string; href: string; color?: string; icon?: LucideIcon; keys?: string };
 
 const ACTIONS: Item[] = [
-  { group: "바로 가기", label: "새 모둠", href: "/teams#new", icon: Plus },
-  { group: "바로 가기", label: "코드로 들어가기", href: "/teams#join", icon: LogIn },
-  { group: "바로 가기", label: "알림", href: "/notifications", icon: Bell },
-  { group: "바로 가기", label: "설정", href: "/settings", icon: Settings },
+  { group: "바로 가기", label: "새 보고서", href: "/teams#start", icon: SquarePen, keys: "문서 만들기 쓰기 시작" },
+  { group: "바로 가기", label: "새 모둠", href: "/teams#new", icon: Plus, keys: "팀 만들기" },
+  { group: "바로 가기", label: "코드로 들어가기", href: "/teams#join", icon: LogIn, keys: "초대 코드 참여 팀" },
 ];
+/** 모든 화면. keys 는 학생이 칠 법한 다른 말 (찾기에만 쓰고 보이지 않는다) */
+const PAGES: Item[] = [
+  { label: "홈", href: "/teams", icon: Home, keys: "모둠 목록 처음 메인" },
+  { label: "알림", href: "/notifications", icon: Bell, keys: "소식 댓글 멘션" },
+  { label: "수업", href: "/classes", icon: GraduationCap, keys: "반 선생님 과제 수행평가" },
+  { label: "내 기록", href: "/record", icon: NotebookText, keys: "기록 모음 생기부 허브" },
+  { label: "내 탐구 흐름", href: "/story", icon: GitBranch, keys: "탐구 흐름 이어지는 후속 보고서 타임라인" },
+  { label: "내 활동 모음", href: "/me/record", icon: ListChecks, keys: "활동 기여 내가 한 일 기록" },
+  { label: "독서 기록", href: "/reading", icon: BookOpen, keys: "책 독서 읽은 책 참고 도서" },
+  { label: "생기부 점검표", href: "/check", icon: ClipboardCheck, keys: "점검 체크 생기부 학생부 입학사정관" },
+  { label: "세특 맞추기", href: "/record/fit", icon: PenLine, keys: "세특 과목 세부능력 특기사항 바이트 NEIS 나이스" },
+  { label: "면접 준비", href: "/interview", icon: MessagesSquare, keys: "면접 질문 답변 연습 대입" },
+  { label: "진로 별자리", href: "/story/sky", icon: Sparkles, keys: "진로 별자리 꿈 전공 학과" },
+  { label: "주제 찾기", href: "/topics", icon: Lightbulb, keys: "주제 추천 아이디어 탐구 주제" },
+  { label: "수행평가 달력", href: "/calendar", icon: CalendarDays, keys: "달력 일정 마감 내는 날 시험 캘린더" },
+  { label: "찾기", href: "/search", icon: Search, keys: "검색 모두 찾기" },
+  { label: "설정", href: "/settings", icon: Settings, keys: "계정 진로 비밀번호 프로필" },
+  { label: "AI 연결", href: "/settings?s=ai", icon: Plug, keys: "AI 키 연결 인공지능" },
+  { label: "도움말", href: "/help", icon: CircleHelp, keys: "도움 사용법 질문" },
+].map((p) => ({ ...p, group: "화면" }));
 const KIND_ICON: Record<string, LucideIcon> = { 문서: FileText, "할 일": CheckSquare, 채팅: MessageSquare, 댓글: MessageCircle, 자료: Paperclip };
 
 /** 찾기 창을 연다 (Ctrl+K, 왼쪽 줄의 찾기) */
@@ -63,11 +109,13 @@ export default function Palette({ teams }: { teams: Team[] }) {
 
   const items = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const has = (t: string) => !s || t.toLowerCase().includes(s);
+    const flat = (t: string) => t.toLowerCase().replace(/\s+/g, "");
+    const has = (t: string) => !s || flat(t).includes(flat(s)); // 띄어쓰기는 보지 않는다 (세특맞추기 = 세특 맞추기)
     const list: Item[] = [
       ...teams.filter((t) => has(t.name)).map((t) => ({ group: "모둠", label: t.name, href: `/teams/${t.id}`, color: t.color })),
       ...hits.map((h) => ({ group: h.kind === "문서" ? "보고서" : h.kind, label: (h.kind === "채팅" || h.kind === "댓글") && h.text ? `${h.title}: ${h.text}` : h.title, meta: h.team, href: h.link, icon: KIND_ICON[h.kind] ?? FileText })),
-      ...ACTIONS.filter((a) => has(a.label)),
+      ...PAGES.filter((p) => has(`${p.label} ${p.keys}`)),
+      ...ACTIONS.filter((a) => has(`${a.label} ${a.keys}`)),
     ];
     if (s) list.push({ group: "", label: `"${q.trim()}" 모두 찾기`, href: `/search?q=${encodeURIComponent(q.trim())}`, icon: Search });
     return list;
@@ -134,7 +182,7 @@ export default function Palette({ teams }: { teams: Team[] }) {
             maxLength={50}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={key}
-            placeholder="모둠, 문서, 할 일 찾기"
+            placeholder="모둠, 문서, 화면 찾기"
             aria-label="찾을 말"
             role="combobox"
             aria-expanded="true"

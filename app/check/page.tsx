@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { SLOTS, myCheck } from "@/lib/summary";
 import { Gather, Written } from "./Gather";
+import "./check.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "생기부 점검표 | 글자리" };
@@ -21,7 +22,7 @@ export default async function CheckPage() {
         <h1>생기부 점검표</h1>
         {n > 0 && (
           <div className="ui-actions">
-            <Link href="/interview" className="btn-sm">
+            <Link href="/interview" className="btn btn-sm">
               면접 준비
             </Link>
           </div>

@@ -17,21 +17,16 @@ export default async function StoryPage() {
   return (
     <main className="ui-page is-narrow rec story">
       <div className="ui-head">
-        <Link href="/me/record" className="ui-back" aria-label="내 활동 모음">
+        <Link href="/record" className="ui-back" aria-label="내 기록">
           <ChevronLeft size={22} aria-hidden />
         </Link>
         <h1>내 탐구 흐름</h1>
         <div className="ui-actions">
-          <Link href="/story/sky" className="btn-sm">진로 별자리</Link>
-          <Link href="/record/fit" className="btn-sm">세특 맞추기</Link>
-          <Link href="/check" className="btn-sm">
-            생기부 점검표
+          <Link href="/story/sky" className="btn-sm">
+            진로 별자리
           </Link>
-          <Link href="/interview" className="btn-sm">
-            면접 준비
-          </Link>
-          <Link href="/reading" className="btn-sm">
-            독서 기록
+          <Link href="/record/fit" className="btn-sm">
+            세특 맞추기
           </Link>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listTeams, roleIn } from "@/lib/teams";
 import { ALL_TOPICS, CAREERS, careersOf, labOk, LEVELS, similarTo, SUBJECTS, topicsFor, type Topic } from "@/lib/topics";
@@ -6,6 +7,7 @@ import { CareerSync } from "@/components/CareerForm";
 import CareerTopicStart from "@/components/CareerTopicStart";
 import OverlapList from "@/components/OverlapList";
 import { myClassScope, pickOverlap } from "@/lib/overlap";
+import "./topics.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "주제 찾기 | 글자리" };
@@ -53,57 +55,66 @@ export default async function TopicsPage({ searchParams }: { searchParams: Promi
   );
 
   return (
-    <main className="ui-page is-narrow">
+    <main className="ui-page is-narrow tp">
       <CareerSync career={user.career} />
       <div className="ui-head">
         <h1>주제 찾기</h1>
       </div>
-      <section className="ui-sheet">
-        <form method="get" className="form form-inline topics-pick">
-          <p>
-            <label>
-              과목
-              <select name="s" defaultValue={subject}>
-                {SUBJECTS.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
-          </p>
-          <p>
-            <label>
-              진로
-              <select name="c" defaultValue={career}>
-                {!career && <option value="">고르기</option>}
-                {choices.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
-          </p>
+      <section className="ui-sheet tp-pick">
+        <form method="get" className="topics-pick">
+          <label>
+            <span>과목</span>
+            <select name="s" defaultValue={subject}>
+              {SUBJECTS.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>진로</span>
+            <select name="c" defaultValue={career}>
+              {!career && <option value="">고르기</option>}
+              {choices.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
           {level && <input type="hidden" name="d" value={level} />}
           {lab && <input type="hidden" name="lab" value="1" />}
-          <button type="submit" className="btn">
+          <button type="submit" className="btn btn-primary">
             보기
           </button>
         </form>
+        <div className="topics-filter" role="group" aria-label="거르기">
+          {chip("전체", !level, href({ d: "", o: "" }))}
+          {LEVELS.map((x) => (
+            <span key={x}>{chip(x, level === x, href({ d: x, o: "" }))}</span>
+          ))}
+          <i aria-hidden />
+          {chip("학교 실험실에서 가능", lab, href({ lab: lab ? "" : "1", o: "" }))}
+        </div>
         {!mine.length && (
-          <p>
-            <Link href="/settings?s=general#career">희망 진로 정하기</Link>
+          <p className="tp-career">
+            <Link href="/settings?s=general#career" className="btn btn-sm">
+              희망 진로 정하기
+            </Link>
           </p>
         )}
-        <p className="topics-filter">
-          난이도 {chip("전체", !level, href({ d: "", o: "" }))}{" "}
-          {LEVELS.map((x) => (
-            <span key={x}>{chip(x, level === x, href({ d: x, o: "" }))} </span>
-          ))}
-          {chip("학교 실험실에서 가능", lab, href({ lab: lab ? "" : "1", o: "" }))}
-        </p>
-        <h2>{career ? `${career}에 이어지는 ${subject} 주제` : `${subject} 주제`}</h2>
+      </section>
+      <section className="ui-sheet tp-list">
+        <div className="ui-sheet-head">
+          <h2>
+            {career ? `${career}에 이어지는 ${subject} 주제` : `${subject} 주제`}
+            {list.length > 0 && <span className="ui-num">{list.length}</span>}
+          </h2>
+        </div>
         {!list.length && (
-          <p>
-            조건에 맞는 주제가 없어요. <Link href={href({ d: "", lab: "", o: "" })}>거르기 풀기</Link>
-          </p>
+          <div className="ui-empty">
+            <p>조건에 맞는 주제가 없어요</p>
+            <Link href={href({ d: "", lab: "", o: "" })} className="btn btn-sm">
+              거르기 풀기
+            </Link>
+          </div>
         )}
         <ol className="topics">
           {list.map((t) => {
@@ -114,29 +125,63 @@ export default async function TopicsPage({ searchParams }: { searchParams: Promi
               <li key={t.title} id={open ? "pick" : undefined}>
                 <details open={open}>
                   <summary>
-                    <strong>{t.title}</strong> <small>{t.level}</small> <small>{t.days}</small> {t.need && <small>{short(t.need)}</small>}{" "}
-                    {!ownTitles.has(t.title) && <small>{t.career} 주제</small>}
-                    {ov.items.length > 0 && <small className="overlap-n">비슷한 주제 {ov.items.length}개</small>}
+                    <span className="tp-sum">
+                      <strong>{t.title}</strong>
+                      <span className="tp-tags">
+                        <small className="tp-lv" data-lv={t.level}>
+                          {t.level}
+                        </small>
+                        <small>{t.days}</small>
+                        {t.need && <small>{short(t.need)}</small>}
+                        {!ownTitles.has(t.title) && <small>{t.career} 주제</small>}
+                        {ov.items.length > 0 && <small className="overlap-n">비슷한 주제 {ov.items.length}개</small>}
+                      </span>
+                    </span>
+                    <ChevronDown size={18} aria-hidden className="tp-fold" />
                   </summary>
-                  <p>이렇게 재 보기: {t.how}</p>
-                  <p>후속 탐구: {t.next}</p>
-                  {t.need && <p>준비물: {t.need}</p>}
-                  {t.point && <p>세특에 쓸 때: {t.point}</p>}
-                  {ov.items.length > 0 && <OverlapList items={ov.items} angles={ov.angles} />}
-                  <CareerTopicStart title={t.title} subject={t.subject} career={t.career} teams={teams} />
-                  {like.length > 0 && (
-                    <details className="topics-like">
-                      <summary>비슷한 주제 더 보기</summary>
-                      <ul>
-                        {like.map((x) => (
-                          <li key={x.title}>
-                            <Link href={href({ s: x.subject, c: x.career, d: "", lab: "", o: x.title }) + "#pick"}>{x.title}</Link>{" "}
-                            <small>{x.subject}</small> <small>{x.career}</small>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
+                  <div className="tp-body">
+                    <dl className="tp-facts">
+                      <div>
+                        <dt>이렇게 재 보기</dt>
+                        <dd>{t.how}</dd>
+                      </div>
+                      <div>
+                        <dt>후속 탐구</dt>
+                        <dd>{t.next}</dd>
+                      </div>
+                      {t.need && (
+                        <div>
+                          <dt>준비물</dt>
+                          <dd>{t.need}</dd>
+                        </div>
+                      )}
+                      {t.point && (
+                        <div className="tp-point">
+                          <dt>세특에 쓸 때</dt>
+                          <dd>{t.point}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    {ov.items.length > 0 && <OverlapList items={ov.items} angles={ov.angles} />}
+                    <div className="tp-start">
+                      <CareerTopicStart title={t.title} subject={t.subject} career={t.career} teams={teams} />
+                    </div>
+                    {like.length > 0 && (
+                      <details className="topics-like">
+                        <summary>비슷한 주제 더 보기</summary>
+                        <ul>
+                          {like.map((x) => (
+                            <li key={x.title}>
+                              <Link href={href({ s: x.subject, c: x.career, d: "", lab: "", o: x.title }) + "#pick"}>{x.title}</Link>
+                              <small>
+                                {x.subject}, {x.career}
+                              </small>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
                 </details>
               </li>
             );

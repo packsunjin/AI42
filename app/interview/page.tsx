@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { answersOf, interviewOf } from "@/lib/interview";
 import Interview from "./Interview";
+import "./interview.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "면접 준비 | 글자리" };

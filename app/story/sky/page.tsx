@@ -23,7 +23,7 @@ export default async function SkyPage() {
         </Link>
         <h1>진로 별자리</h1>
         <div className="ui-actions">
-          <Link href="/check" className="btn-sm">
+          <Link href="/check" className="btn btn-sm">
             생기부 점검표
           </Link>
         </div>
@@ -40,7 +40,7 @@ export default async function SkyPage() {
               </>
             ) : (
               <>
-                진로를 적으면 이어진 보고서를 세요 <Link href="/settings">설정</Link>
+                <Link href="/settings">설정에서 진로 적기</Link>
               </>
             )}
           </p>

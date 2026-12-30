@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, BookOpen, CalendarDays, ChevronDown, GraduationCap, Home, Lightbulb, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
+import { Bell, ChevronDown, GraduationCap, Home, Menu, NotebookText, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
 import Logo from "./Logo";
 import AccountMenu from "./AccountMenu";
 import BellCount, { useUnread } from "./Bell";
 import Palette, { openPalette } from "./Palette";
 import TeamRowMenu from "./TeamRowMenu";
+
+const MINE = ["/record", "/story", "/check", "/interview", "/reading", "/me/record", "/me/summary", "/topics", "/calendar"];
 
 type Team = { id: number; name: string; color: string; owner?: boolean; description?: string };
 type Doc = { id: number; title: string; team_id: number };
@@ -18,7 +20,9 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
   const path = usePathname() ?? "";
   const unread = useUnread(initial);
   const on = (href: string, exact = false) => (exact ? path === href : path === href || path.startsWith(href + "/")) ? ("page" as const) : undefined;
-  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기", "/notifications": "알림", "/classes": "수업", "/topics": "주제 찾기", "/help": "도움말" }[path];
+  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기", "/notifications": "알림", "/classes": "수업", "/topics": "주제 찾기", "/calendar": "달력", "/record": "내 기록", "/help": "도움말" }[path];
+  // 내 기록 한 줄이 맡는 화면들 (/record 가 모아 보여 준다)
+  const inMine = MINE.some((h) => path === h || path.startsWith(h + "/"));
   const alarm = unread ? `알림 ${unread}개 안 읽음` : "알림";
   const [open, setOpen] = useState(false);
   const side = useRef<HTMLElement>(null);
@@ -178,17 +182,11 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
           <Bell size={16} aria-hidden /> <span>알림</span>
           <BellCount n={unread} />
         </Link>
-        <Link href="/calendar" aria-current={on("/calendar")} data-tip="수행평가 달력">
-          <CalendarDays size={16} aria-hidden /> <span>달력</span>
-        </Link>
         <Link href="/classes" aria-current={on("/classes")} data-tip="수업">
           <GraduationCap size={16} aria-hidden /> <span>수업</span>
         </Link>
-        <Link href="/topics" aria-current={on("/topics")} data-tip="주제 찾기">
-          <Lightbulb size={16} aria-hidden /> <span>주제 찾기</span>
-        </Link>
-        <Link href="/reading" aria-current={on("/reading")} data-tip="독서 기록">
-          <BookOpen size={16} aria-hidden /> <span>독서 기록</span>
+        <Link href="/record" aria-current={inMine ? "page" : undefined} data-tip="내 기록">
+          <NotebookText size={16} aria-hidden /> <span>내 기록</span>
         </Link>
         <p className="app-side-label">모둠</p>
         <div className="app-teams">
