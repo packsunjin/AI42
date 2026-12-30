@@ -9,7 +9,7 @@ import { FAQ } from "@/lib/faq";
 import { Contrib, Playground } from "@/components/landing/Demos";
 import { Button } from "@/components/ui/button";
 import Draft from "@/components/landing/Draft";
-import SkyDemo from "@/components/landing/SkyDemo";
+import SkyDemo from "@/components/landing/SkyLazy";
 import Film from "@/components/landing/Film";
 import Promo from "@/components/landing/Promo";
 
