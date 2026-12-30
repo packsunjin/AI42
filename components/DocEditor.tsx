@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import KeywordMap from "./KeywordMap";
-import { lazyView } from "./Later";
+import { lazyView, nothing } from "./Later";
 import { BookMarked, Bot, FlaskConical, ImageIcon, ListChecks, MessageSquare, PanelRightClose, PanelRightOpen, Pencil, Table2, TriangleAlert, X } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, writeHint, type Edit, type Extra, type Gap } from "@/lib/gaps";
@@ -18,10 +17,6 @@ import { fromB64, toB64 } from "@/lib/b64";
 import { diff, shiftPos } from "@/lib/textDiff";
 import Comments from "./Comments";
 import Suggestions from "./Suggestions";
-import AiPanel from "./AiPanel";
-import Rubric from "./Rubric";
-import Spell from "./Spell";
-import SourceCheck from "./SourceCheck";
 import { editsOf } from "@/lib/spell";
 import { parseRubric, rubricNeeds } from "@/lib/rubric";
 import Presence from "./Presence";
@@ -38,7 +33,6 @@ import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
 import { renameDoc, setDocKind } from "@/app/actions";
 import { toast } from "./Toast";
 import { isBlank } from "@/lib/request";
-import LabLog from "./LabLog";
 import { refsRange } from "@/lib/cite";
 import SectionClaim, { useSectionClaim } from "./SectionClaim"; // 같이 쓰기 (A)
 
@@ -59,6 +53,13 @@ function tapped(): [number, number] | null {
 }
 
 // 처음 열 때는 안 쓰는 창: 쓸 때 받는다. 브라우저가 한가할 때 미리 받아 두어서 누르면 바로 열리고, 인터넷이 끊겨도 열린다
+// 처음 보이는 칸(빈 곳 찾기)이 아닌 옆 칸들은 문서가 뜬 다음에 받는다 (느린 폰에서 글 칸을 먼저)
+const KeywordMap = lazyView(() => import("./KeywordMap"), nothing);
+const AiPanel = lazyView(() => import("./AiPanel"), nothing);
+const Rubric = lazyView(() => import("./Rubric"), nothing);
+const Spell = lazyView(() => import("./Spell"), nothing);
+const SourceCheck = lazyView(() => import("./SourceCheck"), nothing);
+const LabLog = lazyView(() => import("./LabLog"), nothing);
 const TableDialog = lazyView(() => import("./TableDialog"));
 const PhotoDialog = lazyView(() => import("./PhotoDialog"));
 const OtherAi = lazyView(() => import("./OtherAi"));

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
 import { Undo2 } from "lucide-react";
 import { checkRecord, countText, dropSentence, replaceFlag, safeWord, type Flag } from "@/lib/neis";
 import Deeds from "@/components/Deeds";
@@ -82,7 +81,7 @@ export function Playground() {
         </div>
         <div className={over ? "try-count over" : "try-count"}>
           <div className="try-bar">
-            <motion.i animate={{ width: `${Math.min(100, (bytes / item.bytes) * 100)}%` }} transition={{ type: "spring", stiffness: 220, damping: 30 }} />
+            <i style={{ width: `${Math.min(100, (bytes / item.bytes) * 100)}%` }} />
           </div>
           <p>
             <b>{bytes.toLocaleString()}</b> / {item.bytes.toLocaleString()}바이트

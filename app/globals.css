@@ -3206,7 +3206,7 @@ html.still .g-twinkle { animation: none !important; opacity: 0.6; } /* 느린 �
   .try-back mark { color: transparent; background: rgb(255 92 122 / 0.24); border-radius: 4px; box-shadow: 0 2px 0 #ff5c7a; }
   .try-paper textarea { position: relative; resize: none; overflow: hidden; background: none; color: var(--ink); outline: none; box-shadow: none; }
   .try-bar { height: 8px; border-radius: 10px; background: var(--grid-soft); overflow: hidden; }
-  .try-bar i { display: block; height: 100%; border-radius: 10px; background: var(--star); }
+  .try-bar i { display: block; height: 100%; border-radius: 10px; background: var(--star);  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .try-count p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 12px 0 0; color: var(--ink-2); font-size: 14px; }
   .try-count b { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
   .try-count span { margin-left: auto; color: var(--star-2); font-weight: 600; }

@@ -11,6 +11,7 @@ import Dday from "@/components/Dday";
 import Time from "@/components/Time";
 import AutoRefresh from "@/components/AutoRefresh";
 import { classReports } from "@/lib/teacher";
+import OverlapClusters from "@/components/OverlapClusters";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "수업 | 글자리" };
@@ -103,6 +104,8 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
           </ul>
         )}
       </section>
+
+      <OverlapClusters classId={c.id} />
 
       {reports.some((t) => t.rows.length) && (
         <section className="ui-sheet" id="reports">

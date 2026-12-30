@@ -4,6 +4,8 @@ import { listTeams, roleIn } from "@/lib/teams";
 import { ALL_TOPICS, CAREERS, careersOf, labOk, LEVELS, similarTo, SUBJECTS, topicsFor, type Topic } from "@/lib/topics";
 import { CareerSync } from "@/components/CareerForm";
 import CareerTopicStart from "@/components/CareerTopicStart";
+import OverlapList from "@/components/OverlapList";
+import { myClassScope, pickOverlap } from "@/lib/overlap";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "주제 찾기 | 글자리" };
@@ -37,6 +39,7 @@ export default async function TopicsPage({ searchParams }: { searchParams: Promi
     list = [...list, ...ALL_TOPICS.filter((t) => t.subject === subject && fits(t) && !seen.has(t.title))].slice(0, 3);
   }
   const ownTitles = new Set(own.map((t) => t.title));
+  const scope = myClassScope(user.id); // 우리 반 다른 모둠과 겹치는 주제
   const choices = [...new Set([...mine, career, ...CAREERS].filter(Boolean))];
   const href = (over: Partial<Q>) => {
     const v: Q = { s: subject, c: career, d: level, lab: lab ? "1" : "", ...over };
@@ -106,17 +109,20 @@ export default async function TopicsPage({ searchParams }: { searchParams: Promi
           {list.map((t) => {
             const open = q.o === t.title;
             const like = similarTo(t);
+            const ov = pickOverlap(t.title, scope, career);
             return (
               <li key={t.title} id={open ? "pick" : undefined}>
                 <details open={open}>
                   <summary>
                     <strong>{t.title}</strong> <small>{t.level}</small> <small>{t.days}</small> {t.need && <small>{short(t.need)}</small>}{" "}
                     {!ownTitles.has(t.title) && <small>{t.career} 주제</small>}
+                    {ov.items.length > 0 && <small className="overlap-n">비슷한 주제 {ov.items.length}개</small>}
                   </summary>
                   <p>이렇게 재 보기: {t.how}</p>
                   <p>후속 탐구: {t.next}</p>
                   {t.need && <p>준비물: {t.need}</p>}
                   {t.point && <p>세특에 쓸 때: {t.point}</p>}
+                  {ov.items.length > 0 && <OverlapList items={ov.items} angles={ov.angles} />}
                   <CareerTopicStart title={t.title} subject={t.subject} career={t.career} teams={teams} />
                   {like.length > 0 && (
                     <details className="topics-like">

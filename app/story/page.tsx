@@ -22,6 +22,7 @@ export default async function StoryPage() {
         </Link>
         <h1>내 탐구 흐름</h1>
         <div className="ui-actions">
+          <Link href="/record/fit" className="btn-sm">세특 맞추기</Link>
           <Link href="/check" className="btn-sm">
             생기부 점검표
           </Link>

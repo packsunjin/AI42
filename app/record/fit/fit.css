@@ -1,0 +1,27 @@
+/* 과목별 세특 맞추기 (/record/fit) */
+.fit-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.fit-limits { display: inline-flex; gap: 6px; }
+.fit-limits button[aria-pressed="true"] { border-color: var(--board); color: var(--paper); background: var(--board); }
+.fit-ham { display: inline-flex; align-items: center; gap: 6px; }
+.fit-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 17px; }
+.fit-list { list-style: none; margin: 0; padding: 0; }
+.fit-piece { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; }
+.fit-piece + .fit-piece { border-top: 1px solid var(--grid-soft); }
+.fit-piece:not([data-on]) .fit-text { color: var(--muted); }
+.fit-pick { display: flex; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+.fit-pick input { margin-top: 4px; flex: none; }
+.fit-text { display: block; margin-top: 4px; font-size: 15px; line-height: 1.6; }
+.fit-move { display: inline-flex; flex-direction: column; gap: 4px; }
+.fit-move .btn-sm { padding: 4px 8px; }
+.fit-fill { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
+.fit-count { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--ok, #0c9a63); font-variant-numeric: tabular-nums; }
+.fit-count[data-over] { color: var(--red); }
+.fit-draft { margin: 0 0 6px; font-size: 16px; line-height: 1.8; white-space: pre-wrap; }
+.fit-flags { margin: 8px 0; padding-left: 18px; font-size: 14px; color: var(--red); }
+.fit-flags b { margin-right: 4px; }
+.fit-cut { margin: 8px 0; font-size: 14px; color: var(--ink-2); }
+.fit-cut ul { margin: 6px 0 0; padding-left: 18px; }
+.fit-cut li { text-decoration: line-through; color: var(--muted); }
+@media (max-width: 760px) {
+  .fit-top select { font-size: 16px; }
+}

@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useInView } from "motion/react";
 import AskSky from "@/components/AskSky";
 import { CARRY } from "@/components/Carry";
 import { headingLines } from "@/lib/docView";
@@ -140,7 +139,14 @@ export default function Draft() {
   });
 
   const made = useRef<HTMLDivElement>(null);
-  const near = useInView(made, { once: true, margin: "900px 0px" });
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = made.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "900px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
   const title = own ? "우리 모둠 보고서" : "미세플라스틱과 물벼룩";
   const filled = g ? Math.min(now.n, first - 1) : first;
 
