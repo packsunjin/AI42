@@ -99,12 +99,10 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
             <h2 id="docs-h">
               보고서<span className="ui-num">{docs.length}</span>
             </h2>
-            <span className="docs-head-end">
-              <Link href={`/teams/${team.id}/meetings`} className="btn btn-sm mtg-link">
-                회의록
-              </Link>
-              {newDoc}
-            </span>
+            <Link href={`/teams/${team.id}/meetings`} className="btn btn-sm mtg-link">
+              회의록
+            </Link>
+            {newDoc}
           </div>
         )}
         {docs.length === 0 ? (

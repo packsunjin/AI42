@@ -167,3 +167,45 @@
   .peer-card { min-height: 52px; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
   .peer-sec { padding: 16px; }
 }
+
+/* ── 모둠 회의록 (/teams/[id]/meetings): 칸마다 바로 저장, 할 일 줄은 할 일로 ── */
+.docs-head .mtg-link { margin-left: auto; }
+.docs-head:has(.new-doc[open]) .mtg-link { visibility: hidden; }
+.mtg-back { margin: 0 0 8px; }
+.mtg-back a { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.mtg-back a:hover { color: var(--ink); }
+.mtg { display: grid; gap: 18px; }
+.mtg-head { margin: 0; }
+.mtg-state { font-size: 13px; color: var(--muted); }
+.mtg-grid { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: 16px; align-items: start; }
+.mtg-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.mtg-field > label { display: grid; gap: 6px; }
+.mtg-field textarea { min-height: 88px; resize: vertical; font-size: 15px; line-height: 1.6; font-weight: 400; color: var(--ink); }
+.mtg-attend legend { padding: 0; margin-bottom: 6px; }
+.mtg-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.mtg-person { min-height: 36px; padding: 0 14px; border: 1px solid var(--grid); border-radius: 999px; background: var(--paper); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.mtg-person:hover:not(:disabled) { border-color: var(--ink-2); }
+.mtg-person[aria-pressed="true"] { border-color: transparent; background: var(--ok-soft); color: var(--ok); font-weight: 650; }
+.mtg-person:disabled { cursor: default; }
+.mtg-person:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mtg-prev { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--sheet); }
+.mtg-prev h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.mtg-tasks { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-weight: 500; }
+.mtg-tasks li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: var(--r-ctl); background: var(--paper); font-size: 14px; color: var(--ink); }
+.mtg-tasks li .ui-meta { flex: none; font-size: 13px; }
+.mtg-tasks li.is-done > span:first-child { color: var(--muted); text-decoration: line-through; }
+.mtg-preview li { background: var(--grid-soft); }
+.mtg-preview li.is-made { background: var(--ok-soft); }
+.mtg-make { justify-self: start; }
+.mtg-made { margin: 0; font-weight: 500; }
+.mtg-made a { margin-left: 6px; color: var(--ink-2); font-weight: 600; }
+.mtg-copy { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--grid-soft); }
+.mtg-text { margin: 0; width: 100%; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--sheet); font: inherit; font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: keep-all; color: var(--ink); }
+.mtg-count { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.mtg-count.is-done { color: var(--ok); }
+.mtg-del { margin: 12px 0 0; text-align: right; }
+@media (max-width: 640px) {
+  .mtg-grid { grid-template-columns: 1fr; }
+  .mtg-person { min-height: 44px; }
+}
+/* ── 모둠 회의록 끝 ── */
