@@ -21,7 +21,7 @@ export default function HomeStart({ name, team }: { name: string; team: boolean 
   useEffect(() => setUp(true), []);
   return (
     <section className="home-start" id="start" aria-labelledby="start-h">
-      <h1 id="start-h">{name}님, 오늘은 뭘 쓸까요?</h1>
+      <h1 id="start-h">{team ? `${name}님, 오늘은 뭘 쓸까요?` : `${name}님, 모둠부터 만들어요`}</h1>
       <form action={act} className="home-box" id={team ? undefined : "new"}>
         <label className="sr-only" htmlFor="start-q">
           {team ? "보고서 제목" : "모둠 이름"}

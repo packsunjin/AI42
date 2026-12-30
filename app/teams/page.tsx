@@ -21,7 +21,8 @@ export default async function TeamsPage() {
   const teams = listTeams(user.id);
   const mine = myTasks(user.id).filter((t) => !t.due || daysTo(t.due) > 0); // 오늘까지인 일은 위 오늘 할 일에 (components/Now.tsx)
   const [top, ...rest] = teams.filter((t) => roleIn(t.id, user.id) !== "teacher").flatMap((t) => todosOf(t.id, user.id, 5)).sort((a, b) => a.order - b.order);
-  const classes = myClasses(user.id).length > 0;
+  const myCls = myClasses(user.id);
+  const classes = myCls.length > 0;
   const team = teams.some((t) => roleIn(t.id, user.id) !== "teacher");
   const join = (
     <section className="home-join" id="join" aria-labelledby="join-h">
@@ -32,10 +33,39 @@ export default async function TeamsPage() {
 
   return (
     <main className="ui-page is-narrow home">
-      <HomeStart name={user.name} team={team} />
-      {classes && (
+      {classes && !team ? (
+        // 선생님: 모둠 만들기 칸 대신 내 수업
+        <>
+          <section className="home-start" aria-labelledby="start-h">
+            <h1 id="start-h">{user.name}님, 오늘 수업</h1>
+          </section>
+          <section className="ui-sheet">
+            <ul className="ui-list">
+              {myCls.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/classes/${c.id}`} className="ui-row">
+                    <span className="ui-row-main">
+                      <span className="ui-row-title">{c.name}</span>
+                      <span className="ui-row-meta">모둠 {c.teams}개, 코드 {c.code}</span>
+                    </span>
+                    {!!c.live && <span className="ui-pill is-hl">수업 중</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : (
+        <HomeStart name={user.name} team={team} />
+      )}
+      {classes && team && (
         <p className="home-links">
           <Link href="/classes">수업</Link>
+        </p>
+      )}
+      {!classes && !team && (
+        <p className="home-links">
+          <Link href="/classes">선생님은 수업 만들기</Link>
         </p>
       )}
       {!team && join}

@@ -33,7 +33,7 @@ export default async function InvitePage({ params }: Props) {
   return (
     <AuthShell>
       <h1>{team.name}</h1>
-      <p className="ui-meta">{team.role === "teacher" ? "선생님 초대" : `모둠원 ${n}명`}</p>
+      <p className="ui-meta">{team.role === "teacher" ? "선생님 초대" : `모둠 초대, 모둠원 ${n}명`}</p>
       {user ? (
         <>
           <p className="ui-meta">{user.name}</p>

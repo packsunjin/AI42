@@ -362,7 +362,6 @@ export default function GapPanel({
     </form>
   );
 
-  const counts = GROUPS.map((name, i) => ({ name, n: gaps.filter((g) => g.group === i).length })).filter((c) => c.n);
   const canAi = serverAi || Boolean(key);
   const shown = all ? gaps : gaps.slice(0, SHOWN);
 
@@ -382,7 +381,6 @@ export default function GapPanel({
         )
       ) : !open ? (
         <>
-          <p className="muted">{counts.map((c) => `${c.name} ${c.n}`).join(", ")}</p>
           <div className="row">
             <button type="button" className="btn-primary" onClick={() => setOpen(true)}>질문에 답하면서 채우기</button>
             <button type="button" onClick={() => setOne(true)}>한 문제씩</button>

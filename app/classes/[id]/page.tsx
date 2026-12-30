@@ -42,12 +42,16 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
             코드 <code>{c.code}</code>
           </span>
           <CopyButton text={c.code} />
-          <Link href={`/classes/${c.id}/notes`} className="btn-sm">
-            세특 초안
-          </Link>
-          <Link href={`/classes/${c.id}/seteuk`} className="btn-sm">
-            기록으로 세특 쓰기
-          </Link>
+          {board.length > 0 && (
+            <>
+              <Link href={`/classes/${c.id}/notes`} className="btn-sm">
+                세특 초안
+              </Link>
+              <Link href={`/classes/${c.id}/seteuk`} className="btn-sm">
+                기록으로 세특 쓰기
+              </Link>
+            </>
+          )}
           <form action={toggleClass.bind(null, c.id)}>
             <button type="submit">{live ? "수업 끝" : "수업 시작"}</button>
           </form>
@@ -68,7 +72,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
           </h2>
         </div>
         {board.length === 0 ? (
-          <p className="ui-empty cls-empty">연결된 모둠이 없어요</p>
+          <p className="ui-empty cls-empty">학생이 모둠 관리에서 이 코드를 넣으면 연결돼요</p>
         ) : (
           <ul className="ui-list">
             {board.map((t) => {
