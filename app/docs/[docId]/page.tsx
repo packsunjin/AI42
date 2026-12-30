@@ -100,6 +100,9 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
               <Link href={`/docs/${doc.id}/origin`} className="menu-link">
                 근거
               </Link>
+              <Link href={`/docs/${doc.id}/polish`} className="menu-link">
+                문장 다듬기
+              </Link>
               {!teacher && (
                 <>
                   <hr />

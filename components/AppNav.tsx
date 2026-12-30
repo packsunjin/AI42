@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, BookOpen, ChevronDown, GraduationCap, Home, Lightbulb, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, ChevronDown, GraduationCap, Home, Lightbulb, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
 import Logo from "./Logo";
 import AccountMenu from "./AccountMenu";
 import BellCount, { useUnread } from "./Bell";
@@ -177,6 +177,9 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
         <Link href="/notifications" aria-current={on("/notifications")} aria-label={alarm} data-tip={alarm}>
           <Bell size={16} aria-hidden /> <span>알림</span>
           <BellCount n={unread} />
+        </Link>
+        <Link href="/calendar" aria-current={on("/calendar")} data-tip="수행평가 달력">
+          <CalendarDays size={16} aria-hidden /> <span>달력</span>
         </Link>
         <Link href="/classes" aria-current={on("/classes")} data-tip="수업">
           <GraduationCap size={16} aria-hidden /> <span>수업</span>

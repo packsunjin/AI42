@@ -514,3 +514,15 @@ db.exec(`CREATE TABLE IF NOT EXISTS books (
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS books_user ON books(user_id, id)");
 // ── 독서 기록 끝 ──
+
+// ── 수행평가 달력 (lib/calendar.ts). 학생이 적은 시험 기간 ──
+db.exec(`CREATE TABLE IF NOT EXISTS exam_periods (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL,
+  name       TEXT NOT NULL DEFAULT '시험 기간',
+  start_day  TEXT NOT NULL,
+  end_day    TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS exam_periods_user ON exam_periods(user_id, start_day)");
+// ── 수행평가 달력 끝 ──

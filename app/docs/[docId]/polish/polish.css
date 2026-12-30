@@ -1,0 +1,10 @@
+/* 문장 다듬기 (app/styles/app.css 의 ui- 틀 위에 이 기능만의 것) */
+.polish-stages { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--muted); }
+.polish-item { padding: 16px 0; }
+.polish-old { margin: 4px 0 8px; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.polish-why { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 14px; color: var(--ink-2); }
+.polish-item textarea { width: 100%; font-size: 15px; line-height: 1.6; resize: vertical; }
+.polish-new { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--grid-soft); font-size: 15px; line-height: 1.6; }
+.polish-do { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.polish-do .ui-meta { margin-right: auto; }
+.polish-do button { min-height: 44px; }
