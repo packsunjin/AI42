@@ -22,3 +22,44 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .pass-table { max-width: 100%; overflow-x: auto; }
 .pass-table table { min-width: 0; width: 100%; }
 @media (max-width: 480px) { .pass-table th, .pass-table td { padding: 8px 6px; font-size: 14px; } }
+
+/* ── 폰 화면 점검 (round 9, G) ───────────────────────────────── */
+/* 문서 위 줄의 ⋯ 이 위로 8px 밀려 잘리던 것 (globals 의 .doc-manage 여백이 남아서) */
+.doc-bar .doc-manage { margin: 0; }
+/* 같이 탭: 칸 목록이 옆 칸보다 넓어져 "맡기" 단추가 잘리던 것 */
+.claim { grid-template-columns: minmax(0, 1fr); }
+/* 기여도: 날짜가 "2026. 12." / "31." 로 끊기지 않게 */
+.ui-sheet-head h2 .ui-num { white-space: nowrap; }
+/* 실험 일지: 단위 칸이 좁아 "단위" 가 "단" 으로 잘리던 것 */
+.lab-row input[aria-label="값"], .lab-row input[aria-label="단위"] { min-width: 56px; padding-inline: 10px; }
+
+/* 왼쪽 줄: 긴 보고서 제목이 줄을 넓혀 옆으로 밀리던 것 (말줄임이 안 됐다) */
+.app-teams, .app-team-docs { grid-template-columns: minmax(0, 1fr); }
+/* 모둠 화면: "새 보고서" 가 "회의록" 보다 12px 아래로 처지던 것 */
+.docs-head > .new-doc:not([open]) { margin-top: 0; }
+
+/* 손가락으로 누르는 화면: 누르는 곳은 44px 이상 */
+@media (pointer: coarse) {
+  .btn-sm, .btn.btn-sm, a.btn-sm, button.btn-sm,
+  .menu-link, .doc-bar .menu-box .menu-link,
+  .ui-tabs > a, .ui-tabs > button, .ui-tabs [role="tab"],
+  .home-chips > button, .home-chips > a,
+  .seg > a, .seg > button, .history-bar .seg a,
+  .desk-files > button, .doc-outline-item,
+  .chat-fab, .rd-end > button, .home-box > button,
+  .peer-ask > label, .desk-form > label.tick { min-height: 44px; }
+  .ui-tabs > a, .history-bar .seg a, .home-chips > a { display: inline-flex; align-items: center; }
+  .ui-back, .icon-btn, .chat-close, .doc-side-close, .team-menu > summary, .doc-row-menu > summary,
+  .doc-bar .doc-manage > summary, .app-team-more { min-width: 44px; min-height: 44px; }
+  .team-menu > summary, .doc-row-menu > summary { display: inline-grid; place-items: center; }
+  .doc-page .paper-tools .tool { min-width: 44px; }
+  .now-due > summary, .home-more > summary, .desk-fold > summary, .topics-like > summary, ol.topics > li > details > summary { padding-block: 10px; }
+  .meet-grid button.meet-cell, .meet-grid button.meet-cell:hover { height: 40px; }
+  .meet-grid th button:not([data-slot]) { min-height: 44px; }
+  .measure-timer button { min-height: 44px; }
+  .btn, :is(.set, .cls-sheet, .notice-list, .acc-head, .cal-links, #settings) :is(button.btn-sm, a.btn-sm, .btn), .ui-row-end .btn,
+  .out-bar .desk-files button, .home-box > button, .btn-quiet { min-height: 44px; }
+  .home-box > button { min-width: 44px; }
+  .ui-sheet-head .ui-actions > a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .now-due > summary, .home-more > summary { padding-block: 11px; }
+}
