@@ -116,7 +116,10 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
             {klass && <span className={live ? "ui-pill is-ok" : "ui-pill"}>{live ? "수업 중" : "수업 시간 아님"}</span>}
           </div>
           {klass ? (
-            <p className="ui-meta">{klass.name}</p>
+            <>
+              <p className="ui-meta">{klass.name}</p>
+              <p role="status">수업에 연결했어요. 선생님이 모둠을 볼 수 있어요.</p>
+            </>
           ) : (
             <ActionForm action={linkClass.bind(null, team.id)} submit="수업에 연결" inline fields={[{ name: "code", label: "수업 코드", required: true }]} />
           )}

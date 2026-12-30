@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { countText } from "@/lib/neis";
 import { fileName, saveFile } from "@/lib/saveFile";
 import { toast } from "@/components/Toast";
@@ -17,10 +17,16 @@ function saved(docId: number): Record<string, string> | null {
   }
 }
 
+const noop = () => () => {};
+
 /** 활동 요약을 고쳐 썼는지 */
 export function Written({ docId }: { docId: number }) {
-  const [w, setW] = useState<boolean | null>(null);
-  useEffect(() => setW(Boolean(saved(docId))), [docId]);
+  // 화면을 옮겨 올 때도 첫 그림부터 바로 (서버 그림은 null)
+  const w = useSyncExternalStore(
+    noop,
+    () => Boolean(saved(docId)),
+    () => null,
+  );
   return <>{w === null ? "활동 요약" : w ? "고쳐 씀" : "처음 그대로"}</>;
 }
 
