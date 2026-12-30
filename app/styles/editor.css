@@ -169,14 +169,15 @@ html[data-dragging], html[data-dragging] * { cursor: col-resize !important; user
   }
   /* 손가락으로 누르기 쉬운 크기 */
   .table-grid .grid-end .grid-x { position: relative; }
+  .table-grid .grid-x { z-index: 1; }
   .table-grid .grid-x::before { content: ""; position: absolute; inset: -9px; }
   .doc-side .gap .gap-quote { padding: 5px 0; }
   .doc-side summary { padding-block: 8px; }
   .doc-side .ui-tabs [role="tab"] { min-height: 44px; }
 }
 @keyframes tools-more {
-  from { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
-  99% { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  from { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+  99% { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
   to { mask-image: none; }
 }
 /* ── 폰으로 쓰기 (W) 끝 ── */
