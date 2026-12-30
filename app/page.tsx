@@ -5,20 +5,13 @@ import { currentUser } from "@/lib/auth";
 import { LIMITS, PASS, serverAiEnabled } from "@/lib/plan";
 import Wongoji from "@/components/Wongoji";
 import Footer from "@/components/Footer";
+import { FAQ } from "@/lib/faq";
 import { Contrib, Playground } from "@/components/landing/Demos";
 import { Button } from "@/components/ui/button";
 import Draft from "@/components/landing/Draft";
 import SkyDemo from "@/components/landing/SkyDemo";
 import Film from "@/components/landing/Film";
 import Promo from "@/components/landing/Promo";
-
-const FAQ: [string, string][] = [
-  ["챗GPT랑 뭐가 달라요?", "챗GPT는 우리 모둠이 한 일을 몰라요. 글자리는 모둠이 실제로 한 일로 쓰고, 2026학년도 기재요령과 대학들이 공개한 학생부종합전형 평가요소로 확인해요."],
-  ["AI로 쓴 글을 내도 되나요?", "선생님이 정해요. AI가 보탠 곳은 따로 표시되고 AI 활용 내역으로 남아요."],
-  ["한글 파일로 낼 수 있어요?", "한글(.hwpx), 워드, PDF, PPT로 받아요."],
-  ["모둠 패스는 누가 사요?", "모둠원 한 명이 사면 모둠 전체가 한 학기 동안 써요. 자동 결제는 없어요."],
-  ["휴대폰에서도 되나요?", "브라우저에서 바로 돼요. 홈 화면에 추가하면 앱처럼 열려요."],
-];
 
 const SAMPLE = `수업에서 먹이사슬을 배우고 바다 속 미세플라스틱이 궁금해졌다. 플랑크톤이 미세플라스틱을 먹고, 물고기가 플랑크톤을 먹으면서 먹이사슬을 따라 미세플라스틱이 쌓인다.
 비커 세 개에 물벼룩을 넣고 미세플라스틱 농도를 다르게 하여 실험했다. 농도가 높을수록 물벼룩이 미세플라스틱을 더 많이 먹었다. 물벼룩 실험은 세 번 반복했다.

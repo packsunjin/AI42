@@ -63,3 +63,53 @@ button.acc-row-btn:hover .ui-row-title { text-decoration: underline; text-underl
 /* 옛 알림 목록 규칙(세로 쌓기)을 줄 모양으로 되돌린다 */
 .notice-list li a.ui-row { flex-direction: row; align-items: center; gap: 12px; padding: 12px 0; border-radius: 0; text-align: left; }
 .notice-list li a.ui-row:hover { background: none; }
+
+/* 내 계정 메뉴 (components/AccountMenu.tsx): 왼쪽 줄 아래 이름을 누르면 위에 뜬다 */
+.acct-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.acct-btn:hover, .acct-btn[aria-expanded="true"], .acct-btn[data-on] { background: var(--grid-soft); color: var(--ink); }
+.acct-btn > span:not(.avatar) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-menu { position: fixed; left: 12px; bottom: 64px; z-index: 40; width: 208px; padding: 6px; background: #fff; border: 1px solid var(--grid); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); box-sizing: border-box; }
+.acct-who { display: grid; padding: 8px 10px 6px; }
+.acct-who strong { font-size: 14px; }
+.acct-who :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-who small { font-size: 13px; color: var(--muted); }
+.acct-menu hr { margin: 6px 0; border: 0; border-top: 1px solid var(--grid-soft); }
+.acct-menu form { margin: 0; }
+.acct-menu [role="menuitem"] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+.acct-menu [role="menuitem"] svg { flex-shrink: 0; color: var(--ink-2); }
+.acct-menu [role="menuitem"]:is(:hover, :focus-visible) { background: var(--grid-soft); outline: none; }
+.acct-scrim { display: none; }
+html[data-side="fold"] .acct-menu { left: 10px; }
+html[data-side="fold"] .app-side .acct-btn { justify-content: center; padding: 0; }
+html[data-side="fold"] .app-side .acct-btn > span:not(.avatar) { display: none; }
+
+/* 폰: 아래 탭의 "나", 메뉴는 아래에서 올라오는 판 */
+@media (max-width: 1023px) {
+  .acct.is-tab { display: grid; }
+  .is-tab .acct-btn { flex-direction: column; justify-content: center; gap: 2px; min-height: 0; padding: 0; border-radius: 0; color: var(--muted); font-size: 12px; text-align: center; }
+  .is-tab .acct-btn:is(:hover, [aria-expanded="true"], [data-on]) { background: none; color: var(--ink); }
+  .acct-scrim { display: block; position: fixed; inset: 0; z-index: 39; background: rgb(0 0 0 / 0.3); }
+  .acct-menu { left: 8px; right: 8px; bottom: calc(var(--bottom) + 8px); width: auto; }
+  .acct-menu [role="menuitem"] { min-height: 44px; font-size: 15px; }
+}
+
+/* 설정: 컴퓨터는 왼쪽 목록 + 오른쪽 내용, 폰은 목록 다음 한 칸 */
+.set { max-width: 960px; }
+.set-nav ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.set-nav a { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink-2); font-size: 15px; font-weight: 600; text-decoration: none; }
+.set-nav a > span { flex: 1; }
+.set-nav a:hover, .set-nav a[aria-current="page"] { background: var(--grid-soft); color: var(--ink); }
+.set-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 700; }
+@media (min-width: 1024px) {
+  .set-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .set-nav { position: sticky; top: 16px; }
+  .set-nav .acc-chev, .set-back { display: none; }
+}
+@media (max-width: 1023px) {
+  .set-nav { padding: 4px 12px; background: var(--paper); border-radius: var(--r-panel); }
+  .set-nav li + li { border-top: 1px solid var(--grid-soft); }
+  .set-nav a { min-height: 52px; padding: 0 4px; border-radius: 0; }
+  .set-nav a[aria-current="page"] { background: none; }
+  .set:not([data-pick]) .set-pane, .set[data-pick] :is(.set-top, .set-nav) { display: none; }
+}
+html[data-side="fold"] .acct-menu [role="menuitem"] { justify-content: flex-start; padding: 0 10px; }

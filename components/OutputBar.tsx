@@ -16,11 +16,11 @@ export default function OutputBar({ back, backLabel = "뒤로", title, more, chi
   return (
     <header className="ui-appbar out-bar">
       {back ? (
-        <Link href={back} className="ui-back" aria-label={backLabel} title={backLabel}>
+        <Link href={back} className="ui-back" aria-label={backLabel} data-tip={backLabel}>
           <ChevronLeft size={22} aria-hidden />
         </Link>
       ) : (
-        <Link href="/" className="logo out-logo" aria-label="글자리 처음으로">
+        <Link href="/" className="logo out-logo" aria-label="글자리 처음으로" data-tip="처음으로">
           <Logo size={24} />
         </Link>
       )}

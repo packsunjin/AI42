@@ -25,7 +25,7 @@ export default function Menu({ className, label, icon, children }: { className: 
   }, []);
   return (
     <details ref={ref} className={className}>
-      <summary title={icon ? label : undefined}>
+      <summary data-tip={icon ? label : undefined}>
         {icon}
         {icon ? <span className="sr-only">{label}</span> : label}
       </summary>

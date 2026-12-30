@@ -27,6 +27,9 @@ import NetError from "@/components/NetError";
 import Calm from "@/components/Calm";
 import Ready from "@/components/Ready";
 import GuestNav from "@/components/GuestNav";
+import Toast from "@/components/Toast";
+import Tips from "@/components/Tips";
+import Keys from "@/components/Keys";
 import { CALM_FIRST, HOLD_SUBMIT } from "@/lib/first";
 
 /** 접어 둔 왼쪽 줄은 그리기 전에 접는다 (components/AppNav.tsx) */
@@ -65,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Calm />
         <Ready />
         {user ? (
-          <AppNav name={user.name} unread={unreadCount(user.id)} teams={listTeams(user.id).map((t) => ({ id: t.id, name: t.name, color: memberColor(t.name) }))} />
+          <AppNav name={user.name} email={user.email} unread={unreadCount(user.id)} teams={listTeams(user.id).map((t) => ({ id: t.id, name: t.name, color: memberColor(t.name) }))} />
         ) : (
           <header className="topbar">
             <div className="topbar-in">
@@ -79,6 +82,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </header>
         )}
         {children}
+        <Toast />
+        <Tips />
+        {user && <Keys />}
         <Burst />
         <Sky />
       </body>

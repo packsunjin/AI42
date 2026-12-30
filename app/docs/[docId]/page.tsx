@@ -67,7 +67,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
       <DocEditor
         head={
           <>
-            <Link href={`/teams/${doc.team_id}`} className="ui-back" aria-label={team.name}>
+            <Link href={`/teams/${doc.team_id}`} className="ui-back" aria-label={team.name} data-tip={team.name}>
               <ChevronLeft size={22} aria-hidden />
             </Link>
             <h1 className="ui-appbar-title" title={`${team.name}, ${kindOf(doc.kind).label}`}>{doc.title}</h1>

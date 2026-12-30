@@ -12,6 +12,7 @@ import { box } from "@/lib/box";
 import { shareGalaxy } from "@/app/actions";
 import type { AnalysisT } from "@/lib/galaxyAi";
 import { setCareer } from "@/app/actions";
+import { toast } from "./Toast";
 
 /**
  * 화면 전체로 펼친 키워드 우주.
@@ -64,7 +65,7 @@ export default function SpaceView({
       const token = await shareGalaxy(target, on);
       const url = on && token ? `${location.origin}/share/${token}` : "";
       setShareUrl(url);
-      if (url) await navigator.clipboard?.writeText(url).catch(() => {});
+      if (url) await navigator.clipboard?.writeText(url).then(() => toast("링크를 복사했어요"), () => {});
     } finally {
       setSharing(false);
     }
@@ -512,7 +513,8 @@ export default function SpaceView({
                     <button
                       type="button"
                       aria-label="질문 복사"
-                      onClick={() => navigator.clipboard?.writeText(q.question)}
+                      data-tip="질문 복사"
+                      onClick={() => navigator.clipboard?.writeText(q.question).then(() => toast("복사했어요"), () => toast("복사하지 못했어요", "error"))}
                       className="space-copy"
                     >
                       <Copy size={12} />

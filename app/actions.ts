@@ -475,6 +475,7 @@ export async function renewCal() {
   const user = await requireUser();
   renewCalToken(user.id);
   revalidatePath("/notifications");
+  revalidatePath("/settings");
 }
 
 export async function readAllNotices() {

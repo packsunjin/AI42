@@ -79,3 +79,29 @@ a.ui-row:hover .ui-row-title { text-decoration: underline; text-underline-offset
 
 /* 작은 정보 한 줄 (설명 문단 대신) */
 .ui-meta { font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* 잠깐 뜨는 한 줄 (components/Toast.tsx). 폰에서는 아래 탭 위 */
+.ui-toast-at { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1000; pointer-events: none; }
+.ui-toast { margin: 0; max-width: min(90vw, 420px); padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); animation: ui-toast-in 0.18s ease-out; }
+.ui-toast.is-error { background: var(--red); }
+@keyframes ui-toast-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 1023px) { .is-app .ui-toast-at { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+
+/* 그림 단추 이름 (components/Tips.tsx) */
+.ui-tip { position: fixed; z-index: 1001; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 4px 8px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: ui-tip-in 0.12s ease-out; }
+.ui-tip.is-up { transform: translate(-50%, -100%); }
+.ui-tip.is-side { transform: translateY(-50%); }
+.ui-tip kbd { font: inherit; font-weight: 500; opacity: 0.65; }
+@keyframes ui-tip-in { from { opacity: 0; } }
+
+/* 단축키 표 (components/Keys.tsx) */
+.ui-keys { width: min(92vw, 360px); padding: 20px; border: 0; border-radius: 14px; box-shadow: 0 8px 32px rgb(0 0 0 / 0.2); }
+.ui-keys::backdrop { background: rgb(0 0 0 / 0.3); }
+.ui-keys h2 { margin: 0 0 12px; font-size: 16px; }
+.ui-keys dl { margin: 0 0 16px; }
+.ui-keys dl > div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--grid-soft); font-size: 14px; }
+.ui-keys dd { margin: 0; }
+.ui-keys kbd { padding: 1px 6px; border: 1px solid var(--grid); border-radius: 5px; font: inherit; font-size: 13px; color: var(--ink-2); }
+.ui-keys form { text-align: right; }
+
+@media (prefers-reduced-motion: reduce) { .ui-toast, .ui-tip { animation: none; } }
