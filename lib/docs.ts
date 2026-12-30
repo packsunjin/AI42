@@ -307,7 +307,7 @@ export function authorship(docId: number): { text: string; userId: number | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let item: any = (load(docId).getText("body") as any)._start;
   while (item) {
-    if (!item.deleted && item.content instanceof Y.ContentString) {
+    if (!item.deleted && typeof item.content?.str === "string") { // instanceof 는 Yjs 가 두 벌 실리면 틀린다
       const userId = owner.get(item.id.client) ?? null;
       const last = runs[runs.length - 1];
       if (last && last.userId === userId) last.text += item.content.str;
