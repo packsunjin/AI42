@@ -28,11 +28,12 @@ export function teamColors(names: string[]) {
   return css as React.CSSProperties;
 }
 
-/** 이름 첫 글자 + 고정 색 */
-export default function Avatar({ name, large = false }: { name: string; large?: boolean }) {
+/** 이름 첫 글자 + 고정 색. mark: 글자를 그림처럼 (CSS 로) 그려 단추 이름에 안 섞이게 */
+export default function Avatar({ name, large = false, mark = false }: { name: string; large?: boolean; mark?: boolean }) {
+  const i = name.trim().charAt(0) || "?";
   return (
-    <span className={large ? "avatar avatar-lg" : "avatar"} style={{ "--c": memberColor(name), "--fg": "#1b1b1f" } as React.CSSProperties} aria-hidden>
-      {name.trim().charAt(0) || "?"}
+    <span className={large ? "avatar avatar-lg" : "avatar"} style={{ "--c": memberColor(name), "--fg": "#1b1b1f" } as React.CSSProperties} data-i={mark ? i : undefined} aria-hidden>
+      {mark ? null : i}
     </span>
   );
 }

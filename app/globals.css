@@ -2817,7 +2817,7 @@ tbody tr:last-child :is(th, td) {
   --muted: #656a8a; /* 흰 바탕과 옅은 파랑 칸 위에서도 글자 대비 4.5 넘게 */
   --hl: #ffe45e;
   --hl-soft: #fff6c7;
-  --red: #d93848;
+  --red: #c8303f; /* 흰 바탕, 옅은 파랑·빨강 칸 위에서도 글자 대비 4.5 넘게 */
   --red-soft: #ffedf0;
   --ai: #2f55d4;
   --ai-soft: #ecf0ff;
@@ -4257,5 +4257,6 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 }
 
 /* 접근성: 키보드로 왔을 때 보이는 표시 (round 11) */
-.paper .ink textarea:focus-visible { box-shadow: inset 3px 0 0 var(--ai) !important; }
+@layer components { .paper .ink textarea:focus-visible { box-shadow: inset 3px 0 0 var(--ai) !important; } } /* 위 .paper textarea 의 !important 가 layer 안이라 같은 layer 에 */
 input[type="date"]:focus-within, input[type="time"]:focus-within { border-color: var(--focus); box-shadow: 0 0 0 4px rgb(36 80 214 / 0.14); }
+.avatar[data-i]::before { content: attr(data-i); }

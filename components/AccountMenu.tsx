@@ -93,7 +93,7 @@ export default function AccountMenu({ name, email }: { name: string; email: stri
         type="button"
         data-slot="acct"
         className="acct-btn"
-        aria-label="내 계정"
+        aria-label={`내 계정, ${name}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
@@ -108,8 +108,8 @@ export default function AccountMenu({ name, email }: { name: string; email: stri
           }
         }}
       >
-        <Avatar name={name} />
-        <span aria-hidden>{name}</span>
+        <Avatar name={name} mark />
+        <span>{name}</span>
       </button>
     </div>
   );

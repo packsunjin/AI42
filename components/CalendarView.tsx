@@ -47,6 +47,7 @@ export default function CalendarView({ items, exams: first, today }: { items: Ca
 
   const days = view === "month" ? monthDays(at) : weekDays(at);
   const move = (n: number) => setAt(view === "month" ? addMonths(at, n) : addDays(weekStart(at), n * 7));
+  const num = (d: string) => (view === "week" ? `${HEAD[(new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7]} ${Number(d.slice(8))}` : String(Number(d.slice(8))));
   const title = view === "month" ? `${at.slice(0, 4)}년 ${Number(at.slice(5, 7))}월` : `${md(weekStart(at))} 주`;
   const picked = byDay.get(pick) ?? [];
 
@@ -126,8 +127,8 @@ export default function CalendarView({ items, exams: first, today }: { items: Ca
                   data-exam={ex ? "" : undefined}
                   data-pick={d === pick ? "" : undefined}
                 >
-                  <button type="button" className="cal-num" aria-label={`${md(d)} ${list.length ? `${list.length}개` : "없음"}`} aria-pressed={d === pick} onClick={() => setPick(d)}>
-                    <span aria-hidden>{view === "week" ? `${HEAD[(new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7]} ${Number(d.slice(8))}` : Number(d.slice(8))}</span>
+                  <button type="button" className="cal-num" aria-label={`${num(d)}, ${md(d)} ${list.length ? `${list.length}개` : "없음"}`} aria-pressed={d === pick} onClick={() => setPick(d)}>
+                    <span>{num(d)}</span>
                     {list.length > 0 && (
                       <span className="cal-dots" aria-hidden>
                         {list.slice(0, 4).map((i) => (

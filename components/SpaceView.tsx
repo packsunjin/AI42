@@ -205,6 +205,16 @@ export default function SpaceView({
         else return;
         e.preventDefault();
       } else if (e.key === "Escape") onClose();
+      else if (e.key === "Tab" && root.current) {
+        // 창 밖으로 Tab 이 나가지 않게 (aria-modal)
+        const f = [...root.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null || x === document.activeElement);
+        if (!f.length) return;
+        const at = f.indexOf(document.activeElement as HTMLElement);
+        if (at === -1 || (e.shiftKey ? at === 0 : at === f.length - 1)) {
+          e.preventDefault();
+          f[e.shiftKey ? f.length - 1 : 0].focus();
+        }
+      }
     };
     window.addEventListener("keydown", esc);
     const prev = document.body.style.overflow;

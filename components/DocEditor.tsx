@@ -1050,9 +1050,9 @@ export default function DocEditor({
                   <b className="gap-count">{gaps.length}</b>
                   <span>빈 곳</span>
                 </button>
-                <button type="button" className="tool ai-btn" aria-label="쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
+                <button type="button" className="tool ai-btn" aria-label="AI, 쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
                   <Bot size={20} strokeWidth={1.75} />
-                  <span aria-hidden>AI</span>
+                  <span>AI</span>
                 </button>
               </span>
             )}
@@ -1066,9 +1066,9 @@ export default function DocEditor({
                   <ImageIcon size={20} strokeWidth={1.75} />
                   <span>사진</span>
                 </button>
-                <button type="button" className="tool cite-btn" aria-label="참고문헌 정리" data-tip="참고문헌 정리" onClick={openCite}>
+                <button type="button" className="tool cite-btn" aria-label="참고, 참고문헌 정리" data-tip="참고문헌 정리" onClick={openCite}>
                   <BookMarked size={20} strokeWidth={1.75} />
-                  <span aria-hidden>참고</span>
+                  <span>참고</span>
                 </button>
               </span>
             )}
