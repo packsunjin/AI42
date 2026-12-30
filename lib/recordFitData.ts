@@ -14,7 +14,7 @@ export type FitSubject = { name: string; pieces: Piece[] };
 type Note = { memo: string; value: string; unit: string; trials: string };
 
 /** 내가 적은 실험 일지를 한 문장으로 */
-function labLine(docId: number, userId: number): string {
+export function labLine(docId: number, userId: number): string {
   const ns = all<Note>("SELECT memo, value, unit, trials FROM lab_notes WHERE doc_id = ? AND user_id = ? ORDER BY at, id", docId, userId);
   if (!ns.length) return "";
   const vals = ns

@@ -575,6 +575,8 @@ export default function DocEditor({
       flush();
     };
     document.addEventListener("visibilitychange", onHide);
+    // [Y 끊김] 탭을 닫을 때 visibilitychange 가 안 오는 브라우저(예전 사파리)도 있어서, 1초를 기다리지 않고 사본을 바로 남긴다
+    window.addEventListener("pagehide", keepCopy);
     // 인터넷이 돌아오면 2초를 기다리지 않고 바로 보낸다
     const onOnline = () => {
       clearTimeout(timer);
@@ -589,6 +591,7 @@ export default function DocEditor({
       keepCopy();
       flush();
       document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", keepCopy); // [Y 끊김]
       window.removeEventListener("online", onOnline);
       el.removeEventListener("input", onInput);
       el.removeEventListener("compositionstart", onStart);
