@@ -25,3 +25,9 @@
 @media (max-width: 760px) {
   .fit-top select { font-size: 16px; }
 }
+
+/* 체크칸이 넓게 늘어나지 않게 (전역 input 폭 규칙을 막는다) */
+.fit-piece input[type="checkbox"],
+.fit-ham input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 3px 0 0; padding: 0; }
+.fit-piece .fit-text { flex: 1; min-width: 0; }
+.fit-ham { white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }

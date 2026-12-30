@@ -4255,3 +4255,7 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
     .film { height: calc(var(--first) * 0.66); }
   }
 }
+
+/* 접근성: 키보드로 왔을 때 보이는 표시 (round 11) */
+.paper .ink textarea:focus-visible { box-shadow: inset 3px 0 0 var(--ai) !important; }
+input[type="date"]:focus-within, input[type="time"]:focus-within { border-color: var(--focus); box-shadow: 0 0 0 4px rgb(36 80 214 / 0.14); }

@@ -234,7 +234,7 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
           <AccountMenu name={name} email={email} />
         </div>
       </nav>
-      {head && <p className="app-head">{head}</p>}
+      {head && <header className="app-head">{head}</header>}
       <Palette teams={teams} />
     </>
   );

@@ -526,3 +526,17 @@ db.exec(`CREATE TABLE IF NOT EXISTS exam_periods (
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS exam_periods_user ON exam_periods(user_id, start_day)");
 // ── 수행평가 달력 끝 ──
+
+// ── 피드백 반영 (lib/feedbackTrack.ts). 댓글마다: 처음 본 때 그 자리 글(before), 반영함 done / 안 할래요 skip + 이유 ──
+db.exec(`CREATE TABLE IF NOT EXISTS feedback_track (
+  comment_id INTEGER PRIMARY KEY,
+  doc_id     INTEGER NOT NULL,
+  before     TEXT NOT NULL DEFAULT '',
+  state      TEXT NOT NULL DEFAULT '',
+  reason     TEXT NOT NULL DEFAULT '',
+  decided_by INTEGER,
+  decided_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS feedback_track_doc ON feedback_track(doc_id)");
+// ── 피드백 반영 끝 ──

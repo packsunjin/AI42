@@ -1,0 +1,32 @@
+/* 진로 별자리 (/story/sky). 키워드 우주와 같은 밤하늘 */
+.sky-score { margin: 0 0 12px; font-size: 15px; color: var(--ink-2); }
+.sky-score b { font-size: 22px; color: var(--ink); }
+.sky-stage { background: #04040d; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgb(157 180 255 / 0.25), 0 30px 80px -30px rgb(80 110 255 / 0.5); }
+.sky-map { display: block; width: 100%; height: auto; aspect-ratio: 1; font-family: var(--font-sans); }
+.sky-link { fill: none; stroke: rgb(157 180 255 / 0.28); stroke-width: 1.4; }
+.sky-follow { stroke: rgb(94 234 212 / 0.85); stroke-width: 3; }
+.sky-career { stroke: rgb(255 216 77 / 0.6); stroke-width: 2; }
+.sky-con { stroke-opacity: 0.45; stroke-width: 1; }
+.sky-hit { fill: transparent; }
+.sky-star { opacity: 0.9; }
+.sky-core { stroke: #fff; stroke-width: 2; }
+.sky-r.is-career .sky-core { stroke: #ffd84d; }
+.sky-word { fill: rgb(220 228 255 / 0.62); font-size: 15px; text-anchor: middle; }
+.sky-word.is-shared { fill: #fff; font-weight: 600; }
+.sky-title { fill: #fff; font-size: 19px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #04040d; stroke-width: 4px; }
+.sky-r { cursor: pointer; }
+.sky-r:hover .sky-con, .sky-r:focus-visible .sky-con { stroke-opacity: 1; stroke-width: 2; }
+.sky-r:hover .sky-word, .sky-r:focus-visible .sky-word { fill: #fff; }
+.sky-r:focus-visible { outline: none; }
+.sky-r:focus-visible .sky-core { stroke: #ffd84d; stroke-width: 4; }
+.sky-goal text { fill: #ffd84d; font-size: 24px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: #04040d; stroke-width: 5px; }
+.sky-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 16px; font-size: 13px; color: var(--ink-2); }
+.sky-key::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; background: #9db4ff; }
+.sky-key.is-gold::before { background: #e0b400; }
+.sky-key.is-follow::before { background: #14b8a6; }
+.sky-todo h2 { margin: 0 0 8px; font-size: 16px; }
+.sky-todo ul { margin: 0; padding-left: 18px; }
+.sky-todo li + li { margin-top: 4px; }
+@media (max-width: 640px) {
+  .sky-stage { border-radius: 12px; margin: 0 -8px; }
+}

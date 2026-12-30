@@ -55,7 +55,7 @@ export default function Promo() {
         onPlaying={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      <button type="button" data-slot="promo" className="promo-hit" onClick={press} aria-label={loud ? "소리 끄기" : "소리 켜고 처음부터 보기"}>
+      <button type="button" data-slot="promo" className="promo-hit" onClick={press} aria-label={loud ? "소리 끄기" : "소리 켜기, 처음부터 보기"}>
         {!playing && (
           <span className="promo-play">
             <Play aria-hidden />

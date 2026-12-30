@@ -127,7 +127,7 @@ export default function CalendarView({ items, exams: first, today }: { items: Ca
                   data-pick={d === pick ? "" : undefined}
                 >
                   <button type="button" className="cal-num" aria-label={`${md(d)} ${list.length ? `${list.length}개` : "없음"}`} aria-pressed={d === pick} onClick={() => setPick(d)}>
-                    <span>{view === "week" ? `${HEAD[(new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7]} ${Number(d.slice(8))}` : Number(d.slice(8))}</span>
+                    <span aria-hidden>{view === "week" ? `${HEAD[(new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7]} ${Number(d.slice(8))}` : Number(d.slice(8))}</span>
                     {list.length > 0 && (
                       <span className="cal-dots" aria-hidden>
                         {list.slice(0, 4).map((i) => (

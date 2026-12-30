@@ -12,6 +12,7 @@ import Time from "@/components/Time";
 import AutoRefresh from "@/components/AutoRefresh";
 import { classReports } from "@/lib/teacher";
 import OverlapClusters from "@/components/OverlapClusters";
+import FeedbackTrackRate from "@/components/FeedbackTrackRate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "수업 | 글자리" };
@@ -171,6 +172,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                               <Link href={`/classes/${c.id}/feedback/${r.docId}`} className="btn-sm">
                                 {r.notes ? `피드백 ${r.notes}` : "피드백 쓰기"}
                               </Link>
+                              <FeedbackTrackRate docId={r.docId} />
                             </td>
                           </>
                         ) : (

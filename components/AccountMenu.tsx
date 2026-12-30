@@ -109,7 +109,7 @@ export default function AccountMenu({ name, email }: { name: string; email: stri
         }}
       >
         <Avatar name={name} />
-        <span>{name}</span>
+        <span aria-hidden>{name}</span>
       </button>
     </div>
   );

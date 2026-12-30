@@ -20,6 +20,8 @@ import { laterFiles } from "@/lib/laterFiles";
 import ActionForm from "@/components/ActionForm";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { deleteDoc, renameDoc, setDue } from "@/app/actions";
+import FeedbackTrack from "@/components/FeedbackTrack";
+import { feedbackList } from "@/lib/feedbackTrack";
 
 // 문서 화면에서 쓸 때 받는 창 (components/Later.tsx). 화면이 다 뜨면 받아만 둔다
 /** 받은 양식의 칸마다 안내 (lib/formFit.ts). 없거나 깨졌으면 빈 것 */
@@ -85,6 +87,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
             {!teacher && <span id="doc-title-how" hidden>Enter나 F2로 이름 바꾸기</span>}
             {teacher && <span className="ui-pill">보기 전용</span>}
             {!teacher && <OverlapNote docId={doc.id} title={doc.title} />}
+            <FeedbackTrack docId={doc.id} teamId={doc.team_id} readOnly={teacher} initial={feedbackList(doc.id)} />
           </>
         }
         actions={

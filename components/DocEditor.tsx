@@ -1052,7 +1052,7 @@ export default function DocEditor({
                 </button>
                 <button type="button" className="tool ai-btn" aria-label="쓰던 AI로 쓰기" title="쓰던 AI로 쓰기" onClick={() => setOther({})}>
                   <Bot size={20} strokeWidth={1.75} />
-                  <span>AI</span>
+                  <span aria-hidden>AI</span>
                 </button>
               </span>
             )}
@@ -1068,7 +1068,7 @@ export default function DocEditor({
                 </button>
                 <button type="button" className="tool cite-btn" aria-label="참고문헌 정리" data-tip="참고문헌 정리" onClick={openCite}>
                   <BookMarked size={20} strokeWidth={1.75} />
-                  <span>참고</span>
+                  <span aria-hidden>참고</span>
                 </button>
               </span>
             )}
