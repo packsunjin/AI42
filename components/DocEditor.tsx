@@ -40,8 +40,9 @@ import { toast } from "./Toast";
 import { isBlank } from "@/lib/request";
 import LabLog from "./LabLog";
 import { refsRange } from "@/lib/cite";
+import SectionClaim, { useSectionClaim } from "./SectionClaim"; // 같이 쓰기 (A)
 
-type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai" | "lab";
+type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai" | "lab" | "team";
 /** 알림·완성본에서 주소 끝 #id 로 오면 그 묶음이 든 탭을 연다 */
 const HASH_TAB: Record<string, Tab> = { "#comments": "talk", "#suggestions": "talk", "#spell": "check", "#rubric": "check", "#sources": "check" };
 const WIDE = "(min-width: 981px)";
@@ -114,6 +115,7 @@ export default function DocEditor({
   actions?: React.ReactNode; // 위 줄 오른쪽: 다른 화면, ⋯
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
+  const claim = useSectionClaim({ docId, meId, readOnly, ta }); // 같이 쓰기 (A): 칸마다 있는 사람, 맡은 칸, 남의 칸 고치기 전에 묻기
   const [early] = useState(tapped);
   const [status, setStatus] = useState(OPENING);
   const ready = status !== OPENING; // 그 전에 친 글자는 저장되지 않으므로 막아 둔다
@@ -993,6 +995,7 @@ export default function DocEditor({
     ["check", "점검"],
     ["origin", "근거"],
     ["space", "우주"],
+    ["team", "같이", claim.others] as [Tab, string, number], // 같이 쓰기 (A)
     ...(readOnly ? [] : [["ai", "AI"] as [Tab, string]]),
     ...(labOn ? [["lab", "일지"] as [Tab, string]] : []),
   ];
@@ -1479,6 +1482,11 @@ export default function DocEditor({
             <LabLog docId={docId} teamId={teamId} active={tab === "lab"} readOnly={readOnly} meName={meName} onTable={putLab} />
           </div>
         )}
+        {/* 같이 쓰기 (A) */}
+        <div className="doc-tab" role="tabpanel" id="pane-team" aria-labelledby="tab-team" hidden={tab !== "team"}>
+          <SectionClaim docId={docId} meId={meId} text={plain} readOnly={readOnly} state={claim} onGo={goTo} />
+          {claim.askBox}
+        </div>
         <div className="doc-tab" role="tabpanel" id="pane-ai" aria-labelledby="tab-ai" hidden={tab !== "ai"}>
           {!readOnly && (
             <AiPanel
