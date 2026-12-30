@@ -35,7 +35,7 @@ ol.topics > li > details[open] > summary .tp-fold { transform: rotate(180deg); c
 /* 펼친 주제 */
 .tp-body { display: grid; gap: 14px; padding: 4px 0 18px; }
 .tp-facts { display: grid; gap: 2px; margin: 0; border-radius: var(--r-ctl); overflow: hidden; }
-.tp-facts > div { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 10px 14px; background: var(--sheet); }
+.tp-facts > div { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 10px 14px; background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
 .tp-facts dt { font-size: 13px; font-weight: 650; color: var(--muted); line-height: 1.65; }
 .tp-facts dd { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
 .tp-facts .tp-point { background: color-mix(in srgb, var(--star) 8%, var(--paper)); }
