@@ -11,6 +11,7 @@ import { KEY_STORAGE } from "@/lib/galaxyClient";
 import { standardOf, updatedLabel } from "@/lib/standards";
 import { clean, isNo, isUnsure, isYes } from "@/lib/tone";
 import { MODEL_URL, polish, warm } from "@/lib/polishClient";
+import { formal } from "@/lib/tone";
 import { sendLearn } from "@/lib/learnClient";
 import LearnAsk from "./LearnAsk";
 import { lazyView } from "./Later";
@@ -83,7 +84,7 @@ export default function GapPanel({
       for (const a of Object.values(answers).map((x) => x.trim())) {
         if (!a || sent.current.has(a) || isNo(a) || isYes(a)) continue;
         sent.current.add(a);
-        void polish(a).then((p) => p && setSmooth((s) => ({ ...s, [a]: p })));
+        void polish(a).then((p) => p && setSmooth((s) => ({ ...s, [a]: formal(p) })));
       }
     }, 400);
     return () => clearTimeout(t);
