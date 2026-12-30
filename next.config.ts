@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Yjs 는 한 벌만: 묶음(서버 액션·API)마다 따로 실리면 메모리 문서가 다른 벌로 만들어져 친 글이 안 합쳐진다
+  serverExternalPackages: ["yjs"],
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },
