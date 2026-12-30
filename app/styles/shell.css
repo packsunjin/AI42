@@ -17,7 +17,7 @@ body.is-app { --top: 0px; background: var(--app-bg); }
   .app-fold:hover { background: var(--grid-soft); color: var(--ink); }
   .app-side a:active, .app-fold:active { background: var(--grid); }
   .app-side .bell-count { margin-left: auto; }
-  .app-side-label { margin: 16px 10px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .app-side-label { margin: 16px 10px 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
   .app-teams a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .app-teams i { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
   .app-teams .app-new { color: var(--muted); }
@@ -42,7 +42,7 @@ body.is-app { --top: 0px; background: var(--app-bg); }
 @media (max-width: 1023px) {
   body.is-app { --bottom: calc(56px + env(safe-area-inset-bottom)); } /* 바닥 여백은 main 이 --bottom 으로 둔다 */
   .app-tabs { position: fixed; inset: auto 0 0 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--bottom); padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--grid); box-sizing: border-box; }
-  .app-tabs a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); font-size: 11px; font-weight: 600; text-decoration: none; }
+  .app-tabs a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; }
   .app-tabs a[aria-current="page"] { color: var(--ink); }
   .app-tabs .bell-count { position: absolute; top: 4px; left: calc(50% + 4px); }
 }
@@ -51,7 +51,7 @@ body.is-app { --top: 0px; background: var(--app-bg); }
 body:has(main[data-full]) :is(.app-side, .app-tabs) { display: none; }
 body.is-app:has(main[data-full]) { --bottom: 0px; padding-left: 0; }
 
-.bell-count { position: static; box-shadow: none; display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; box-sizing: border-box; }
+.bell-count { position: static; box-shadow: none; display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; line-height: 18px; text-align: center; box-sizing: border-box; }
 .ui-banner.carry { flex-wrap: wrap; }
 .ui-banner.carry form { flex-wrap: wrap; gap: 8px; margin: 0; }
 

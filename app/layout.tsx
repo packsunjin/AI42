@@ -12,6 +12,7 @@ import "./styles/public.css";
 import "./styles/origin.css";
 import "./styles/record.css";
 import "./styles/learn.css";
+import "./styles/read.css";
 import { currentUser } from "@/lib/auth";
 import { memberColor } from "@/components/Avatar";
 import AppNav from "@/components/AppNav";

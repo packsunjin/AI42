@@ -1012,7 +1012,7 @@ export default function DocEditor({
                   </i>
                   <span>{x.title.length > 14 ? x.title.slice(0, 13) + "…" : x.title}</span>
                   <small className={x.limit && x.all > x.limit.max ? "over" : undefined}>
-                    {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : "비어 있음"}
+                    {x.limit ? `${x.all}/${x.limit.max === Infinity ? `${x.limit.min}+` : x.limit.max}자` : x.chars > 0 ? `${x.chars.toLocaleString()}자` : ""}
                   </small>
                 </button>
               ))}

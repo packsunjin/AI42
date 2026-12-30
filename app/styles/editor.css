@@ -6,7 +6,7 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
 /* 위 줄 */
 .doc-bar { top: var(--top); gap: 6px; }
 .doc-bar .ui-pill { flex: none; }
-.doc-bar .status-pill { flex: none; min-width: 0; gap: 6px; padding: 0 4px; background: none; font-size: 13px; font-weight: 500; color: var(--muted); }
+.doc-bar .status-pill { flex: none; min-width: 0; gap: 6px; padding: 0 4px; background: none; font-size: 14px; font-weight: 500; color: var(--muted); }
 .doc-bar .presence { flex: none; }
 .doc-bar .presence small { display: none; }
 .doc-views { display: flex; align-items: center; gap: 2px; }
@@ -32,7 +32,7 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
 .doc-page .paper-bar .paper-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; width: auto; margin: 0; padding: 2px 0; overflow-x: auto; scrollbar-width: none; }
 .doc-page .paper-bar .paper-tools::-webkit-scrollbar { display: none; }
 .doc-page .paper-tools > select { margin-left: 12px !important; }
-.doc-page .paper-tools .counter { flex: none; min-width: 0; margin-left: auto; padding-left: 16px; text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.doc-page .paper-tools .counter { flex: none; min-width: 0; margin-left: auto; padding-left: 16px; text-align: right; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .doc-page .paper-tools .flag-btn { flex: none; }
 .doc-page .paper-bar .doc-outline { display: flex; align-items: center; gap: 0; width: auto; margin: 0 -12px; padding: 4px 12px 2px; border: 0; border-top: 1px solid var(--grid-soft); overflow-x: auto; scrollbar-width: none; }
 .doc-page .paper-bar .doc-outline::-webkit-scrollbar { display: none; }
