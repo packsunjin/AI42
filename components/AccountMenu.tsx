@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { Bell, CircleHelp, CreditCard, LogOut, Settings } from "lucide-react";
+import { Bell, CircleHelp, CreditCard, LogOut, Route, Settings } from "lucide-react";
 import Avatar from "./Avatar";
 import { logout } from "@/app/actions";
 
@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/settings", label: "설정", Icon: Settings },
   { href: "/settings?s=notify", label: "알림 설정", Icon: Bell },
   { href: "/settings?s=plan", label: "요금제", Icon: CreditCard },
+  { href: "/story", label: "내 탐구 흐름", Icon: Route },
   { href: "/help", label: "도움말", Icon: CircleHelp },
 ];
 
@@ -21,7 +22,7 @@ export default function AccountMenu({ name, email }: { name: string; email: stri
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
   const path = usePathname() ?? "";
-  const here = path === "/settings" || path.startsWith("/me");
+  const here = path === "/settings" || path.startsWith("/me") || path === "/story";
 
   useEffect(() => setOpen(false), [path]);
 

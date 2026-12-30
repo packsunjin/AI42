@@ -102,6 +102,8 @@ body.is-app:has(main.home) { background: #fff; }
 .home-chips button { min-height: 34px; padding: 0 14px; border: 1px solid var(--grid); border-radius: 999px; background: #fff; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
 .home-chips button:hover { background: var(--grid-soft); }
 .home-chips button[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--ink) 10%, #fff); color: var(--ink); font-weight: 650; }
+.home-chips a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--grid); border-radius: 999px; background: #fff; color: var(--ink-2); font-size: 14px; font-weight: 500; text-decoration: none; }
+.home-chips a:hover { background: var(--grid-soft); }
 .home-links { display: flex; justify-content: center; gap: 16px; margin: 0 0 24px; font-size: 14px; }
 .home-links a { color: var(--muted); font-weight: 600; text-decoration: none; }
 .home-links a:hover { color: var(--ink); text-decoration: underline; }

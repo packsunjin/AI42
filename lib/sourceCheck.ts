@@ -114,6 +114,19 @@ function titleOf(html: string): string {
   return unent(t).replace(/\s+/g, " ").trim().slice(0, 200);
 }
 
+/** 페이지의 저자·연도·실린 곳 (논문 페이지의 citation_*, 기사 페이지의 og·article 태그) */
+function metaOf(html: string): Pick<Checked, "year" | "authors" | "journal" | "site"> {
+  const metas = (k: string) =>
+    [...html.matchAll(new RegExp(`<meta\\b[^>]*\\b(?:property|name)\\s*=\\s*["']${k}["'][^>]*>`, "gi"))]
+      .map((m) => m[0].match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i))
+      .map((m) => (m ? unent(m[1] ?? m[2]).trim() : ""))
+      .filter(Boolean);
+  const date = metas("citation_publication_date")[0] ?? metas("citation_date")[0] ?? metas("article:published_time")[0] ?? metas("dc.date")[0] ?? "";
+  const year = Number(date.match(/(19|20)\d\d/)?.[0]) || undefined;
+  const authors = [...metas("citation_author"), ...(metas("citation_author").length ? [] : metas("author"))].filter((a) => a.length <= 60 && !/^https?:/.test(a)).slice(0, 20);
+  return { year, authors, journal: metas("citation_journal_title")[0], site: metas("og:site_name")[0] };
+}
+
 /** 열고, 돌려보내면 따라가서(5번까지) 무엇이 나오는지 */
 async function open(s: Source): Promise<Omit<Checked, "key">> {
   const doi = !!s.doi;
@@ -147,18 +160,27 @@ async function open(s: Source): Promise<Omit<Checked, "key">> {
     if (g.code >= 400) return { status: "locked" };
     let title = "";
     let year = 0;
+    let meta: Pick<Checked, "year" | "authors" | "journal" | "site"> = {}; // 참고문헌 정리(lib/cite.ts)가 쓴다
     if (/json/i.test(g.type)) {
       try {
         const j = JSON.parse(g.body);
         title = String([j.title].flat()[0] ?? "").replace(/<[^>]+>/g, "").trim();
         year = Number(j.issued?.["date-parts"]?.[0]?.[0]) || 0;
+        const authors = (Array.isArray(j.author) ? j.author : [])
+          .map((a: { given?: string; family?: string; literal?: string; name?: string }) => a.literal ?? a.name ?? [a.given, a.family].filter(Boolean).join(" "))
+          .filter(Boolean)
+          .slice(0, 20);
+        meta = { year: year || undefined, authors, journal: String([j["container-title"]].flat()[0] ?? j.publisher ?? "").trim() || undefined };
       } catch {}
-    } else if (g.body) title = titleOf(g.body);
+    } else if (g.body) {
+      title = titleOf(g.body);
+      meta = metaOf(g.body);
+    }
     if (!title) return { status: "open", why: /pdf/i.test(g.type) ? "PDF 파일이에요." : undefined };
     const ys = yearsIn(s.text);
-    if (year && ys.length && !ys.includes(year)) return { status: "differ", title, why: `연도가 달라요. 실제로는 ${year}년이에요.` };
+    if (year && ys.length && !ys.includes(year)) return { status: "differ", title, why: `연도가 달라요. 실제로는 ${year}년이에요.`, ...meta };
     const fits = titleFits(s.text, title);
-    return { status: fits === null ? "open" : fits ? "ok" : "differ", title };
+    return { status: fits === null ? "open" : fits ? "ok" : "differ", title, ...meta };
   }
   return { status: "down", why: "다른 주소로 너무 많이 넘겨요." };
 }

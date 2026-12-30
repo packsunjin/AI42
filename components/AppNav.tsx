@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, GraduationCap, Home, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
+import { Bell, ChevronDown, GraduationCap, Home, Lightbulb, Menu, PanelLeft, Plug, Plus, Search, SquarePen } from "lucide-react";
 import Logo from "./Logo";
 import AccountMenu from "./AccountMenu";
 import BellCount, { useUnread } from "./Bell";
@@ -18,7 +18,7 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
   const path = usePathname() ?? "";
   const unread = useUnread(initial);
   const on = (href: string, exact = false) => (exact ? path === href : path === href || path.startsWith(href + "/")) ? ("page" as const) : undefined;
-  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기", "/notifications": "알림", "/classes": "수업", "/help": "도움말" }[path];
+  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기", "/notifications": "알림", "/classes": "수업", "/topics": "주제 찾기", "/help": "도움말" }[path];
   const alarm = unread ? `알림 ${unread}개 안 읽음` : "알림";
   const [open, setOpen] = useState(false);
   const side = useRef<HTMLElement>(null);
@@ -180,6 +180,9 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
         </Link>
         <Link href="/classes" aria-current={on("/classes")} data-tip="수업">
           <GraduationCap size={16} aria-hidden /> <span>수업</span>
+        </Link>
+        <Link href="/topics" aria-current={on("/topics")} data-tip="주제 찾기">
+          <Lightbulb size={16} aria-hidden /> <span>주제 찾기</span>
         </Link>
         <p className="app-side-label">모둠</p>
         <div className="app-teams">

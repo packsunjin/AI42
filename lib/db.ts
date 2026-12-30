@@ -409,3 +409,17 @@ export function get<T>(sql: string, ...params: Param[]): T | undefined {
   const r = db.prepare(sql).get(...params);
   return r ? ({ ...r } as T) : undefined;
 }
+
+// ── 실험 일지 (참고문헌·실험 일지 묶음). 문서마다 한 줄 메모, 수치, 사진. lib/labLog.ts ──
+db.exec(`CREATE TABLE IF NOT EXISTS lab_notes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id     INTEGER NOT NULL,
+  user_id    INTEGER NOT NULL,
+  at         TEXT NOT NULL,
+  memo       TEXT NOT NULL DEFAULT '',
+  value      TEXT NOT NULL DEFAULT '',
+  unit       TEXT NOT NULL DEFAULT '',
+  photo      TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS lab_notes_doc ON lab_notes(doc_id, at)");

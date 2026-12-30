@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listTeams } from "@/lib/teams";
+import { listDocs } from "@/lib/docs";
 import { DEEDS, summarySentence, teamReport, type MemberReport } from "@/lib/contrib";
 import CopyButton from "@/components/CopyButton";
 
@@ -33,11 +34,12 @@ export default async function RecordPage() {
           <ChevronLeft size={22} aria-hidden />
         </Link>
         <h1>내 활동 모음</h1>
-        {mine.length > 1 && (
-          <div className="ui-actions">
-            <CopyButton text={mine.map(textOf).join("\n\n")} label="전체 복사" />
-          </div>
-        )}
+        <div className="ui-actions">
+          <Link href="/story" className="btn-sm">
+            내 탐구 흐름
+          </Link>
+          {mine.length > 1 && <CopyButton text={mine.map(textOf).join("\n\n")} label="전체 복사" />}
+        </div>
       </div>
       {mine.length === 0 ? (
         <p className="ui-sheet ui-empty">기록이 없어요</p>
@@ -62,6 +64,18 @@ export default async function RecordPage() {
                 </div>
               ))}
             </dl>
+            {listDocs(t.id).length > 0 && (
+              <>
+                <h3>선생님께 낼 활동 요약</h3>
+                <ul className="rec-facts">
+                  {listDocs(t.id).map((d) => (
+                    <li key={d.id}>
+                      <Link href={`/me/summary/${d.id}`}>{d.title}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             {r.facts.length > 0 && (
               <>
                 <h3>내가 겪은 것</h3>

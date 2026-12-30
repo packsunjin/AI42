@@ -7,7 +7,7 @@ export type Status =
   | "ok" | "open" | "differ" | "locked" | "down" | "gone" | "nosite" | "nodoi" | "inside" // 서버가 열어 보고
   | "ai" | "bare" | "book" | "thin"; // 열 주소가 없어서 글만 보고
 export type Source = { key: string; line: number; text: string; url?: string; doi?: string; status?: Status };
-export type Checked = { key: string; status: Status; title?: string; why?: string };
+export type Checked = { key: string; status: Status; title?: string; why?: string; year?: number; authors?: string[]; journal?: string; site?: string };
 
 /** [이름, 할 일, 0 괜찮음 | 1 직접 볼 것 | 2 고칠 것] */
 export const SAY: Record<Status, [string, string, 0 | 1 | 2]> = {

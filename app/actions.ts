@@ -512,3 +512,23 @@ export async function refundOrder(orderId: string, _: FormState): Promise<FormSt
   revalidatePath(`/teams/${order.team_id}/pass`);
   return error ? { error } : { message: "환불했어요. 카드사에 따라 3~7일 뒤에 반영돼요." };
 }
+
+/* ---------- 희망 진로, 주제 찾기 (lib/topics.ts) ---------- */
+
+/** 희망 진로 두 개까지. users.career 에 "의학, 컴퓨터공학"처럼 (키워드 우주의 진로 별도 같은 칸) */
+export async function setCareers(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const list = [...new Set([str(form, "c1"), str(form, "c2")].map((x) => x.replace(/[,，]/g, " ").trim().slice(0, 18)).filter(Boolean))];
+  const v = list.join(", ");
+  db.prepare("UPDATE users SET career = ? WHERE id = ?").run(v, user.id);
+  revalidatePath("/settings");
+  revalidatePath("/topics");
+  return { message: v ? "저장했어요." : "지웠어요.", values: { c1: list[0] ?? "", c2: list[1] ?? "" } };
+}
+
+/** 주제 찾기에서 고른 모둠에 그 제목으로 보고서 */
+export async function topicDoc(_: FormState, form: FormData): Promise<FormState> {
+  const team = Number(str(form, "team"));
+  if (!team) return { error: "모둠을 골라 주세요." };
+  return createDoc(team, _, form);
+}

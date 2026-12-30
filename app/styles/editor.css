@@ -124,3 +124,29 @@ html[data-dragging], html[data-dragging] * { cursor: col-resize !important; user
   .doc-bar .doc-manage > summary { width: 40px; height: 40px; }
   .doc-page .paper-tools .counter { padding-left: 10px; }
 }
+
+/* 위 줄의 다른 화면: 아이콘만 */
+.doc-views a { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+.doc-bar .ui-appbar-title[tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+/* 참고문헌 정리 */
+.cite-in { width: 100%; font: inherit; font-size: 16px; }
+.cite-opts { align-items: center; gap: 12px; margin: 8px 0; }
+.cite-out { margin: 8px 0; padding-left: 20px; overflow-wrap: anywhere; }
+.cite-out li { margin: 6px 0; }
+.cite-out small { display: block; color: var(--muted); }
+
+/* 실험 일지 (옆 칸, 폰에서 한 손으로) */
+.lab { display: grid; gap: 12px; }
+.lab-form { display: grid; gap: 8px; }
+.lab-form input:not([type=file]) { min-width: 0; min-height: 44px; font-size: 16px; }
+.lab-row { display: flex; gap: 6px; align-items: center; }
+.lab-row input[aria-label="값"] { flex: 2; }
+.lab-row input[aria-label="단위"] { flex: 1; }
+.lab-row button, .lab-pic { flex: none; min-height: 44px; }
+.lab-pic { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.lab-picked { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.lab-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; }
+.lab-list time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lab-memo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lab-list img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }

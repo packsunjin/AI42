@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { lazyView } from "./Later";
-import { Bot, ImageIcon, ListChecks, MessageSquare, PanelRightClose, PanelRightOpen, Pencil, Table2, TriangleAlert, X } from "lucide-react";
+import { BookMarked, Bot, FlaskConical, ImageIcon, ListChecks, MessageSquare, PanelRightClose, PanelRightOpen, Pencil, Table2, TriangleAlert, X } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, writeHint, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
@@ -38,8 +38,10 @@ import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
 import { renameDoc, setDocKind } from "@/app/actions";
 import { toast } from "./Toast";
 import { isBlank } from "@/lib/request";
+import LabLog from "./LabLog";
+import { refsRange } from "@/lib/cite";
 
-type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai";
+type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai" | "lab";
 /** 알림·완성본에서 주소 끝 #id 로 오면 그 묶음이 든 탭을 연다 */
 const HASH_TAB: Record<string, Tab> = { "#comments": "talk", "#suggestions": "talk", "#spell": "check", "#rubric": "check", "#sources": "check" };
 const WIDE = "(min-width: 981px)";
@@ -59,6 +61,7 @@ function tapped(): [number, number] | null {
 const TableDialog = lazyView(() => import("./TableDialog"));
 const PhotoDialog = lazyView(() => import("./PhotoDialog"));
 const OtherAi = lazyView(() => import("./OtherAi"));
+const CiteDialog = lazyView(() => import("./CiteDialog"));
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -120,6 +123,7 @@ export default function DocEditor({
   const [pick, setPick] = useState("report");
   const place = ["setuk", "autonomy", "club", "career", "behavior"].indexOf(kind === "selfeval" ? "setuk" : kindOf(kind).id);
   const record = place >= 0; // 생기부에 옮겨 적는 글: 글자 수 한도가 있고 표나 사진은 못 넣는다
+  const labOn = !record && ["experiment", "inquiry", "report", "free"].includes(kind); // 실험 일지 탭
   const [preset, setPreset] = useState(record ? place : BYTE_PRESETS.length - 1);
   const limit = BYTE_PRESETS[preset].bytes;
   const [flags, setFlags] = useState<Flag[]>([]);
@@ -847,6 +851,41 @@ export default function DocEditor({
     setTimeout(() => showLine((ta.current?.value ?? "").slice(0, edit[0] + (edit[2].startsWith("\n") ? 1 : 0)).split("\n").length - 1, false), 60);
   }
 
+  // 참고문헌 정리 (lib/cite.ts): 참고 칸에 있는 줄을 들고 열고, 정리한 줄로 그 칸을 바꾼다. 칸이 없으면 AI 활용 내역 앞(없으면 끝)에 만든다
+  const [cite, setCite] = useState<string | null>(null);
+  function openCite() {
+    const lines = (ta.current?.value ?? "").split("\n");
+    const r = refsRange(lines, [...headingLines(lines.join("\n"))]);
+    setCite(r ? lines.slice(r[1], r[2]).filter((l) => l.trim()).join("\n") : "");
+  }
+  function putRefs(refs: string[]) {
+    setCite(null);
+    const now = ta.current?.value ?? "";
+    const lines = now.split("\n");
+    const heads = [...headingLines(now)].sort((a, b) => a - b);
+    const r = refsRange(lines, heads);
+    const off = (i: number) => lines.slice(0, i).reduce((n, l) => n + l.length + 1, 0);
+    const body = refs.join("\n");
+    let edit: Edit;
+    if (r && r[2] > r[1]) edit = [off(r[1]), off(r[2] - 1) + lines[r[2] - 1].length, body];
+    else if (r) edit = [off(r[0]) + lines[r[0]].length, off(r[0]) + lines[r[0]].length, "\n" + body];
+    else {
+      const ai = heads.find((h) => /AI 활용/.test(lines[h]));
+      edit = ai !== undefined ? [off(ai), off(ai), `참고 자료\n${body}\n\n`] : [now.length, now.length, `${now.endsWith("\n") || !now ? "" : "\n"}${now.trim() ? "\n" : ""}참고 자료\n${body}\n`];
+    }
+    gapEdit.current?.put([edit]);
+    toast(`참고문헌 ${refs.length}개를 정리했어요`);
+    setTimeout(() => showLine((ta.current?.value ?? "").slice(0, edit[0] + 1).split("\n").length - 1, false), 60);
+  }
+  /** 실험 일지를 표로: 표 넣기와 같은 길로 결과 칸 끝에 */
+  function putLab(text: string) {
+    if (!text) return;
+    caret.current = null;
+    putBlock(text);
+    toast("결과 칸에 표를 넣었어요");
+    if (!window.matchMedia(WIDE).matches) setSheet(false);
+  }
+
   // 배경 그림: 소제목 띠, 쓴 사람 색, 빈 곳 밑줄. 글자는 투명하고 위의 textarea 글자와 정확히 겹친다.
   const backdrop = useMemo(() => {
     let pos = 0;
@@ -955,6 +994,7 @@ export default function DocEditor({
     ["origin", "근거"],
     ["space", "우주"],
     ...(readOnly ? [] : [["ai", "AI"] as [Tab, string]]),
+    ...(labOn ? [["lab", "일지"] as [Tab, string]] : []),
   ];
 
   return (
@@ -964,6 +1004,12 @@ export default function DocEditor({
         data-naming={naming || undefined}
         data-edit={readOnly ? undefined : ""}
         onClick={(e) => !readOnly && !naming && (e.target as Element).closest(".ui-appbar-title") && setNaming(true)}
+        onKeyDown={(e) => {
+          // 제목에 초점을 두고 Enter 나 F2 로도 이름 바꾸기
+          if (readOnly || naming || !(e.key === "Enter" || e.key === "F2") || !(e.target as Element).closest(".ui-appbar-title")) return;
+          e.preventDefault();
+          setNaming(true);
+        }}
       >
         {head}
         {naming && (
@@ -1016,6 +1062,10 @@ export default function DocEditor({
                   <ImageIcon size={20} strokeWidth={1.75} />
                   <span>사진</span>
                 </button>
+                <button type="button" className="tool cite-btn" aria-label="참고문헌 정리" data-tip="참고문헌 정리" onClick={openCite}>
+                  <BookMarked size={20} strokeWidth={1.75} />
+                  <span>참고</span>
+                </button>
               </span>
             )}
             <span className="tool-set" role="group" aria-label="보기">
@@ -1054,6 +1104,12 @@ export default function DocEditor({
                 <ListChecks size={20} strokeWidth={1.75} aria-hidden />
                 <span>점검</span>
               </button>
+              {labOn && (
+                <button type="button" className="tool" onClick={() => show("lab")}>
+                  <FlaskConical size={20} strokeWidth={1.75} aria-hidden />
+                  <span>일지</span>
+                </button>
+              )}
             </span>
             {flags.length > 0 && (
               <button type="button" className="flag-btn" aria-expanded={showFlags} onClick={() => setShowFlags((v) => !v)}>
@@ -1223,6 +1279,7 @@ export default function DocEditor({
       {dialog?.mode === "photo" && (
         <PhotoDialog docId={docId} teamId={teamId} start={dialog.block?.t === "photo" ? dialog.block : null} onSave={putBlock} onRemove={() => putBlock("")} onClose={() => setDialog(null)} />
       )}
+      {cite !== null && <CiteDialog docId={docId} start={cite} onSave={putRefs} onClose={() => setCite(null)} />}
       {other && (
         <OtherAi
           docId={docId}
@@ -1417,6 +1474,11 @@ export default function DocEditor({
             }}
           />
         </div>
+        {labOn && (
+          <div className="doc-tab" role="tabpanel" id="pane-lab" aria-labelledby="tab-lab" hidden={tab !== "lab"}>
+            <LabLog docId={docId} teamId={teamId} active={tab === "lab"} readOnly={readOnly} meName={meName} onTable={putLab} />
+          </div>
+        )}
         <div className="doc-tab" role="tabpanel" id="pane-ai" aria-labelledby="tab-ai" hidden={tab !== "ai"}>
           {!readOnly && (
             <AiPanel

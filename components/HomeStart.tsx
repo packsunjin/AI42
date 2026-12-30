@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { createTeam, startHome, type FormState } from "@/app/actions";
 
@@ -61,6 +62,7 @@ export default function HomeStart({ name, team }: { name: string; team: boolean 
               {label}
             </button>
           ))}
+          <Link href="/topics">주제 찾기</Link>
         </div>
       )}
     </section>

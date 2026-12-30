@@ -3,7 +3,7 @@ import { blockLines, isMarker } from "./blocks";
 import { BLANK_WORD, HEADING_STYLE, headingLines, limitOf } from "./docView";
 import { fillFrame, fitJosa, jong } from "./josa";
 import { numbersIn } from "./spoken";
-import { standardOf, type Need } from "./standards";
+import { NEED, standardOf, type Need } from "./standards";
 import { amountOf, clean, parse, toNoun, toReason, toSentence, toneOf, WHEN, type Tone } from "./tone";
 
 /*
@@ -471,8 +471,9 @@ export function findGaps(text: string, kind: string, hidden: ReadonlySet<string>
   // 이런 글에 꼭 있어야 하는데 어디에도 없는 것
   // 기준표가 있으면 기준표의 것을 먼저 묻고, "선생님이 정한 조건"은 묻지 않는다
   const needs = more.length ? [...more, ...std.needs.filter((n) => n.id !== "rule" && !more.some((m) => m.id === n.id))] : std.needs;
+  const own = careerNeeds(kind).filter((n) => !needs.some((m) => m.id === n.id));
   if (body.replace(/\s/g, "").length >= 120)
-    for (const need of needs) {
+    for (const need of [...needs, ...own]) {
       const said = need.has.test(body) || [...hits.keys()].some((r) => COVERS[r] === need.id); // 글에 있거나, 문장에서 이미 물었다
       // 그 칸이 비어 있으면 "비어 있는 칸"으로 묻는다
       if (said || secs.some((s) => s.title && (bodyOf(s) ? need.title : need.where)?.test(s.title))) continue;
@@ -613,3 +614,43 @@ export function uniqueEdit(text: string, [from, to, next]: Edit) {
 /** AI가 이은 문장에 원래 문장에도 답에도 없던 숫자가 있으면 알려 준다 */
 export const newNumbers = (source: string, out: string) =>
   [...new Set(out.match(/\d+(?:[.,]\d+)*/g) ?? [])].filter((n) => !source.includes(n));
+
+/* ---------- 진로 연결, 후속 탐구 (주제 찾기와 같이: lib/topics.ts) ---------- */
+
+/** 설정이나 주제 찾기에서 이 브라우저에 둔 희망 진로 (lib/topics.ts 의 CAREER_KEY). 서버에서는 "" */
+function myCareer() {
+  try {
+    return (globalThis.localStorage?.getItem("ai42-career") ?? "").split(/\s*,\s*/)[0].trim();
+  } catch {
+    return "";
+  }
+}
+
+/** 탐구 글에 진로와 이어지는 말, 다음에 할 일이 없으면 묻는다. 진로를 알면 묻는 말에 그 이름을 */
+const CAREER_KINDS = ["report", "inquiry", "experiment", "reading", "assessment", "setuk", "selfeval"];
+function careerNeeds(kind: string): (Omit<Need, "group"> & { group: 3 })[] {
+  if (!CAREER_KINDS.includes(kind)) return [];
+  const c = myCareer();
+  return [
+    {
+      id: "career",
+      // 진로 이름은 넣지 않는다: 서버(진로 모름)와 브라우저에서 빈 곳 수가 같게
+      has: /진로|장래|희망|되고 ?싶|꿈[이을은]|직업|전공|학과|분야(로|에서|에)|관심[이을]? ?(있|생|많|가)/,
+      why: "진로와 이어지는 말이 없어요",
+      ask: c ? fillFrame("이 탐구가 {}과/와 어떻게 이어지나요?", c) : "이 탐구가 내 진로와 어떻게 이어지나요?",
+      hint: c ? `예: ${c}에서도 이렇게 재고 비교하는 일이 있어요` : "예: 약의 농도를 맞추는 일과 닮았어요",
+      where: /진로|느낀|배운|달라|결론|생각/,
+      title: /진로/,
+      frame: "{}과/와 이어진다",
+      group: 3,
+    },
+    {
+      ...NEED.next,
+      has: /후속|다음에|앞으로|더 (알아|해|재) ?보|이어서|계획|싶|[볼할잴] 것이|[볼할잴] 것임/,
+      why: "후속 탐구가 없어요",
+      ask: c ? fillFrame("{} 쪽으로 하나만 더 알아본다면 뭘 해 볼래?", c) : "이어서 딱 하나만 더 해 본다면?",
+      hint: "예: 다른 농도로도 재 보기",
+      group: 3,
+    },
+  ];
+}

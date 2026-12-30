@@ -123,3 +123,8 @@
 .team-tabs a:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .team-tabs a[aria-current="page"] { background: color-mix(in srgb, var(--star) 15%, transparent); color: var(--ink); font-weight: 650; }
 .team-tabs a:focus-visible { outline: 2px solid var(--star); outline-offset: -2px; }
+
+/* 채팅의 "할 일에 넣음: … 빼기"는 한 줄: 할 일 글만 줄이고 단추는 남긴다 */
+.msg-task { flex-wrap: nowrap; max-width: 100%; }
+.msg-task-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-task button { flex: none; }

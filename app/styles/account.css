@@ -154,3 +154,13 @@ html[data-side="fold"] .acct-menu [role="menuitem"] { justify-content: flex-star
   :is(.set, .cls-sheet, .notice-list, .acc-head, .cal-links, #settings) :is(button.btn-sm, a.btn-sm, .btn) { min-height: 40px; }
 }
 .cls-empty { padding: 4px 0 8px; text-align: left; }
+
+/* 활동 요약, 내 탐구 흐름 */
+.summary textarea { font: inherit; }
+.summary-ask { color: var(--ink-2); font-size: 14px; }
+.summary-count[data-over] { color: var(--danger, #c62828); }
+.story-list { list-style: none; margin: 0; }
+.story-item + .story-item { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line, #e5e5e5); }
+.story-item h2 { margin: 2px 0 6px; font-size: 16px; }
+.story-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.story-link, .story-next { margin: 6px 0 0; font-size: 14px; }

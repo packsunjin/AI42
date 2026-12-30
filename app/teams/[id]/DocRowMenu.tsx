@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { deleteDoc, renameDoc } from "@/app/actions";
@@ -19,6 +20,9 @@ export default function DocRowMenu({ id, title, canDelete }: { id: number; title
         <button type="button" className="menu-link" onClick={() => (shut(), setRename(true))}>
           이름 바꾸기
         </button>
+        <Link href={`/me/summary/${id}`} className="menu-link">
+          활동 요약
+        </Link>
         {canDelete && (
           <form action={deleteDoc.bind(null, id)}>
             <ConfirmSubmit label="지우기" className="menu-link is-danger" question={`"${title}"을(를) 지울까요?`} />

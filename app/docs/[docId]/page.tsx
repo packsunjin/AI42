@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, Ellipsis } from "lucide-react";
+import { ChevronLeft, Ellipsis, FileText, MessagesSquare, Presentation } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentUser, requireUser } from "@/lib/auth";
@@ -53,13 +53,23 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
   const text = docText(doc.id);
   const members = listMembers(doc.team_id);
 
-  const views = (
-    <>
-      <Link href={`/docs/${doc.id}/paper`}>완성본</Link>
-      {!NO_DECK.includes(doc.kind) && <Link href={`/docs/${doc.id}/slides`}>발표</Link>}
-      <Link href={`/docs/${doc.id}/practice`}>질문 연습</Link>
-    </>
-  );
+  // 위 줄에는 아이콘만 (이름은 올리면 뜨고, 읽어 주기에는 그대로). ⋯ 안에는 글로
+  const VIEWS: [string, string, React.ReactNode][] = [
+    ["paper", "완성본", <FileText key="p" size={19} aria-hidden />],
+    ...(NO_DECK.includes(doc.kind) ? [] : [["slides", "발표", <Presentation key="s" size={19} aria-hidden />] as [string, string, React.ReactNode]]),
+    ["practice", "질문 연습", <MessagesSquare key="q" size={19} aria-hidden />],
+  ];
+  const views = (icons: boolean) =>
+    VIEWS.map(([path, name, icon]) =>
+      icons ? (
+        <Link key={path} href={`/docs/${doc.id}/${path}`} aria-label={name} data-tip={name}>
+          {icon}
+          <span className="sr-only">{name}</span>
+        </Link>
+      ) : (
+        <Link key={path} href={`/docs/${doc.id}/${path}`}>{name}</Link>
+      ),
+    );
 
   return (
     <main data-full className={isBlank(text) ? "doc-page doc-blank" : "doc-page"}>
@@ -70,16 +80,17 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
             <Link href={`/teams/${doc.team_id}`} className="ui-back" aria-label={team.name} data-tip={team.name}>
               <ChevronLeft size={22} aria-hidden />
             </Link>
-            <h1 className="ui-appbar-title" title={`${team.name}, ${kindOf(doc.kind).label}`}>{doc.title}</h1>
+            <h1 className="ui-appbar-title" title={`${team.name}, ${kindOf(doc.kind).label}`} tabIndex={teacher ? undefined : 0} aria-describedby={teacher ? undefined : "doc-title-how"}>{doc.title}</h1>
+            {!teacher && <span id="doc-title-how" hidden>Enter나 F2로 이름 바꾸기</span>}
             {teacher && <span className="ui-pill">보기 전용</span>}
           </>
         }
         actions={
           <>
-            <nav className="doc-views" aria-label="이 문서의 다른 화면">{views}</nav>
+            <nav className="doc-views" aria-label="이 문서의 다른 화면">{views(true)}</nav>
             {/* 볼 때만 들르는 기록과 문서 관리는 ⋯ 안에. 폰에서는 다른 화면도 여기 */}
             <Menu className="doc-manage" label={teacher ? "기록" : "문서 관리"} icon={<Ellipsis size={20} aria-hidden />}>
-              <nav className="menu-views" aria-label="다른 화면">{views}</nav>
+              <nav className="menu-views" aria-label="다른 화면">{views(false)}</nav>
               <Link href={`/docs/${doc.id}/history`} className="menu-link">
                 버전 기록
               </Link>

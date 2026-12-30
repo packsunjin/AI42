@@ -8,6 +8,7 @@ import { hasPass, PASS } from "@/lib/plan";
 import ActionForm from "@/components/ActionForm";
 import Avatar from "@/components/Avatar";
 import CalLink from "@/components/CalLink";
+import CareerForm from "@/components/CareerForm";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import LearnSwitch from "@/components/LearnSwitch";
 import MyNumber from "@/components/MyNumber";
@@ -146,6 +147,9 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
             <MyNumber />
           </li>
           <Go href="/classes" label="수업" meta="선생님" />
+          <li>
+            <CareerForm career={user.career} />
+          </li>
         </ul>
       </section>
     );

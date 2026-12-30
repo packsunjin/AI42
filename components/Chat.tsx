@@ -170,8 +170,10 @@ export default function Chat({
             {/* 이 말에서 뽑은 할 일 (lib/chatTask.ts) */}
             {m.made?.map((t) => (
               <span key={"m" + t.id} className="msg-task">
-                할 일에 넣음: <b>{t.title}</b>
-                {(t.who || t.due) && ` (${[t.who, t.due && `${dayOf(t.due)}까지`].filter(Boolean).join(", ")})`}
+                <span className="msg-task-text" title={t.title}>
+                  할 일에 넣음: <b>{t.title}</b>
+                  {(t.who || t.due) && ` (${[t.who, t.due && `${dayOf(t.due)}까지`].filter(Boolean).join(", ")})`}
+                </span>
                 {!readOnly && (
                   <button type="button" className="link-btn" onClick={() => undo(m, t, true)}>
                     빼기
@@ -181,7 +183,9 @@ export default function Chat({
             ))}
             {m.did?.map((t) => (
               <span key={"d" + t.id} className="msg-task done">
-                끝낸 일: <b>{t.title}</b>
+                <span className="msg-task-text" title={t.title}>
+                  끝낸 일: <b>{t.title}</b>
+                </span>
                 {!readOnly && (
                   <button type="button" className="link-btn" onClick={() => undo(m, t, false)}>
                     아직이야
