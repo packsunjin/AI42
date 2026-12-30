@@ -478,3 +478,39 @@ db.exec(`CREATE TABLE IF NOT EXISTS section_history (
   at      TEXT NOT NULL DEFAULT (datetime('now'))
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS section_history_doc ON section_history(doc_id, cell, id)");
+
+// ── 모둠 회의록 (lib/meeting.ts). attend: 참석한 사람 id "3,5". 할 일 줄로 만든 할 일은 tasks.meeting_id ──
+db.exec(`CREATE TABLE IF NOT EXISTS meetings (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  team_id    INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  day        TEXT NOT NULL,
+  attend     TEXT NOT NULL DEFAULT '',
+  decided    TEXT NOT NULL DEFAULT '',
+  todo       TEXT NOT NULL DEFAULT '',
+  next_day   TEXT NOT NULL DEFAULT '',
+  next_what  TEXT NOT NULL DEFAULT '',
+  created_by INTEGER NOT NULL,
+  updated_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS meetings_team ON meetings(team_id, day)");
+addColumn(db, "tasks", "meeting_id", "INTEGER");
+// ── 모둠 회의록 끝 ──
+
+// ── 독서 기록 (lib/reading.ts). 탐구로 읽은 책: 핵심 문장, 생긴 질문, 이어 쓴 보고서 (동기/근거) ──
+db.exec(`CREATE TABLE IF NOT EXISTS books (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL,
+  title      TEXT NOT NULL,
+  author     TEXT NOT NULL DEFAULT '',
+  quote      TEXT NOT NULL DEFAULT '',
+  question   TEXT NOT NULL DEFAULT '',
+  doc_id     INTEGER,
+  role       TEXT NOT NULL DEFAULT '',
+  read_on    TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS books_user ON books(user_id, id)");
+// ── 독서 기록 끝 ──

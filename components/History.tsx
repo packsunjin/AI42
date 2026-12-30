@@ -55,7 +55,7 @@ export default function History({ docId, cell, readOnly, onClose }: { docId: num
       ) : (
         <div className="cell-history">
           <ol className="ui-list cell-steps" aria-label="고친 때">
-            {steps.map((s) => (
+            {steps.map((s, i) => (
               <li key={s.id}>
                 <button type="button" className="ui-row cell-step" aria-current={s.id === sel?.id || undefined} onClick={() => (setPick(s.id), setSure(false))}>
                   {s.name ? <Avatar name={s.name} /> : <span className="avatar" aria-hidden />}
@@ -67,7 +67,7 @@ export default function History({ docId, cell, readOnly, onClose }: { docId: num
                       {s.name ?? "모둠원"}, {s.chars}자
                     </span>
                   </span>
-                  {same(s.text) ? <span className="ui-pill">지금</span> : s.label && <span className="ui-pill badge">{s.label}</span>}
+                  {i === 0 && same(s.text) ? <span className="ui-pill">지금</span> : s.label && <span className="ui-pill badge">{s.label}</span>}
                 </button>
               </li>
             ))}

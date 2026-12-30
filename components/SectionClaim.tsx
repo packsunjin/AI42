@@ -13,8 +13,8 @@ type Claim = { cell: string; id: number; name: string };
 type Ask = { cell: string; name: string; pos: number };
 
 const BEAT = 5000;
-// 글을 바꾸지 않는 키
-const MOVE = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Shift", "Control", "Alt", "Meta", "Escape", "Tab", "CapsLock"]);
+// 글을 바꾸는 이름 있는 키 (나머지 긴 이름은 화살표, F키 같은 것)
+const TYPE = new Set(["Enter", "Backspace", "Delete", "Process", "Unidentified", "Spacebar"]);
 
 /**
  * 같이 쓰기: 내가 있는 칸을 몇 초마다 알리고, 누가 어느 칸에 있는지와 맡은 칸을 받는다.
@@ -89,7 +89,8 @@ export function useSectionClaim({ docId, meId, readOnly, ta }: { docId: number; 
       setAsk({ cell: c.key, name: owner.name, pos });
     };
     const key = (e: KeyboardEvent) => {
-      if (MOVE.has(e.key) || ((e.ctrlKey || e.metaKey) && !["v", "x", "z", "y", "Backspace", "Delete"].includes(e.key))) return;
+      if (e.key.length > 1 && !TYPE.has(e.key)) return; // 화살표, F키 같은 것
+      if ((e.ctrlKey || e.metaKey || e.altKey) && !["v", "x", "z", "y", "Backspace", "Delete"].includes(e.key)) return;
       stop(e, true);
     };
     const input = (e: Event) => stop(e, false);

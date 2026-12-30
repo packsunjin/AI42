@@ -38,12 +38,19 @@ export function snapshot(docId: number, poster: number, here: { id: number; cell
     const b = base.cells.find((x) => x.key === key);
     return b ? bodyOf(base.text, b) : "";
   };
+  let editors: number[] | null = null;
+  const recent = () =>
+    (editors ??= all<{ user_id: number }>(
+      "SELECT user_id FROM doc_edits WHERE doc_id = ? AND created_at > datetime('now', '-2 minutes') GROUP BY user_id ORDER BY MAX(id) DESC",
+      docId,
+    ).map((r) => r.user_id));
   for (const c of cells) {
     const body = bodyOf(text, c);
     const prev = last.get(c.key);
     if (prev ? sameBody(prev.text, body) : sameBody(fromVersion(c.key), body)) continue;
     const inCell = here.filter((h) => h.cell === c.key).map((h) => h.id);
-    const who = inCell.includes(poster) ? poster : (inCell[0] ?? null);
+    // 그 칸에 있던 사람 가운데 방금 글을 고친 사람이 먼저
+    const who = recent().find((id) => inCell.includes(id)) ?? (inCell.includes(poster) ? poster : inCell[0]) ?? recent()[0] ?? null;
     if (prev && prev.fresh && prev.user_id === who && !prev.label) db.prepare("UPDATE section_history SET text = ?, at = datetime('now') WHERE id = ?").run(body, prev.id);
     else db.prepare("INSERT INTO section_history (doc_id, cell, user_id, text) VALUES (?, ?, ?, ?)").run(docId, c.key, who, body);
   }
@@ -73,10 +80,7 @@ export function timeline(docId: number, key: string): Step[] {
   const out: Step[] = [];
   for (const s of steps) {
     const prev = out[out.length - 1];
-    if (prev && sameBody(prev.text, s.text)) {
-      if (s.label && !prev.label) prev.label = s.label;
-      continue;
-    }
+    if (prev && sameBody(prev.text, s.text)) continue;
     out.push({ id: s.id, at: s.at, name: s.name, text: s.text, label: s.label, chars: s.text.replace(/\s/g, "").length });
   }
   return out.reverse();
