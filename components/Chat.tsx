@@ -9,6 +9,10 @@ import type { ChatMessage as Message, TaskChip } from "@/lib/events";
 
 /** "2026-12-30" → "12월 30일" */
 const dayOf = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
+const ms = (v: string) => Date.parse(v.replace(" ", "T") + "Z");
+/** 같은 사람이 5분 안에 이어 말하면 이름·시간을 한 번만 */
+const sameRun = (a: Message | undefined, b: Message) =>
+  !!a && a.user_id === b.user_id && !!a.via_ai === !!b.via_ai && ms(b.created_at) - ms(a.created_at) < 5 * 60e3;
 
 export default function Chat({
   teamId,
@@ -32,6 +36,9 @@ export default function Chat({
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [live, setLive] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [unseen, setUnseen] = useState(false); // 위를 읽는 중에 새 말이 옴
+  const atEnd = useRef(true);
   const logRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   // 글 끝이 "@김" 처럼 끝나면 부를 사람 고르기를 띄운다
@@ -79,24 +86,53 @@ export default function Chat({
     );
   }, [teamId, docId, refresh, router]);
 
-  useEffect(() => {
+  // 맨 아래를 보고 있거나 내가 보낸 말이면 내려가고, 위를 읽는 중이면 자리를 지킨다
+  const toEnd = () => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [messages.length]);
+    setUnseen(false);
+  };
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (atEnd.current || last?.user_id === meId) toEnd();
+    else setUnseen(true);
+  }, [messages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onScroll = () => {
+    const el = logRef.current;
+    if (!el) return;
+    atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    if (atEnd.current) setUnseen(false);
+  };
+  // 쓰는 칸은 글에 맞춰 늘어난다 (최대 높이는 CSS)
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + 2 + "px";
+  }, [text]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const body = text.trim();
-    if (!body) return;
+    if (!body || sending) return;
     setError("");
-    const res = await fetch(`/api/teams/${teamId}/messages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
-    });
-    const data = await res.json();
-    if (!res.ok) return setError(data.error ?? "보내지 못했어요.");
-    add(data.message);
-    setText("");
+    setSending(true);
+    setText(""); // 바로 비우고, 못 보내면 되살린다
+    try {
+      const res = await fetch(`/api/teams/${teamId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "보내지 못했어요.");
+      add(data.message);
+    } catch (err) {
+      setText((t) => t || body);
+      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "보내지 못했어요.");
+    } finally {
+      setSending(false);
+      boxRef.current?.focus();
+    }
   }
 
   return (
@@ -105,20 +141,23 @@ export default function Chat({
         <h2>채팅</h2>
         {!live && <span className="ui-pill">연결 중</span>}
       </div>
-      <div ref={logRef} className="chat-log">
+      <div ref={logRef} className="chat-log" onScroll={onScroll} role="log" aria-label="채팅 내용">
         {messages.length === 0 && (
           <p className="empty">메시지가 없어요.</p>
         )}
-        {messages.map((m) => (
+        {messages.map((m, i) => {
+          const cont = sameRun(messages[i - 1], m);
+          return (
           <p
             key={m.id}
             className={
               "msg" +
               (m.user_id === meId && !m.via_ai ? " mine" : "") +
-              (m.via_ai ? " ai" : "")
+              (m.via_ai ? " ai" : "") +
+              (cont ? " cont" : "")
             }
           >
-            <span className="who">
+            <span className={cont ? "who sr-only" : "who"}>
               {m.user_id === meId ? "나" : m.user_name}
               {m.via_ai ? "의 AI" : ""}
               <small>
@@ -149,8 +188,14 @@ export default function Chat({
               </span>
             ))}
           </p>
-        ))}
+          );
+        })}
       </div>
+      {unseen && (
+        <button type="button" className="chat-new btn-sm" onClick={toEnd}>
+          새 메시지
+        </button>
+      )}
       {!readOnly && (
         <form onSubmit={send} className="composer">
           {picks.length > 0 && (
@@ -194,10 +239,12 @@ export default function Chat({
               }
             }}
           />
-          <button type="submit">보내기</button>
+          <button type="submit" disabled={sending || !text.trim()}>
+            보내기
+          </button>
         </form>
       )}
-      {error && <p role="alert" className="ui-meta">{error}</p>}
+      {error && <p role="alert" className="ui-meta chat-err">{error}</p>}
     </section>
   );
 }

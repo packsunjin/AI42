@@ -42,7 +42,13 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
 .doc-page .doc-side { position: sticky; top: calc(var(--top) + 72px); display: block; max-height: calc(100dvh - var(--top) - 88px); overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; border-radius: var(--r-panel); background: var(--paper); }
 .doc-side-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px; margin: 0 -20px; padding: 0 12px 0 20px; background: var(--paper); border-bottom: 1px solid var(--grid); }
 .doc-side-head .ui-tabs { flex: 1; min-width: 0; margin: 0 0 -1px; border: 0; }
-.doc-side-close { display: none; }
+.doc-side-close { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; }
+/* 접은 옆 칸: 글 칸만 읽기 좋은 너비로 가운데 */
+.only-wide { display: inline-flex; }
+@media (min-width: 981px) {
+  .doc-page .doc-layout[data-fold] { grid-template-columns: minmax(0, 960px); justify-content: center; }
+  .doc-page .doc-layout[data-fold] > .doc-side { display: none; }
+}
 .doc-tab { padding-top: 4px; }
 .doc-tab:empty::before { content: attr(data-empty); display: block; padding: 32px 0; text-align: center; font-size: 14px; color: var(--muted); }
 /* 탭 안의 묶음은 판이 아니라 구분선으로 */
@@ -61,6 +67,7 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
   .doc-page .doc-layout { display: block; padding: 0; }
   .doc-page .paper { border-radius: 0; }
   .only-sm { display: inline-flex !important; }
+  .only-wide { display: none !important; }
   .doc-page .doc-side { display: none; }
   .doc-page .doc-side[data-open] { position: fixed; z-index: 90; inset: auto 0 0 0; top: auto; display: block; max-height: 80dvh; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgb(23 26 51 / 0.18); }
   .doc-side-head { margin: 0 -16px; padding: 0 4px 0 16px; }

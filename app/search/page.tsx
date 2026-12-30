@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { KINDS, search } from "@/lib/search";
 
@@ -42,7 +43,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   <ul className="ui-list">
                     {of.map((h, i) => (
                       <li key={i}>
-                        <a href={h.link} className="ui-row">
+                        <Link href={h.link} className="ui-row">
                           <span className="ui-row-main">
                             <span className="ui-row-title">
                               <Marked text={h.title} q={q} />
@@ -54,7 +55,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                             )}
                           </span>
                           <span className="ui-meta">{h.team}</span>
-                        </a>
+                        </Link>
                       </li>
                     ))}
                   </ul>

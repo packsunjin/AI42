@@ -54,6 +54,18 @@ export default function ChatDock({
     addEventListener("hashchange", go);
     return () => removeEventListener("hashchange", go);
   }, [docked]);
+  const fab = useRef<HTMLButtonElement>(null);
+  // Esc 로 닫고 채팅 단추로 돌아간다
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector(".mention-pick")) return;
+      setOpen(false);
+      fab.current?.focus();
+    };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [open]);
   function toggle() {
     setOpen((o) => !o);
     setUnread(0);
@@ -71,7 +83,7 @@ export default function ChatDock({
         </button>
         <Chat teamId={teamId} docId={docId} meId={meId} initial={initial} readOnly={readOnly} names={names} refresh={!docId} />
       </div>
-      <button type="button" className="chat-fab" aria-expanded={open} onClick={toggle}>
+      <button ref={fab} type="button" className="chat-fab" aria-expanded={open} onClick={toggle} title="채팅">
         <MessageCircle size={22} aria-hidden />
         <span>채팅</span>
         {unread > 0 && <b aria-label={`새 메시지 ${unread}개`}>{unread > 99 ? "99+" : unread}</b>}

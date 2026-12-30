@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeywordMap from "./KeywordMap";
 import { lazyView } from "./Later";
-import { Bot, ImageIcon, ListChecks, MessageSquare, Pencil, Table2, TriangleAlert, X } from "lucide-react";
+import { Bot, ImageIcon, ListChecks, MessageSquare, PanelRightClose, PanelRightOpen, Pencil, Table2, TriangleAlert, X } from "lucide-react";
 import { filledOf, headingLines, ownersOf, sections } from "@/lib/docView";
 import { againIn, applyEdits, editsFor, findGaps, fromBack, ruleOf, spaced, uniqueEdit, writeHint, type Edit, type Extra, type Gap } from "@/lib/gaps";
 import GapPanel, { type Filled } from "./GapPanel";
@@ -161,7 +161,51 @@ export default function DocEditor({
   // 옆 칸 탭. 넓은 화면에서는 늘 보이고, 폰에서는 sheet 가 참일 때 아래에서 올라온다
   const [tab, setTab] = useState<Tab>(readOnly ? "talk" : "gaps");
   const [sheet, setSheet] = useState(false);
-  const show = (t: Tab) => (setTab(t), setSheet(true));
+  // 넓은 화면에서 옆 칸 접기. 이 기기에 남긴다 (Ctrl+\)
+  const [fold, setFold] = useState(false);
+  const opener = useRef<Element | null>(null); // 폰에서 옆 칸을 닫으면 눌렀던 단추로 돌아간다
+  const show = (t: Tab) => {
+    if (!sheet) opener.current = document.activeElement;
+    setTab(t);
+    setSheet(true);
+    setFold(false);
+  };
+  const closeSide = () => {
+    setSheet(false);
+    if (window.matchMedia(WIDE).matches) setFold(true);
+    else (opener.current as HTMLElement | null)?.focus?.();
+  };
+  useEffect(() => {
+    try {
+      setFold(localStorage.getItem("doc-side") === "0");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      if (fold) localStorage.setItem("doc-side", "0");
+      else localStorage.removeItem("doc-side");
+    } catch {}
+  }, [fold]);
+  // Esc: 폰의 옆 칸을 닫는다 (창이 떠 있으면 창이 먼저). Ctrl/Cmd+\: 넓은 화면의 옆 칸을 접고 편다
+  const sideKeys = useRef((_: KeyboardEvent) => {});
+  sideKeys.current = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "\\" && window.matchMedia(WIDE).matches) {
+      e.preventDefault();
+      setFold((f) => !f);
+    } else if (e.key === "Escape" && sheet && !e.defaultPrevented && !document.querySelector("dialog[open]")) {
+      e.preventDefault();
+      closeSide();
+    }
+  };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => sideKeys.current(e);
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
+  }, []);
+  // 폰에서 옆 칸이 올라오면 고른 탭에 초점
+  useEffect(() => {
+    if (sheet && !window.matchMedia(WIDE).matches) document.querySelector<HTMLElement>(".doc-side [role=tab][aria-selected=true]")?.focus();
+  }, [sheet]);
   const link = useRef<{ settle: () => Promise<boolean>; apply: (update: Uint8Array) => void }>(null);
   // 표와 사진 (lib/blocks.ts). at: 고치는 표의 원래 글. 비어 있으면 새로 넣는다
   const [dialog, setDialog] = useState<{ mode: "table" | "photo"; block: Block | null; at: string } | null>(null);
@@ -507,6 +551,14 @@ export default function DocEditor({
     el.closest("main")?.classList.toggle("doc-blank", empty);
     if (!empty) setStart(false); // 쓰기 시작하면 "어떻게 시작할까요?"도 걷는다
   }, [ready, count.chars]);
+  // 넓은 화면에서 열리면 바로 쓸 수 있게 글 끝에 커서 (다른 칸에 이미 초점이 있으면 그대로)
+  useEffect(() => {
+    const el = ta.current;
+    if (!ready || !el || readOnly || !window.matchMedia(WIDE).matches) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [ready, readOnly]);
 
   // 커서를 따라간다: 인용할 글, 표 넣을 자리, 누른 빈 곳.
   // React의 onSelect는 휴대폰에서 손잡이로 고른 글과, 화면이 준비되기 전에 누른 자리를 놓친다
@@ -853,7 +905,7 @@ export default function DocEditor({
         <Presence teamId={teamId} docId={docId} meId={meId} />
         {actions}
       </header>
-    <div className="doc-layout">
+    <div className="doc-layout" data-fold={fold || undefined}>
       <div className="paper">
         <div className="paper-bar">
           {/* 도구는 한 줄: 채우기(빈 곳, AI), 넣기(표, 사진), 보기(우주, 쓴 사람), 폰에서는 옆 칸 열기, 끝에 글자 수 */}
@@ -902,6 +954,14 @@ export default function DocEditor({
                 </button>
               )}
             </span>
+            {fold && (
+              <span className="tool-set only-wide" role="group" aria-label="옆 칸">
+                <button type="button" className="tool side-open" title={"옆 칸 열기 (Ctrl+\\)"} onClick={() => setFold(false)}>
+                  <PanelRightOpen size={20} strokeWidth={1.75} aria-hidden />
+                  <span>옆 칸</span>
+                </button>
+              </span>
+            )}
             <span className="tool-set only-sm" role="group" aria-label="옆 칸">
               <button type="button" className="tool" onClick={() => show("talk")}>
                 <MessageSquare size={20} strokeWidth={1.75} aria-hidden />
@@ -1096,19 +1156,34 @@ export default function DocEditor({
         />
       )}
       {/* 옆 칸: 탭 하나에 한 가지. 안 보이는 탭도 그대로 두어서 (hidden) 하던 것이 남는다. 폰에서는 아래에서 올라온다 */}
-      {sheet && <div className="doc-scrim" aria-hidden onClick={() => setSheet(false)} />}
+      {sheet && <div className="doc-scrim" aria-hidden onClick={closeSide} />}
       <aside className="rail doc-side" data-open={sheet || undefined} aria-label="옆 칸">
         <div className="doc-side-head">
-          <div className="ui-tabs" role="tablist" aria-label="옆 칸">
+          <div
+            className="ui-tabs"
+            role="tablist"
+            aria-label="옆 칸"
+            onKeyDown={(e) => {
+              // 화살표, Home, End 로 탭 옮기기
+              const i = tabs.findIndex(([id]) => id === tab);
+              const j = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[e.key];
+              if (j === undefined) return;
+              e.preventDefault();
+              const id = tabs[(j + tabs.length) % tabs.length][0];
+              setTab(id);
+              document.getElementById(`tab-${id}`)?.focus();
+            }}
+          >
             {tabs.map(([id, label, n]) => (
-              <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} onClick={() => setTab(id)}>
+              <button key={id} type="button" role="tab" id={`tab-${id}`} tabIndex={tab === id ? 0 : -1} aria-selected={tab === id} aria-controls={`pane-${id}`} onClick={() => setTab(id)}>
                 {label}
                 {n ? <span className="ui-num">{n}</span> : null}
               </button>
             ))}
           </div>
-          <button type="button" className="icon-btn doc-side-close" aria-label="옆 칸 닫기" onClick={() => setSheet(false)}>
-            <X size={20} aria-hidden />
+          <button type="button" className="icon-btn doc-side-close" aria-label="옆 칸 닫기" title={"옆 칸 닫기 (Ctrl+\\)"} onClick={closeSide}>
+            <PanelRightClose className="only-wide" size={20} aria-hidden />
+            <X className="only-sm" size={20} aria-hidden />
           </button>
         </div>
         <div className="doc-tab" role="tabpanel" id="pane-gaps" aria-labelledby="tab-gaps" hidden={tab !== "gaps"}>

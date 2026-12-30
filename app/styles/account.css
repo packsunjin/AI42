@@ -16,6 +16,8 @@ button.acc-row-btn:not([data-slot])[type="submit"]:hover { background: none; }
 button.acc-row-btn:hover .ui-row-title { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 숫자 로그인 */
+.my-code:empty { display: none; }
+.my-number > .ui-meta { margin: 0 0 8px; }
 .my-code strong { display: block; padding: 4px 0 2px; font-size: 32px; font-weight: 750; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 
 /* 컴퓨터는 옆 메뉴가 있어서 내 계정으로 가는 뒤로 단추를 숨긴다 */

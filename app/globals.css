@@ -3876,7 +3876,6 @@ html.in-space .galaxy:not(.space .galaxy, .share-space .galaxy) * { animation: n
 
 /* ---------- 내 계정, 초대 ---------- */
 @layer components {
-  .my-number { display: grid; justify-items: start; gap: 12px; margin-top: 14px; }
   .my-number strong { font-size: clamp(44px, 14vw, 64px); font-weight: 800; line-height: 1.1; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--ink); }
   .my-number p { margin: 0; }
   .auth-card .banner { margin-bottom: 18px; }
@@ -4211,8 +4210,8 @@ button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 
   /* 채팅에서 뽑은 할 일: 말풍선 아래 한 줄 */
   .msg-task { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 4px 4px 0; font-size: 12px; color: var(--ink-2); }
-  .msg-task::before { content: ""; flex: none; width: 11px; height: 11px; border: 1.5px solid var(--star); border-radius: 3px; }
-  .msg-task.done::before { background: var(--star); }
+  .msg-task::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--star); }
+  .msg-task.done::before { content: "✓"; width: auto; height: auto; background: none; color: var(--star-2); font-weight: 700; }
   .msg-task b { color: var(--ink); }
   .msg-task button { min-height: 0; padding: 2px 2px; border: 0; background: none; color: var(--star-2); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
   .msg-task button:hover { background: none; color: var(--ink); }

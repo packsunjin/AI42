@@ -17,7 +17,8 @@
   .team-space { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
   .team-chat { position: sticky; top: calc(var(--top) + 16px); }
   .chat-dock[data-docked] .chat-pane { border: 0; border-radius: var(--r-panel); box-shadow: none; background: var(--paper); }
-  .chat-dock[data-docked] .chat-log { height: calc(100dvh - var(--top) - 200px); min-height: 320px; }
+  /* 처음 화면에서 쓰는 칸까지 보이게 (머리·탭 높이만큼 뺌) */
+  .chat-dock[data-docked] .chat-log { height: calc(100dvh - var(--top) - 310px); min-height: 280px; }
 }
 .team-main { min-width: 0; }
 
@@ -25,6 +26,12 @@
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: 0 0 8px; }
 .chat-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .chat-dock.open .chat-head { padding-right: 40px; }
+.chat-box { position: relative; }
+.msg.cont { margin-top: -6px; }
+.composer textarea { max-height: 160px; overflow-y: auto; }
+.composer button[type="submit"]:disabled { opacity: 0.45; cursor: default; }
+.chat-new { position: absolute; left: 50%; bottom: 76px; z-index: 2; transform: translateX(-50%); }
+.chat-err { margin: 6px 0 0; }
 .chat-fab { bottom: calc(var(--bottom) + 16px + env(safe-area-inset-bottom)); }
 .chat-dock.open .chat-pane { bottom: calc(var(--bottom) + 82px + env(safe-area-inset-bottom)); }
 @media (max-width: 640px) { .chat-dock.open .chat-pane { bottom: var(--bottom); } }

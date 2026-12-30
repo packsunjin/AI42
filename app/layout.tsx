@@ -28,6 +28,9 @@ import Ready from "@/components/Ready";
 import GuestNav from "@/components/GuestNav";
 import { CALM_FIRST, HOLD_SUBMIT } from "@/lib/first";
 
+/** 접어 둔 왼쪽 줄은 그리기 전에 접는다 (components/AppNav.tsx) */
+const SIDE_FIRST = `try{if(localStorage.getItem("geuljari-side")==="fold")document.documentElement.dataset.side="fold"}catch(e){}`;
+
 export const metadata: Metadata = {
   title: "글자리: 무임승차 없는 모둠 과제",
   description:
@@ -52,6 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: CALM_FIRST }} />
         <script dangerouslySetInnerHTML={{ __html: HOLD_SUBMIT }} />
+        <script dangerouslySetInnerHTML={{ __html: SIDE_FIRST }} />
       </head>
       <body className={user ? "is-app" : undefined}>
         <ScrollTop />
