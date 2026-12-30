@@ -155,3 +155,6 @@ body.is-app:has(main.home) { background: #fff; }
 .app-side .app-team-menu a:hover { background: var(--grid-soft); }
 html[data-side="fold"] .app-team-more, html[data-side="fold"] .app-team-menu { display: none; }
 html[data-side="fold"] .app-team-row > a { padding: 0; }
+
+/* 모둠이 없을 때 큰 칸 아래 탐구 주제(선택) */
+.home-topic { display: block; width: 100%; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--grid); border-radius: 14px; font: inherit; font-size: 15px; resize: vertical; background: var(--paper); }

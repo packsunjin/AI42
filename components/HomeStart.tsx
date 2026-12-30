@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { createTeam, startHome, type FormState } from "@/app/actions";
 
@@ -16,6 +16,8 @@ export default function HomeStart({ name, team }: { name: string; team: boolean 
   const [state, act, pending] = useActionState<FormState, FormData>(team ? startHome : createTeam, undefined);
   const [kind, setKind] = useState(state?.values?.kind ?? "");
   const [q, setQ] = useState(state?.values?.q ?? state?.values?.name ?? "");
+  const [up, setUp] = useState(false); // 준비 전에는 단추를 막지 않는다
+  useEffect(() => setUp(true), []);
   return (
     <section className="home-start" id="start" aria-labelledby="start-h">
       <h1 id="start-h">{name}님, 오늘은 뭘 쓸까요?</h1>
@@ -34,11 +36,23 @@ export default function HomeStart({ name, team }: { name: string; team: boolean 
           required
         />
         <input type="hidden" name="kind" value={kind} />
-        <button type="submit" aria-label={team ? "만들기" : "모둠 만들기"} disabled={pending || !q.trim()}>
+        <button type="submit" aria-label={team ? "만들기" : "모둠 만들기"} disabled={up && (pending || !q.trim())}>
           <ArrowUp size={20} aria-hidden />
           {!team && <span className="sr-only">모둠 만들기</span>}
         </button>
       </form>
+      {!team && (
+        <textarea
+          className="home-topic"
+          form="new"
+          name="description"
+          rows={2}
+          maxLength={500}
+          aria-label="탐구 주제 (선택)"
+          placeholder="탐구 주제 (선택)"
+          defaultValue={state?.values?.description ?? ""}
+        />
+      )}
       {state?.error && <p role="alert">{state.error}</p>}
       {team && (
         <div className="home-chips" role="group" aria-label="종류">
