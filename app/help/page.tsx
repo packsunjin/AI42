@@ -1,3 +1,4 @@
+import "next/link"; // 속도: 이 화면 묶음에 Link를 넣는다 (없으면 Next.js가 위쪽 화면의 JS를 같이 실어 보낸다)
 import { FAQ } from "@/lib/faq";
 
 export const metadata = { title: "도움말 | 글자리" };

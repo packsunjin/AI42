@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { setCareers } from "@/app/actions";
-import { CAREER_KEY, CAREERS, careersOf } from "@/lib/topics";
+import { CAREER_KEY, CAREERS, careersOf } from "@/lib/careers";
 
 /** 이 브라우저의 빈 곳 찾기가 진로 이름으로 묻게 (lib/gaps.ts) */
 export function CareerSync({ career }: { career: string }) {

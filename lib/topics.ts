@@ -8,11 +8,9 @@ import { fillFrame, fitJosa } from "./josa";
 
 export const SUBJECTS = ["통합과학", "생명과학", "화학", "물리학", "지구과학", "수학", "국어", "영어", "사회", "정보"] as const;
 
-export const CAREERS = [
-  "의학", "간호", "약학", "수의학", "생명공학", "컴퓨터공학", "인공지능", "전자공학", "기계공학", "건축",
-  "환경공학", "화학공학", "천문우주", "경영", "경제", "법학", "정치외교", "교육", "심리학", "사회복지",
-  "언론", "디자인", "어문학", "식품영양", "체육",
-];
+// 진로 목록은 lib/careers.ts (설정 화면의 진로 칸이 주제 데이터 전체를 받지 않게)
+import { CAREERS } from "./careers";
+export { CAREERS, CAREER_KEY, careersOf } from "./careers";
 
 export const LEVELS = ["쉬움", "보통", "어려움"] as const;
 
@@ -360,12 +358,6 @@ const parse = (s: string, subject = "", career = ""): Topic => {
   return { title, how, next, level, days, need, point, subject, career };
 };
 
-/** 이 브라우저에 둔 진로 (lib/gaps.ts 가 같은 이름으로 읽는다) */
-export const CAREER_KEY = "ai42-career";
-
-/** 저장된 진로 글("의학, 컴퓨터공학")을 두 개까지 */
-export const careersOf = (s: string | null | undefined) =>
-  [...new Set((s ?? "").split(/\s*[,，/]\s*/).map((x) => x.trim()).filter(Boolean))].slice(0, 2);
 
 /** 직접 쓴 진로("의사", "프로그래머")도 가까운 것을 찾는다 */
 const ALIAS: [RegExp, string][] = [
