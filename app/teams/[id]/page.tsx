@@ -131,6 +131,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                         {t ? t.head : "열기"}
                       </Link>
                     )}
+                    {!teacher && d.creator_id !== user.id && <Link href={`/docs/${d.id}/peer`} className="btn btn-sm doc-peer">친구 읽기</Link>}
                     {!teacher && <DocRowMenu id={d.id} title={d.title} canDelete={role === "owner" || d.creator_id === user.id} />}
                   </div>
                 </li>

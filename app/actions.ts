@@ -565,3 +565,41 @@ export async function addPlan(teamId: number, docId: number, rows: { title: stri
   revalidatePath("/teams");
   return null;
 }
+
+// ── 친구 읽기 (lib/peerRead.ts): 칸마다 의견, 다 읽으면 한 일로 ──
+export async function peerNote(docId: number, index: number, title: string, kind: string, body: string): Promise<{ error: string } | { note: import("@/lib/peerRead").PeerNote }> {
+  const { addPeerNote } = await import("@/lib/peerRead");
+  const doc = getDoc(docId);
+  const user = doc ? await teamWriter(doc.team_id) : null;
+  if (!doc || !user) return { error: "모둠원만 의견을 남길 수 있어요." };
+  const res = addPeerNote(doc, user.id, Number(index), String(title), kind as import("@/lib/peerRead").PeerKind, String(body ?? ""));
+  if (typeof res === "string") return { error: res };
+  return { note: res };
+}
+
+export async function peerFinish(docId: number, read: number): Promise<{ error: string } | { title: string }> {
+  const { finishPeerRead } = await import("@/lib/peerRead");
+  const doc = getDoc(docId);
+  const user = doc ? await teamWriter(doc.team_id) : null;
+  if (!doc || !user) return { error: "모둠원만 읽을 수 있어요." };
+  const title = finishPeerRead(doc, user.id, Math.max(0, Math.min(200, Number(read) || 0)));
+  revalidatePath(`/teams/${doc.team_id}/contrib`);
+  return { title };
+}
+
+/* ── 선생님: 한 번에 피드백 (lib/teacher.ts). 소제목마다 단 말을 그 소제목을 인용한 피드백 댓글로 ── */
+export async function sendTeacherFeedback(classId: number, docId: number, items: { quote: string; body: string }[]): Promise<{ sent: number } | { error: string }> {
+  const user = await requireUser();
+  const { classDoc } = await import("@/lib/teacher");
+  const { addComment } = await import("@/lib/collab");
+  const doc = classFor(classId, user.id) ? classDoc(classId, docId) : null;
+  if (!doc || roleIn(doc.team_id, user.id) !== "teacher") return { error: "이 보고서에 피드백을 남길 수 없어요." };
+  const list = (Array.isArray(items) ? items : []).slice(0, 40).map((x) => ({ quote: String(x?.quote ?? "").slice(0, 300), body: String(x?.body ?? "").trim() })).filter((x) => x.body);
+  if (!list.length) return { error: "남길 말을 적어 주세요." };
+  for (const x of list) {
+    const res = addComment(doc, user.id, x.body, x.quote, false);
+    if (typeof res === "string") return { error: res };
+  }
+  revalidatePath(`/classes/${classId}`);
+  return { sent: list.length };
+}

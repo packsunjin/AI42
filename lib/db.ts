@@ -426,3 +426,16 @@ db.exec("CREATE INDEX IF NOT EXISTS lab_notes_doc ON lab_notes(doc_id, at)");
 
 // ── 일정 짜기 (lib/schedule.ts). 일정으로 넣은 할 일이면 그 문서. 두 번 넣지 않으려고 ──
 addColumn(db, "tasks", "plan_doc", "INTEGER");
+
+// ── 면접 준비 (lib/interview.ts). 질문마다 내 답과 표시 (자신 있음 ok / 다시 보기 again) ──
+db.exec(`CREATE TABLE IF NOT EXISTS interview_answers (
+  user_id  INTEGER NOT NULL,
+  qid      TEXT NOT NULL,
+  question TEXT NOT NULL,
+  answer   TEXT NOT NULL DEFAULT '',
+  mark     TEXT NOT NULL DEFAULT '',
+  seconds  INTEGER NOT NULL DEFAULT 0,
+  tries    INTEGER NOT NULL DEFAULT 1,
+  at       TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, qid)
+)`);

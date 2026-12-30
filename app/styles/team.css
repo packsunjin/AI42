@@ -128,3 +128,42 @@
 .msg-task { flex-wrap: nowrap; max-width: 100%; }
 .msg-task-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-task button { flex: none; }
+
+/* ── 친구 읽기 (/docs/[id]/peer): 한 칸씩 읽고 카드로 의견. 폰에서도 단추는 44px 이상 ── */
+.peer { max-width: 680px; margin: 0 auto; padding-bottom: 96px; display: grid; gap: 16px; }
+.peer-prog { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.peer-prog .ui-bar { flex: 1; }
+.peer-at { color: var(--muted); font-weight: 500; }
+.peer-sec { padding: 20px; border: 1px solid var(--grid); border-radius: var(--r-panel); background: var(--paper); touch-action: pan-y; }
+.peer-sec h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
+.peer-who { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.peer-body { white-space: pre-wrap; line-height: 1.75; font-size: 16px; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.peer-mine { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.peer-mine li, .peer-sum li li { padding: 8px 12px; border-radius: var(--r-ctl); background: var(--sheet); }
+.peer-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; background: var(--grid-soft); color: var(--ink-2); }
+.peer-tag.is-ask { background: var(--ai-soft); color: var(--ai); }
+.peer-tag.is-proof { background: var(--hl-soft); color: #8a6400; }
+.peer-tag.is-good { background: var(--ok-soft); color: var(--ok); }
+.peer-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.peer-card { display: grid; gap: 4px; min-height: 64px; padding: 10px 12px; border: 1px solid var(--grid); border-radius: var(--r-ctl); background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.peer-card b { font-size: 13px; color: var(--ink-2); }
+.peer-card span { font-size: 15px; font-weight: 600; }
+.peer-card:hover { border-color: var(--ink-2); }
+.peer-card[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.peer-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.peer-write { display: flex; gap: 8px; align-items: stretch; }
+.peer-write textarea { flex: 1; min-height: 48px; resize: vertical; font-size: 16px; }
+.peer-write .btn { min-height: 48px; }
+.peer-nav { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--sheet) 30%); }
+.peer-nav .btn { flex: 1; min-height: 52px; font-size: 16px; justify-content: center; }
+.peer-end h2 { margin: 8px 0 0; font-size: 22px; }
+.peer-count { margin: 0; font-weight: 600; color: var(--ink-2); }
+.peer-deed { margin: 0; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.peer-sum { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.peer-sum ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.doc-peer { white-space: nowrap; }
+@media (max-width: 640px) {
+  .peer-cards { grid-template-columns: 1fr; }
+  .peer-card { min-height: 52px; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+  .peer-sec { padding: 16px; }
+}

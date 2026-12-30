@@ -72,6 +72,8 @@ export function myPart(docId: number, userId: number) {
     titles: mine.map((p) => p.title.replace(/\s*[([].*$/, "").replace(/^\(?\d{1,2}[.)](?!\d)\s*/, "").replace(/[:：]$/, "")).filter(Boolean),
     text: mine.length ? mine.map((p) => p.text).join("\n") : typed,
     chars: runs.filter((r) => r.userId === userId).reduce((n, r) => n + r.text.replace(/\s/g, "").length, 0),
+    /** 사람이 친 글자 (양식·주제에서 미리 채운 글, 서버가 넣은 글은 빼고) */
+    typed: runs.filter((r) => r.userId !== null).reduce((n, r) => n + r.text.replace(/\s/g, "").length, 0),
   };
 }
 
@@ -230,7 +232,7 @@ export function myCheck(userId: number, career: string) {
     const base = p.text.replace(/\s/g, "").length >= 30 ? p.text : p.all;
     const ss = sentencesOf(base);
     const said = ss.join(" ");
-    const total = p.all.replace(/\s/g, "").length;
+    const total = p.typed; // 미리 채운 양식 글은 누구 몫도 아니다
     rows.push({
       id: i.id,
       title: i.title,

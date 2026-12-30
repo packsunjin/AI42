@@ -10,14 +10,19 @@ import CopyButton from "@/components/CopyButton";
 import Dday from "@/components/Dday";
 import Time from "@/components/Time";
 import AutoRefresh from "@/components/AutoRefresh";
+import { classReports } from "@/lib/teacher";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "수업 | 글자리" };
 
-export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClassPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ late?: string }> }) {
   const user = await requireUser();
   const c = classFor(Number((await params).id), user.id);
   if (!c) notFound();
+  const onlyLate = (await searchParams).late === "1";
+  const reports = classReports(c.id, user.id);
+  const lateTeams = reports.filter((t) => t.late).length;
+  const shown = onlyLate ? reports.filter((t) => t.late) : reports;
   const live = liveSession(c.id);
   const board = classBoard(c.id);
   const past = sessions(c.id);
@@ -35,6 +40,9 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             코드 <code>{c.code}</code>
           </span>
           <CopyButton text={c.code} />
+          <Link href={`/classes/${c.id}/notes`} className="btn-sm">
+            세특 초안
+          </Link>
           <form action={toggleClass.bind(null, c.id)}>
             <button type="submit">{live ? "수업 끝" : "수업 시작"}</button>
           </form>
@@ -95,6 +103,87 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
           </ul>
         )}
       </section>
+
+      {reports.some((t) => t.rows.length) && (
+        <section className="ui-sheet" id="reports">
+          <div className="ui-sheet-head">
+            <h2>보고서 한눈에</h2>
+            <nav className="ui-tabs tch-filter" aria-label="모둠 거르기">
+              <Link href={`/classes/${c.id}#reports`} aria-current={onlyLate ? undefined : "page"}>
+                모두 {reports.length}
+              </Link>
+              <Link href={`/classes/${c.id}?late=1#reports`} aria-current={onlyLate ? "page" : undefined}>
+                늦어지는 모둠 {lateTeams}
+              </Link>
+            </nav>
+          </div>
+          {shown.length === 0 ? (
+            <p className="ui-empty cls-empty">늦어지는 모둠이 없어요</p>
+          ) : (
+            <div className="acc-table">
+              <table className="tch-table">
+                <thead>
+                  <tr>
+                    <th>모둠</th>
+                    <th>보고서</th>
+                    <th>채운 칸</th>
+                    <th>마지막 수정</th>
+                    <th>내는 날</th>
+                    <th>상태</th>
+                    <th>피드백</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.flatMap((t) =>
+                    (t.rows.length ? t.rows : [null]).map((r, i) => (
+                      <tr key={`${t.teamId}-${r?.docId ?? 0}`} className={r?.late ? "is-late" : undefined}>
+                        <td>{i === 0 && <Link href={`/teams/${t.teamId}`}>{t.team}</Link>}</td>
+                        {r ? (
+                          <>
+                            <td>
+                              <Link href={`/docs/${r.docId}`}>{r.title}</Link>
+                            </td>
+                            <td>
+                              <span className="tch-prog">
+                                <span className="ui-meta">{r.of ? `${r.n}/${r.of}칸` : "칸 없음"}</span>
+                                {r.of > 0 && (
+                                  <span className="ui-bar">
+                                    <i style={{ width: `${Math.round((r.n / r.of) * 100)}%` }} />
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                            <td>{r.last ? <>{r.idle ? `${r.idle}일 전` : <Time value={r.last} />}</> : "아직 없음"}</td>
+                            <td>{r.due ? <Dday due={r.due} /> : "-"}</td>
+                            <td>
+                              {r.stuck ? (
+                                <span className="ui-pill is-red">막힌 곳</span>
+                              ) : r.late ? (
+                                <span className="ui-pill is-hl">늦어짐</span>
+                              ) : r.of > 0 && r.n >= r.of ? (
+                                <span className="ui-pill is-ok">다 채움</span>
+                              ) : null}
+                            </td>
+                            <td>
+                              <Link href={`/classes/${c.id}/feedback/${r.docId}`} className="btn-sm">
+                                {r.notes ? `피드백 ${r.notes}` : "피드백 쓰기"}
+                              </Link>
+                            </td>
+                          </>
+                        ) : (
+                          <td colSpan={6}>
+                            <span className="ui-pill">문서 없음</span>
+                          </td>
+                        )}
+                      </tr>
+                    )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       {board.length > 0 && (
         <section className="ui-sheet">

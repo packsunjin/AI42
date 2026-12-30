@@ -23,6 +23,9 @@ export default async function StoryPage() {
           <Link href="/check" className="btn-sm">
             생기부 점검표
           </Link>
+          <Link href="/interview" className="btn-sm">
+            면접 준비
+          </Link>
         </div>
       </div>
       {items.length === 0 ? (
