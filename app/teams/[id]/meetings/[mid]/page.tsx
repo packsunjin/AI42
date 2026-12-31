@@ -51,14 +51,14 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
         toTasks={meetingToTasks.bind(null, team.id, m.id)}
       />
       {!teacher && (
-        <p className="mtg-del no-print" id="mtg-record">
-          <CopyButton text={meetingRecord(m, crew, user.name)} label="활동 기록 복사" />
-        </p>
-      )}
-      {!teacher && (
-        <form action={deleteMeeting.bind(null, team.id, m.id)} className="mtg-del no-print">
-          <ConfirmSubmit label="회의록 지우기" question={`${dayLabel(m.day)} 회의록을 지울까요? 만든 할 일은 남아요.`} className="btn btn-sm btn-quiet" />
-        </form>
+        <div className="mtg-foot no-print">
+          <p className="mtg-del" id="mtg-record">
+            <CopyButton text={meetingRecord(m, crew, user.name)} label="활동 기록 복사" />
+          </p>
+          <form action={deleteMeeting.bind(null, team.id, m.id)} className="mtg-del">
+            <ConfirmSubmit label="회의록 지우기" question={`${dayLabel(m.day)} 회의록을 지울까요? 만든 할 일은 남아요.`} className="btn btn-sm btn-quiet" />
+          </form>
+        </div>
       )}
     </>
   );

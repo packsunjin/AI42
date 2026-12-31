@@ -213,3 +213,8 @@
 .pass-box .pass-table td:first-child { word-break: keep-all; }
 .pass-box .pass-table td:not(:first-child), .pass-box .pass-table th { white-space: nowrap; }
 @media (max-width: 480px) { .pass-box .pass-table td:first-child { font-size: 13px; } }
+
+/* r19 폰 점검 (AU): 회의록 "‹ 회의록" 은 손가락으로 누르기엔 23px 이었다. 회의록 아래 두 단추는 한 줄에 */
+.mtg-back a { min-height: 40px; padding-right: 8px; }
+.mtg-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 12px; }
+.mtg-foot .mtg-del { margin: 0; }

@@ -186,3 +186,20 @@ html[data-dragging], html[data-dragging] * { cursor: col-resize !important; user
 .cite-fill { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 .cite-fill small { flex-basis: 100%; }
 .cite-fill input { width: 9em; font: inherit; font-size: 16px; padding: 4px 8px; }
+
+/* r19 폰 점검 (AU): 정리 창 모양 고르기, 쓰던 AI 창의 가린 것과 부탁글 보기, 이 기기 AI 줄 */
+.cite-opts { gap: 4px 20px; }
+.cite-opts .tick, .hide-note .tick { align-items: center; min-height: 40px; font-size: 14px; }
+.cite-opts .tick input, .hide-note .tick input { margin: 0; }
+.hide-note .tick b { font-weight: 600; color: var(--ink-2); }
+.hide-note .tick small { color: var(--muted); }
+.hide-note .ui-list > li { padding: 0; border: 0; }
+.sheet-in details > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; list-style: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.sheet-in details > summary::-webkit-details-marker { display: none; }
+.sheet-in details > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
+.sheet-in details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.sheet-in details > summary:hover { color: var(--ink); }
+.sheet-in details > textarea { margin-top: 6px; }
+.here-write { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.here-write > p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.here-write small { color: var(--muted); }
