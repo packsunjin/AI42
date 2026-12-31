@@ -12,7 +12,7 @@ import { createToken, deleteToken } from "@/lib/tokens";
 import { revalidatePath } from "next/cache";
 import { all, db, logActivity } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, safeNext, verifyPassword } from "@/lib/auth";
-import { newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
+import { archivedAt, newInviteCode, roleIn, TEACHER_READ_ONLY } from "@/lib/teams";
 import { publish } from "@/lib/events";
 import { saveNow } from "@/lib/cloud";
 import { getOrder, refund } from "@/lib/orders";
@@ -594,6 +594,7 @@ export async function sendTeacherFeedback(classId: number, docId: number, items:
   const { addComment } = await import("@/lib/collab");
   const doc = classFor(classId, user.id) ? classDoc(classId, docId) : null;
   if (!doc || roleIn(doc.team_id, user.id) !== "teacher") return { error: "이 보고서에 피드백을 남길 수 없어요." };
+  if (archivedAt(doc.team_id)) return { error: "학년을 끝낸 모둠이에요. 피드백은 더 남길 수 없어요." };
   const list = (Array.isArray(items) ? items : []).slice(0, 40).map((x) => ({ quote: String(x?.quote ?? "").slice(0, 300), body: String(x?.body ?? "").trim() })).filter((x) => x.body);
   if (!list.length) return { error: "남길 말을 적어 주세요." };
   for (const x of list) {
