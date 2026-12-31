@@ -81,7 +81,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         </div>
         {board.length === 0 ? (
           <div className="cls-start">
-            <p className="ui-empty cls-empty">학생 팀장이 모둠 관리의 수업에 연결에 이 코드를 넣으면 여기 보여요</p>
+            <p className="ui-empty cls-empty">학생이 모둠 관리에서 이 코드를 넣으면 연결돼요</p>
             <p className="cls-code">
               <code>{c.code}</code>
               <CopyButton text={`[${c.name}] 글자리 모둠 화면 ⋯ > 모둠 관리 > 수업에 연결에 이 코드를 넣어 주세요: ${c.code}`} label="학생에게 보낼 말 복사" />

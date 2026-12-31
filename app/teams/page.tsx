@@ -78,7 +78,7 @@ export default async function TeamsPage() {
           <Link href="/classes">수업</Link>
         </p>
       )}
-      {!classes && !team && (
+      {!teach && !team && (
         <p className="home-links">
           <Link href="/classes" className="btn-sm">
             선생님은 수업 만들기
