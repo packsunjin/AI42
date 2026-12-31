@@ -86,3 +86,49 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .doc-bar .menu-box { max-height: calc(100dvh - var(--top, 0px) - 60px); overflow-y: auto; overscroll-behavior: contain; }
 html:has(.doc-manage[open]) .chat-dock:not(.open) .chat-fab { display: none; }
 @media (pointer: coarse) { .menu-views a, .out-bar .ask-real { min-height: 44px; } }
+
+/* ---------- BE r24: 선생님 한 학기 (1440, 390)를 따라가며 고친 자리 ---------- */
+/* 문서 옆 칸: 선생님은 탭이 여섯 개(댓글 점검 근거 우주 같이 일지). 마지막 탭이 닫기 단추 밑으로 잘리지 않게 좁힌다 */
+.doc-side-head .ui-tabs { gap: 0; }
+.doc-side-head .ui-tabs [role="tab"] { padding-inline: 8px; }
+.doc-side-head .ui-tabs [role="tab"] .ui-num { margin-left: 3px; }
+/* 제출본 낸 기록: 때, 쓴 사람, 글자 수가 "…"로 잘리지 않게 */
+.version-line .ui-row-meta { white-space: normal; text-overflow: clip; }
+/* 학년 끝낸 수업: 목록 아래 접는 칸 */
+.cls-ended { padding-block: 0; }
+.cls-ended > summary { min-height: 56px; }
+@media (pointer: coarse) {
+  /* 수업 화면 모둠 줄: 모둠 이름, 서로 평가 — 보이는 모양은 그대로, 누르는 곳만 44px */
+  a.ui-row-title[href^="/teams/"] { display: inline-block; padding-block: 11px; margin-block: -11px; }
+  .ui-row-end a.ui-pill[href*="/contrib"] { position: relative; }
+  .ui-row-end a.ui-pill[href*="/contrib"]::after { content: ""; position: absolute; inset: -11px -2px; }
+  /* 기여도: 받은 평가 접는 줄, 칸마다 누가 썼나의 보고서 제목 */
+  .peer-got > summary { padding-block: 9px; }
+  .part-shares h3 a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+}
+/* 보고서 한눈에: 폰에서는 옆으로 밀지 않고 보고서마다 한 덩이 (제출·피드백이 화면 밖으로 숨던 것) */
+@media (max-width: 640px) {
+  .acc-table:has(.tch-table) { overflow-x: visible; }
+  .acc-table .tch-table, .acc-table .tch-table tbody { display: block; }
+  .acc-table .tch-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .acc-table .tch-table tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--grid-soft); }
+  .acc-table .tch-table tbody tr:last-child { border-bottom: 0; }
+  .acc-table .tch-table td { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0; border: 0; white-space: normal; background: none; }
+  .acc-table .tch-table td:empty { display: none; }
+  .acc-table .tch-table td[data-l]::before { content: attr(data-l); flex: none; width: 5.5em; font-size: 13px; color: var(--muted); }
+  .acc-table .tch-table td.tch-team { font-weight: 700; }
+  .acc-table .tch-table td.tch-team:not(:empty) { margin-bottom: 2px; }
+  .acc-table .tch-table tr.is-late { background: var(--hl-soft); }
+  .acc-table .tch-table td :is(a, .btn-sm) { min-width: 0; }
+}
+@media (max-width: 640px) and (pointer: coarse) {
+  .acc-table .tch-table td:has(a) { min-height: 44px; }
+  .acc-table .tch-table td > a:not(.btn-sm):not(.ui-pill) { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  .acc-table .tch-table td > a.ui-pill { position: relative; }
+  .acc-table .tch-table td > a.ui-pill::after { content: ""; position: absolute; inset: -11px -2px; }
+  .acc-table .tch-table td > a.btn-sm { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (pointer: coarse) {
+  /* 사람마다 쓴 글자 표의 모둠 이름 (기여도로) */
+  .acc-table td > a[href$="/contrib"] { display: inline-block; padding-block: 12px; margin-block: -12px; }
+}

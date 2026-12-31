@@ -120,7 +120,7 @@ export default function ActivityRecord({ acts: first, career }: { acts: Activity
           ))}
         </span>
         <label className="fit-ham">
-          <input type="checkbox" checked={ham} onChange={(e) => setHam(e.target.checked)} /> 말끝 &apos;~함&apos;으로
+          <span className="tap-box"><input type="checkbox" checked={ham} onChange={(e) => setHam(e.target.checked)} /></span> 말끝 &apos;~함&apos;으로
         </label>
       </section>
 
@@ -137,7 +137,7 @@ export default function ActivityRecord({ acts: first, career }: { acts: Activity
               return (
                 <li key={a.id} className="fit-piece" data-on={on || undefined} data-id={a.id}>
                   <label className="fit-pick">
-                    <input type="checkbox" checked={on} onChange={() => putOff(on ? [...off, a.id] : off.filter((x) => x !== a.id))} aria-label={`${a.day} 초안에 넣기`} />
+                    <span className="tap-box"><input type="checkbox" checked={on} onChange={() => putOff(on ? [...off, a.id] : off.filter((x) => x !== a.id))} aria-label={`${a.day} 초안에 넣기`} /></span>
                     <span>
                       <span className="ui-meta">{a.day}</span>
                       <span className="fit-text">{a.what}</span>

@@ -93,7 +93,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
             </Link>
             <h1 className="ui-appbar-title" title={`${team.name}, ${kindOf(doc.kind).label}`} tabIndex={teacher ? undefined : 0} aria-describedby={teacher ? undefined : "doc-title-how"}>{doc.title}</h1>
             {!teacher && <span id="doc-title-how" hidden>Enter나 F2로 이름 바꾸기</span>}
-            {teacher && <span className="ui-pill">보기 전용</span>}
+            {teacher && <span className="ui-pill only-wide">보기 전용</span>}
             {!teacher && <OverlapNote docId={doc.id} title={doc.title} />}
             <FeedbackTrack docId={doc.id} teamId={doc.team_id} readOnly={teacher} initial={feedbackList(doc.id)} />
             <SubmitBadge docId={doc.id} initial={sub} />

@@ -38,7 +38,7 @@ export default async function SubmittedPage({
 
   return (
     <main data-full className="out-page">
-      <OutputBar back={`/docs/${doc.id}`} backLabel={doc.title} title="제출본">
+      <OutputBar back={`/docs/${doc.id}`} backLabel={doc.title} title={`${doc.title} 제출본`}>
         {!teacher && <SubmitButton docId={doc.id} done={list.length > 0} />}
       </OutputBar>
       <div className="ui-page is-wide">

@@ -4,7 +4,7 @@ import { listMembers, listTeams, roleIn } from "@/lib/teams";
 import { hasPass } from "@/lib/plan";
 import { daysTo, myTasks, taskStats } from "@/lib/tasks";
 import { teamProgress, todosOf } from "@/lib/next";
-import { myClasses } from "@/lib/classes";
+import { endedClasses, myClasses } from "@/lib/classes";
 import ActionForm from "@/components/ActionForm";
 import Carry from "@/components/Carry";
 import InstallApp from "@/components/InstallApp";
@@ -26,7 +26,7 @@ export default async function TeamsPage() {
   const myCls = myClasses(user.id);
   const classes = myCls.length > 0;
   const team = teams.some((t) => roleIn(t.id, user.id) !== "teacher");
-  const teach = classes || teams.some((t) => roleIn(t.id, user.id) === "teacher" && !t.archived_at); // 학생이 보낸 선생님 링크로만 들어온 선생님도
+  const teach = classes || endedClasses(user.id).length > 0 || teams.some((t) => roleIn(t.id, user.id) === "teacher" && !t.archived_at); // 학생이 보낸 선생님 링크로만 들어온 선생님도
   const join = (
     <section className="home-join" id="join" aria-labelledby="join-h">
       <h2 id="join-h">코드로 들어가기</h2>

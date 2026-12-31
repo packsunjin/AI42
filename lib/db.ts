@@ -633,3 +633,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS class_numbers (
   PRIMARY KEY (class_id, user_id)
 )`);
 // ── 세특 반 전체 내보내기 끝 ──
+
+// ── BE r24: 학년 끝 수업 보관 (classes.archived_at). 보관한 수업은 목록 아래에 접고, 수업 시작을 막는다 ──
+addColumn(db, "classes", "archived_at", "TEXT");
+// ── BE r24 끝 ──

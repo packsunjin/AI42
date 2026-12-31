@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { myClasses } from "@/lib/classes";
+import { endedClasses, myClasses } from "@/lib/classes";
 import { newClass } from "@/app/actions";
 import ActionForm from "@/components/ActionForm";
 
@@ -11,6 +11,7 @@ export const metadata = { title: "수업 | 글자리" };
 export default async function ClassesPage() {
   const user = await requireUser();
   const classes = myClasses(user.id);
+  const ended = endedClasses(user.id); // 학년을 끝낸 수업 (BE r24)
   return (
     <main className="ui-page is-narrow">
       <div className="ui-head">
@@ -40,6 +41,29 @@ export default async function ClassesPage() {
           <ActionForm action={newClass} submit="수업 만들기" inline fields={[{ name: "name", label: classes.length ? "새 수업" : "첫 수업 이름", placeholder: "2학년 3반 과학", required: true }]} />
         </div>
       </section>
+      {ended.length > 0 && (
+        <details className="ui-sheet acc-fold cls-ended" id="ended">
+          <summary>
+            <span>
+              학년 끝낸 수업<span className="ui-num">{ended.length}</span>
+            </span>
+            <ChevronDown size={18} className="acc-chev" aria-hidden />
+          </summary>
+          <ul className="ui-list">
+            {ended.map((c) => (
+              <li key={c.id}>
+                <Link href={`/classes/${c.id}`} className="ui-row">
+                  <span className="ui-row-main">
+                    <span className="ui-row-title">{c.name}</span>
+                    <span className="ui-row-meta">모둠 {c.teams}개</span>
+                  </span>
+                  <ChevronRight size={18} className="acc-chev" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </main>
   );
 }

@@ -9,7 +9,7 @@ import { publish } from "./events";
  * (2026년부터 과제형 수행평가는 수업 시간 안에서 하도록 바뀜)
  */
 
-export type Klass = { id: number; name: string; teacher_id: number; code: string; created_at: string; school?: string };
+export type Klass = { id: number; name: string; teacher_id: number; code: string; created_at: string; school?: string; archived_at?: string | null };
 export type Session = { id: number; class_id: number; started_at: string; ended_at: string | null };
 
 export function createClass(teacherId: number, name: string): number {
@@ -22,7 +22,14 @@ export const myClasses = (teacherId: number) =>
   all<Klass & { teams: number; live: number }>(
     `SELECT c.*, (SELECT COUNT(*) FROM teams t WHERE t.class_id = c.id) teams,
             EXISTS(SELECT 1 FROM class_sessions s WHERE s.class_id = c.id AND s.ended_at IS NULL) live
-     FROM classes c WHERE c.teacher_id = ? ORDER BY c.id DESC`,
+     FROM classes c WHERE c.teacher_id = ? AND c.archived_at IS NULL ORDER BY c.id DESC`,
+    teacherId,
+  );
+
+/** 학년을 끝내 보관한 수업 (BE r24): 수업 목록 아래에 접어 둔다 */
+export const endedClasses = (teacherId: number) =>
+  all<Klass & { teams: number }>(
+    "SELECT c.*, (SELECT COUNT(*) FROM teams t WHERE t.class_id = c.id) teams FROM classes c WHERE c.teacher_id = ? AND c.archived_at IS NOT NULL ORDER BY c.archived_at DESC",
     teacherId,
   );
 
@@ -51,6 +58,7 @@ export function toggleSession(classId: number) {
 export function linkTeam(teamId: number, userId: number, code: string): string | null {
   const c = get<Klass>("SELECT * FROM classes WHERE code = ?", code.trim().toUpperCase());
   if (!c) return "수업 코드를 찾을 수 없어요.";
+  if (c.archived_at) return "학년을 끝낸 수업이에요. 선생님께 새 코드를 받아 주세요.";
   db.prepare("UPDATE teams SET class_id = ? WHERE id = ?").run(c.id, teamId);
   db.prepare("INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, 'teacher')").run(teamId, c.teacher_id);
   logActivity(teamId, userId, "class.link", c.name);

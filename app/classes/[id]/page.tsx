@@ -5,7 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { classBoard, classFor, liveSession, sessions } from "@/lib/classes";
 import { teamProgress } from "@/lib/next";
 import { peerReport } from "@/lib/peer";
-import { addTeamToClass, setClassSchoolAction, toggleClass } from "@/app/actions";
+import { addTeamToClass, archiveClass, setClassSchoolAction, toggleClass } from "@/app/actions";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { all } from "@/lib/db";
 import "./class.css";
 import ActionForm from "@/components/ActionForm";
@@ -60,11 +61,23 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
               </Link>
             </>
           )}
-          <form action={toggleClass.bind(null, c.id)}>
-            <button type="submit">{live ? "수업 끝" : "수업 시작"}</button>
-          </form>
+          {!c.archived_at && (
+            <form action={toggleClass.bind(null, c.id)}>
+              <button type="submit">{live ? "수업 끝" : "수업 시작"}</button>
+            </form>
+          )}
         </div>
       </div>
+      {c.archived_at && (
+        <div className="ui-banner" id="ended">
+          <span>학년을 끝낸 수업이에요. 기록과 세특은 그대로 볼 수 있어요.</span>
+          <form action={archiveClass.bind(null, c.id, false)}>
+            <button type="submit" className="btn-sm">
+              되살리기
+            </button>
+          </form>
+        </div>
+      )}
       {live && (
         <p className="ui-banner">
           <span>
@@ -127,7 +140,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         )}
       </section>
 
-      {loose.length > 0 && (
+      {loose.length > 0 && !c.archived_at && (
         <section className="ui-sheet" id="loose">
           <div className="ui-sheet-head">
             <h2>
@@ -187,13 +200,13 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                   {shown.flatMap((t) =>
                     (t.rows.length ? t.rows : [null]).map((r, i) => (
                       <tr key={`${t.teamId}-${r?.docId ?? 0}`} className={r?.late ? "is-late" : undefined}>
-                        <td>{i === 0 && <Link href={`/teams/${t.teamId}`}>{t.team}</Link>}</td>
+                        <td className="tch-team">{i === 0 && <Link href={`/teams/${t.teamId}`}>{t.team}</Link>}</td>
                         {r ? (
                           <>
-                            <td>
+                            <td data-l="보고서">
                               <Link href={`/docs/${r.docId}`}>{r.title}</Link>
                             </td>
-                            <td>
+                            <td data-l="진행">
                               <span className="tch-prog">
                                 {r.of ? (
                                   <span className="ui-meta">{`${r.n}/${r.of}칸`}</span>
@@ -209,9 +222,9 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                                 )}
                               </span>
                             </td>
-                            <td>{r.last ? <>{r.idle ? `${r.idle}일 전` : <Time value={r.last} />}</> : "아직 없음"}</td>
-                            <td>{r.due ? <Dday due={r.due} /> : "-"}</td>
-                            <td>
+                            <td data-l="마지막 수정">{r.last ? <>{r.idle ? `${r.idle}일 전` : <Time value={r.last} />}</> : "아직 없음"}</td>
+                            <td data-l="내는 날">{r.due ? <Dday due={r.due} /> : "-"}</td>
+                            <td data-l="상태">
                               {r.stuck ? (
                                 <span className="ui-pill is-red">막힌 곳</span>
                               ) : r.late ? (
@@ -220,7 +233,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                                 <span className="ui-pill is-ok">다 채움</span>
                               ) : null}
                             </td>
-                            <td>
+                            <td data-l="제출">
                               {sent.has(r.docId) ? (
                                 <Link href={`/docs/${r.docId}/submitted`} className="ui-pill is-ok">
                                   <Time value={sent.get(r.docId)!} />
@@ -229,7 +242,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                                 "-"
                               )}
                             </td>
-                            <td>
+                            <td data-l="피드백">
                               <Link href={`/classes/${c.id}/feedback/${r.docId}`} className="btn-sm">
                                 {r.notes ? `피드백 ${r.notes}` : "피드백 쓰기"}
                               </Link>
@@ -313,6 +326,17 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         </div>
         <ActionForm action={setClassSchoolAction.bind(null, c.id)} submit="저장" inline fields={[{ name: "school", label: "학교 이름 (다른 AI에 보낼 때 가려요)", value: c.school ?? "", placeholder: "한빛고등학교" }]} />
       </section>
+
+      {!c.archived_at && (
+        <section className="ui-sheet" id="year">
+          <div className="ui-sheet-head">
+            <h2>학년 끝내기</h2>
+          </div>
+          <form action={archiveClass.bind(null, c.id, true)}>
+            <ConfirmSubmit label="학년 끝내기" className="btn-quiet" question={`"${c.name}" 수업을 보관할까요? 수업 목록 아래로 접히고, 이 코드로는 새 모둠이 못 들어와요. 보고서, 피드백, 세특은 그대로 남고 언제든 되살릴 수 있어요.`} />
+          </form>
+        </section>
+      )}
     </main>
   );
 }

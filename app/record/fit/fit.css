@@ -53,3 +53,9 @@
   .fit-limits button.btn-sm { flex: 1; min-height: 40px; }
   .fit-move .btn-sm { min-width: 40px; min-height: 40px; }
 }
+
+/* BE r24: 체크칸은 보이는 크기 18px 그대로, 손가락으로 누르는 곳만 44px */
+.fit .tap-box, .fit-piece .tap-box, .fit-ham .tap-box { position: relative; display: inline-flex; flex: none; }
+@media (pointer: coarse) {
+  .tap-box::after { content: ""; position: absolute; inset: -10px -13px -16px; }
+}

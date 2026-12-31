@@ -225,7 +225,8 @@ export async function newClass(_: FormState, form: FormData): Promise<FormState>
 
 export async function toggleClass(classId: number) {
   const user = await requireUser();
-  if (!classFor(classId, user.id)) return;
+  const c = classFor(classId, user.id);
+  if (!c || c.archived_at) return; // 학년 끝낸 수업은 수업 시작 안 됨
   toggleSession(classId);
   revalidatePath(`/classes/${classId}`);
 }
@@ -649,3 +650,14 @@ export async function addTeamToClass(classId: number, teamId: number) {
   revalidatePath("/", "layout");
 }
 /* ── AX 끝 ── */
+
+/* ── BE r24: 학년 끝 수업 보관 (classes.archived_at) ── */
+/** 선생님이 학년을 끝낸 수업을 보관하거나 (on) 되살린다. 보관하면 수업 시간도 끝내고, 그 코드로는 새 모둠이 못 들어온다 */
+export async function archiveClass(classId: number, on: boolean) {
+  const user = await requireUser();
+  if (!classFor(classId, user.id)) return;
+  db.prepare("UPDATE classes SET archived_at = ? WHERE id = ? AND teacher_id = ?").run(on ? new Date().toISOString() : null, classId, user.id);
+  if (on) db.prepare("UPDATE class_sessions SET ended_at = datetime('now') WHERE class_id = ? AND ended_at IS NULL").run(classId);
+  revalidatePath("/", "layout");
+}
+/* ── BE r24 끝 ── */

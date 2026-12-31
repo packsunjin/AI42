@@ -93,7 +93,7 @@ export default function RecordFit({ subjects, career }: { subjects: FitSubject[]
           ))}
         </span>
         <label className="fit-ham">
-          <input type="checkbox" checked={st.ham} onChange={(e) => put({ ...st, ham: e.target.checked })} /> 말끝 &apos;~함&apos;으로
+          <span className="tap-box"><input type="checkbox" checked={st.ham} onChange={(e) => put({ ...st, ham: e.target.checked })} /></span> 말끝 &apos;~함&apos;으로
         </label>
       </section>
 
@@ -107,7 +107,7 @@ export default function RecordFit({ subjects, career }: { subjects: FitSubject[]
             return (
               <li key={p.id} className="fit-piece" data-on={on || undefined} data-id={p.id}>
                 <label className="fit-pick">
-                  <input type="checkbox" checked={on} onChange={() => toggle(p.id)} aria-label={`${KIND_NAME[p.kind]} ${p.source}`} />
+                  <span className="tap-box"><input type="checkbox" checked={on} onChange={() => toggle(p.id)} aria-label={`${KIND_NAME[p.kind]} ${p.source}`} /></span>
                   <span>
                     <span className="who-chip">{KIND_NAME[p.kind]}</span> <span className="ui-meta">{p.source}</span>
                     <span className="fit-text">{p.text}</span>

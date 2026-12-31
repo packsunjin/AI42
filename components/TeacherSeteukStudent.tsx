@@ -98,7 +98,7 @@ export default function TeacherSeteukStudent({ s, st, put }: { s: SeteukStudent;
                 return (
                   <li key={p.id} className="fit-piece" data-on={on || undefined} data-id={p.id}>
                     <label className="fit-pick">
-                      <input type="checkbox" checked={on} onChange={() => toggle(p.id)} aria-label={`${SETEUK_NAME[p.kind]} ${p.source}`} />
+                      <span className="tap-box"><input type="checkbox" checked={on} onChange={() => toggle(p.id)} aria-label={`${SETEUK_NAME[p.kind]} ${p.source}`} /></span>
                       <span>
                         <span className="who-chip">{SETEUK_NAME[p.kind]}</span> <span className="ui-meta">{p.source}</span>
                         <span className={p.own ? "ui-pill is-ok" : "ui-pill"} data-tip={p.proof}>
