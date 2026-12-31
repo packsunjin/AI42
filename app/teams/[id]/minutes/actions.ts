@@ -1,12 +1,11 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { roleIn } from "@/lib/teams";
-import { draftMinutes, rangeOf, removeMinutes, saveMinutes, type Draft, type Kind } from "@/lib/minutes";
+import { draftMinutes, rangeOf, saveAsMeeting, type Draft, type Kind } from "@/lib/minutes";
 
-/* 채팅으로 회의록 (lib/minutes.ts). 선생님은 읽기만 */
+/* 채팅으로 회의록 (lib/minutes.ts). 저장하면 보통 회의록 한 장 (app/teams/[id]/meetings). 선생님은 못 만든다 */
 async function writer(teamId: number) {
   const user = await requireUser();
   const role = roleIn(teamId, user.id);
@@ -20,18 +19,11 @@ export async function makeDraft(teamId: number, kind: Kind, a = "", b = ""): Pro
   return draftMinutes(teamId, r);
 }
 
-export async function storeMinutes(teamId: number, id: number | null, day: string, body: string, from = "", to = ""): Promise<{ id: number } | { error: string }> {
+export async function storeMinutes(teamId: number, day: string, body: string, from = "", to = ""): Promise<{ id: number } | { error: string }> {
   const user = await writer(teamId);
   if (!user) return { error: "모둠원만 저장할 수 있어요." };
-  const r = saveMinutes(teamId, user.id, id, day, body, from, to);
+  const r = saveAsMeeting(teamId, user.id, day, body, from, to);
   if (typeof r === "string") return { error: r };
-  revalidatePath(`/teams/${teamId}/minutes`);
+  revalidatePath(`/teams/${teamId}`, "layout");
   return { id: r };
-}
-
-export async function dropMinutes(teamId: number, id: number) {
-  if (!(await writer(teamId))) return;
-  removeMinutes(teamId, id);
-  revalidatePath(`/teams/${teamId}/minutes`);
-  redirect(`/teams/${teamId}/minutes`);
 }

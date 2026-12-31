@@ -8,6 +8,8 @@ import { today } from "@/lib/notify";
 import { dayLabel } from "@/lib/when";
 import MeetingEditor from "@/components/MeetingEditor";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
+import CopyButton from "@/components/CopyButton";
+import { meetingRecord } from "@/lib/minutes";
 import { deleteMeeting, loadMeeting, meetingToTasks, saveMeetingField } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +50,11 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
         load={loadMeeting.bind(null, team.id, m.id)}
         toTasks={meetingToTasks.bind(null, team.id, m.id)}
       />
+      {!teacher && (
+        <p className="mtg-del no-print" id="mtg-record">
+          <CopyButton text={meetingRecord(m, crew, user.name)} label="활동 기록 복사" />
+        </p>
+      )}
       {!teacher && (
         <form action={deleteMeeting.bind(null, team.id, m.id)} className="mtg-del no-print">
           <ConfirmSubmit label="회의록 지우기" question={`${dayLabel(m.day)} 회의록을 지울까요? 만든 할 일은 남아요.`} className="btn btn-sm btn-quiet" />

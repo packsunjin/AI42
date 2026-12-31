@@ -5,32 +5,27 @@ import { useRouter } from "next/navigation";
 import { toast } from "./Toast";
 import type { Draft, Kind } from "@/lib/minutes";
 
-type Init = { id: number; day: string; body: string } | null;
-
-/** 채팅으로 회의록: 때를 고르면 채팅에서 모은 글이 칸에 들어오고, 고쳐서 저장한다. initial 이 있으면 저장한 것 고치기 */
+/** 채팅으로 회의록: 때를 고르면 채팅에서 모은 글이 칸에 들어오고, 고쳐서 저장하면 회의록 한 장 (/teams/N/meetings/M) */
 export default function MinutesMaker({
   teamId,
   today,
-  initial,
   draft,
   save,
 }: {
   teamId: number;
   today: string;
-  initial: Init;
   draft: (kind: Kind, a?: string, b?: string) => Promise<Draft | { error: string }>;
-  save: (id: number | null, day: string, body: string, from?: string, to?: string) => Promise<{ id: number } | { error: string }>;
+  save: (day: string, body: string, from?: string, to?: string) => Promise<{ id: number } | { error: string }>;
 }) {
   const router = useRouter();
   const [kind, setKind] = useState<Kind | null>(null);
   const [a, setA] = useState(today);
   const [b, setB] = useState(today);
-  const [text, setText] = useState(initial?.body ?? "");
-  const [day, setDay] = useState(initial?.day ?? today);
+  const [text, setText] = useState("");
+  const [day, setDay] = useState(today);
   const [range, setRange] = useState({ from: "", to: "" });
   const [note, setNote] = useState("");
   const [busy, go] = useTransition();
-  const base = `/teams/${teamId}/minutes`;
 
   function load(k: Kind) {
     setKind(k);
@@ -50,16 +45,10 @@ export default function MinutesMaker({
   }
   function store() {
     go(async () => {
-      const r = await save(initial?.id ?? null, day, text, range.from, range.to);
+      const r = await save(day, text, range.from, range.to);
       if ("error" in r) return toast(r.error, "error");
       toast("저장했어요");
-      if (initial) router.refresh();
-      else {
-        setText("");
-        setKind(null);
-        setNote("");
-        router.push(`${base}?m=${r.id}`);
-      }
+      router.push(`/teams/${teamId}/meetings/${r.id}`);
     });
   }
 
@@ -71,14 +60,8 @@ export default function MinutesMaker({
   return (
     <section className="ui-sheet mtg" id="minutes" aria-labelledby="minutes-h">
       <div className="ui-sheet-head mtg-head">
-        <h2 id="minutes-h">{initial ? "회의록 고치기" : "채팅으로 회의록"}</h2>
-        {initial && (
-          <a href={base} className="btn btn-sm">
-            새로 만들기
-          </a>
-        )}
+        <h2 id="minutes-h">채팅으로 회의록</h2>
       </div>
-      {!initial && (
         <div className="mtg-field" role="group" aria-label="언제 채팅">
           <div className="mtg-people">
             {KINDS.map(([k, label]) => (
@@ -102,8 +85,7 @@ export default function MinutesMaker({
             </p>
           )}
         </div>
-      )}
-      {(text || initial) && (
+      {text && (
         <>
           <label className="mtg-field">
             날짜
