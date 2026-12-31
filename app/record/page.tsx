@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { BookOpen, CalendarDays, ClipboardCheck, GitBranch, Lightbulb, ListChecks, MessagesSquare, PenLine, Sparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, Shapes, CalendarDays, ClipboardCheck, GitBranch, Lightbulb, ListChecks, MessagesSquare, PenLine, Sparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { myCheck, myStory } from "@/lib/summary";
 import { listBooks } from "@/lib/reading";
+import { listActivities } from "@/lib/activity";
 import { calendarItems } from "@/lib/calendar";
 import { today } from "@/lib/notify";
 import "./hub.css";
@@ -20,6 +21,7 @@ export default async function RecordHub() {
   const { rows } = myCheck(user.id, user.career);
   const holes = rows.reduce((n, r) => n + Number(!r.career) + Number(!r.numbers) + Number(!r.next), 0);
   const books = listBooks(user.id).length;
+  const acts = listActivities(user.id).length;
   const next = calendarItems(user.id, now).find((c) => c.day >= now);
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
@@ -37,6 +39,7 @@ export default async function RecordHub() {
       rows: [
         { href: "/check", title: "생기부 점검표", meta: rows.length ? (holes ? `채울 곳 ${holes}곳` : "다 채웠어요") : undefined, icon: ClipboardCheck },
         { href: "/record/fit", title: "세특 맞추기", icon: PenLine },
+        { href: "/record/activity", title: "창체 기록", meta: acts ? `활동 ${acts}개` : undefined, icon: Shapes },
         { href: "/interview", title: "면접 준비", icon: MessagesSquare },
         { href: "/story/sky", title: "진로 별자리", meta: user.career || undefined, icon: Sparkles },
       ],

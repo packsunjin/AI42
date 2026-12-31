@@ -54,7 +54,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
         action={createDoc.bind(null, team.id)}
         submit="보고서 만들기"
         fields={[
-          { name: "kind", label: "종류", options: KINDS.map((k) => [k.id, k.label]) },
+          { name: "kind", label: "종류", value: "report", options: KINDS.map((k) => [k.id, k.label]) },
           { name: "title", label: "제목", required: true, placeholder: "콩나물 성장과 빛의 색" },
           { name: "day", label: "내는 날 (선택)", type: "date" },
           { name: "file", label: "받은 양식 (선택, .hwp .hwpx .docx)", type: "file", accept: IMPORT_ACCEPT },

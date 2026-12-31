@@ -544,3 +544,18 @@ db.exec("CREATE INDEX IF NOT EXISTS feedback_track_doc ON feedback_track(doc_id)
 // ── 후속 탐구 잇기 (lib/followUp.ts). 이어서 만든 보고서가 가리키는 앞 보고서 ──
 addColumn(db, "docs", "prev_doc_id", "INTEGER");
 // ── 후속 탐구 잇기 끝 ──
+
+// ── 창체 기록 (lib/activity.ts). 자율·자치, 동아리, 진로활동에서 한 일 (특기사항 재료) ──
+db.exec(`CREATE TABLE IF NOT EXISTS activities (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL,
+  day        TEXT NOT NULL,
+  area       TEXT NOT NULL,
+  what       TEXT NOT NULL,
+  role       TEXT NOT NULL DEFAULT '',
+  learned    TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS activities_user ON activities(user_id, day)");
+// ── 창체 기록 끝 ──

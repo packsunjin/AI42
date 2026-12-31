@@ -14,3 +14,21 @@
 .talk-sum li button:disabled { color: var(--muted); cursor: default; }
 .talk-sum li button > :last-child { flex: none; color: var(--ink-2); }
 /* ── 발표 준비 끝 ── */
+
+/* 녹음하며 연습하기 (components/TalkPractice.tsx) */
+.rec { display: grid; gap: 12px; }
+.rec-goal { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; color: var(--ink-2); }
+.rec-goal b { font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rec-clock { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rec-clock b { font-size: 28px; color: var(--ink); }
+.rec-clock.is-over b { color: var(--red); }
+.rec-clock .ui-meta { margin-left: auto; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: rec-blink 1.2s ease-in-out infinite; }
+@keyframes rec-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+.rec-title { margin: 0; font-size: 18px; }
+.rec-script { margin: 0; max-height: 46dvh; overflow: auto; font-size: 19px; line-height: 1.7; white-space: pre-wrap; }
+.rec-big { min-height: 52px; font-size: 17px; width: 100%; }
+.rec-list audio { width: 100%; height: 36px; margin-top: 6px; }
+.rec-list .ui-row { align-items: flex-start; }
+.rec .ui-meta { margin: 0; }

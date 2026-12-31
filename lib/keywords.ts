@@ -1,6 +1,6 @@
 import { withoutMarkers } from "./blocks";
 import { headingLines } from "./docView";
-import { KINDS } from "./templates";
+import { HEADING_LINES } from "./templates";
 
 /**
  * 문서에서 많이 나온 낱말을 센다. 형태소 분석기 없이 조사·어미를 떼는 간단한 방식.
@@ -63,11 +63,7 @@ const NOUN_POLITE = /^(하|되|시켰|했|됐|합|됩|입|이었|이에|예|해|
 /** "저는 박선진입니다" 처럼 자기를 소개한 이름 */
 const INTRO = /(?:저는|나는|이름은)\s+(?:\d+\S*\s+){0,3}([김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노][가-힣]{2})(?=\s*(?:입니다|이고|이라|라고|합니다|이에요|예요|이다|[.,\n]|$))/g;
 
-const HEADINGS = new Set(
-  KINDS.flatMap((k) => k.body.split("\n"))
-    .map((l) => l.trim())
-    .filter(Boolean),
-);
+const HEADINGS = HEADING_LINES;
 
 /** 동사·형용사로 끝나는 말 (먹었다, 많았다, 높을수록, 먹으면서) */
 const VERBY = /(었다|았다|였다|인다|는다|싶다|면서|수록|으면|어서|아서|었고|았고|였고|지만|으며|겠다|ㄴ다)$/;

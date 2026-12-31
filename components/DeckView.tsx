@@ -20,6 +20,9 @@ import { listen, streamUrl } from "@/lib/stream";
 import { useDocText } from "@/lib/useDocText";
 import { ME, sayTime, useShow } from "@/lib/useShow";
 import { useSlides } from "@/lib/useSlidePics";
+import { lazyView } from "./Later";
+
+const TalkPractice = lazyView(() => import("./TalkPractice")); // 녹음하며 연습하기: 누를 때 받는다
 
 const NONE: Deck = { theme: "sky", minutes: 5, slides: [], cut: [] };
 const LOOK: [SlideLook, string][] = [["text", "글"], ["steps", "차례"], ["big", "큰 숫자"], ["pic", "그림"], ["refs", "참고 자료"], ["title", "첫 장"], ["end", "끝 장"]];
@@ -43,6 +46,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
   const [deck, setDeck] = useState(start);
   const [pick, setPick] = useState(start?.slides[0]?.id ?? "");
   const [mode, setMode] = useState<"" | "show" | "practice">("");
+  const [rec, setRec] = useState(false);
   const [step, setStep] = useState(0); // 연습할 때와 선생님이 볼 때는 이 화면에서만 넘긴다
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -311,6 +315,9 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
                 <button type="button" className="btn btn-sm" disabled={!slides.length} onClick={() => (setStep(0), setMode("practice"))}>
                   시간 재면서 연습하기
                 </button>
+                <button type="button" className="btn btn-sm" disabled={!slides.length} onClick={() => setRec(true)}>
+                  녹음하며 연습하기
+                </button>
                 {names.length > 1 && !readOnly && (
                   <button type="button" className="btn btn-sm" onClick={() => set({ slides: share(slides, names) })}>
                     말하는 시간 똑같이 나누기
@@ -486,6 +493,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
         </div>
       </div>
 
+      {rec && slides.length > 0 && <TalkPractice docId={docId} slides={slides} goal={goal} onClose={() => setRec(false)} />}
       {mode && slides.length > 0 && (
         <Show of={of} n={mode === "show" && !readOnly ? show.n : step} go={mode === "show" && !readOnly ? show.go : setStep} close={() => setMode("")} practice={mode === "practice"} target={goal} />
       )}
