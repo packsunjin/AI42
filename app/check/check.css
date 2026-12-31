@@ -1,0 +1,22 @@
+/* 생기부 점검표 (/check): 숫자 넷은 칸으로, 다음에 할 것은 누르는 줄로 */
+.check .check-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; overflow: hidden; }
+.check .check-counts li { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 16px 20px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.check .check-counts li + li { border-left: 1px solid var(--grid-soft); }
+.check .check-counts b { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.check .check-todo h2, .check > .ui-sheet > h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.4; font-weight: 700; letter-spacing: -0.02em; }
+.check .check-todo ol { counter-reset: todo; margin: 0; padding: 0; list-style: none; line-height: 1.5; }
+.check .check-todo li { counter-increment: todo; }
+.check .check-todo li + li { border-top: 1px solid var(--grid-soft); }
+.check .check-todo li a { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 -8px; padding: 8px; border-radius: 8px; color: var(--ink); font-size: 15px; text-decoration: none; }
+.check .check-todo li a::before { content: counter(todo); display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 999px; background: color-mix(in srgb, var(--star) 15%, transparent); color: var(--star); font-size: 13px; font-weight: 700; }
+.check .check-todo li a:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.check .check-todo li a:focus-visible { outline: 2px solid var(--star); outline-offset: -2px; }
+.check .check-table td a:not(.ui-row-title) { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--grid); text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .check .check-counts { grid-template-columns: 1fr 1fr; }
+  .check .check-counts li { padding: 12px 16px; }
+  .check .check-counts li:nth-child(3) { border-left: 0; }
+  .check .check-counts li:nth-child(n + 3) { border-top: 1px solid var(--grid-soft); }
+  .check .check-counts b { font-size: 20px; }
+  .check .ui-head .btn-sm { min-height: 40px; }
+}

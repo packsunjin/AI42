@@ -1,0 +1,9 @@
+node_modules/
+.next/
+data/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+sculta/end/
+sculta/wide/
+sculta/out/

@@ -1,0 +1,24 @@
+/* 같이 쓰기 (components/SectionClaim.tsx, components/History.tsx): 칸 맡기, 칸마다 고친 기록 */
+.claim { display: grid; gap: 4px; }
+.claim-sum { margin: 0; }
+.claim-row { gap: 10px; min-height: 52px; padding: 8px 6px; border-radius: 10px; }
+.claim-row[data-here] { background: var(--ai-soft); }
+.claim-row[data-mine] .ui-row-meta { color: var(--ink-2); font-weight: 600; }
+.claim-go { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; font-weight: 600; }
+.claim-go:hover { text-decoration: underline; text-underline-offset: 3px; }
+.claim-now { flex-shrink: 0; }
+.claim-ask { display: grid; gap: 12px; }
+.claim-ask p { margin: 0; line-height: 1.6; }
+.claim-ask-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 0; }
+
+.cell-history { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 16px; align-items: start; }
+.cell-steps { max-height: 60vh; overflow: auto; }
+.cell-step { width: 100%; min-height: 52px; padding: 8px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.cell-step:hover { background: var(--sheet); }
+.cell-step[aria-current] { background: var(--ai-soft); }
+.cell-view { display: grid; gap: 12px; min-width: 0; }
+.cell-text { max-height: 50vh; padding: 16px; border: 1px solid var(--grid); border-radius: 12px; font-family: var(--sans); font-size: 15px; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .cell-history { grid-template-columns: 1fr; }
+  .cell-steps { max-height: 34vh; }
+}

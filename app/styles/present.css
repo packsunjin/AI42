@@ -1,0 +1,34 @@
+/* ── 발표 준비: 시간 맞추기, 문서 그림, 청중 질문 (components/TalkFit.tsx, components/TalkQuestions.tsx) ── */
+.talk-fit { display: grid; gap: 8px; margin-top: 10px; }
+.talk-fit .ui-meta { margin: 0; }
+.talk-ask { margin-top: 12px; }
+.talk-qs { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.talk-qs li { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--grid); border-radius: 10px; background: var(--paper); }
+.talk-qs li.is-done { background: var(--grid-soft); }
+.talk-q, .talk-a { margin: 0; font-size: 14px; line-height: 1.5; }
+.talk-q b, .talk-a b { margin-right: 6px; }
+.talk-a { color: var(--ink-2); padding-left: 10px; border-left: 3px solid var(--grid); }
+.talk-new { display: flex; gap: 8px; align-items: flex-start; }
+.talk-new input, .talk-new textarea { flex: 1; min-width: 0; }
+.talk-sum li button { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 6px 0; background: none; border: 0; text-align: left; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.talk-sum li button:disabled { color: var(--muted); cursor: default; }
+.talk-sum li button > :last-child { flex: none; color: var(--ink-2); }
+/* ── 발표 준비 끝 ── */
+
+/* 녹음하며 연습하기 (components/TalkPractice.tsx) */
+.rec { display: grid; gap: 12px; }
+.rec-goal { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; color: var(--ink-2); }
+.rec-goal b { font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rec-clock { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rec-clock b { font-size: 28px; color: var(--ink); }
+.rec-clock.is-over b { color: var(--red); }
+.rec-clock .ui-meta { margin-left: auto; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: rec-blink 1.2s ease-in-out infinite; }
+@keyframes rec-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+.rec-title { margin: 0; font-size: 18px; }
+.rec-script { margin: 0; max-height: 46dvh; overflow: auto; font-size: 19px; line-height: 1.7; white-space: pre-wrap; }
+.rec-big { min-height: 52px; font-size: 17px; width: 100%; }
+.rec-list audio { width: 100%; height: 36px; margin-top: 6px; }
+.rec-list .ui-row { align-items: flex-start; }
+.rec .ui-meta { margin: 0; }

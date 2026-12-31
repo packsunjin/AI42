@@ -1,0 +1,134 @@
+/* 읽기 쉽게: 흐린 글자를 진하게, 한글은 낱말 중간에서 안 끊기게, 잔선 줄이기 */
+:root { --ink: #18181b; --ink-2: #3f3f46; --muted: #5f5f68; }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -0.005em; }
+p, li, dd { line-height: 1.65; }
+h1, h2, h3 { letter-spacing: -0.02em; }
+
+/* 목차 줄: 점선 잇기 빼고 글자만 */
+.doc-outline-item + .doc-outline-item::before { display: none; }
+.doc-outline-item + .doc-outline-item { margin-left: 4px; }
+
+/* 줄 목록: 제목과 설명 사이를 조금 띄우고 설명은 한 단계만 작게 */
+.ui-row-title { font-size: 15px; line-height: 1.45; }
+.ui-row-meta { margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+
+/* 옆 칸: 질문은 크게, 칸 이름은 작게, 입력칸은 넉넉히 */
+.doc-side { font-size: 15px; line-height: 1.6; }
+.doc-side input, .doc-side textarea { font-size: 15px; }
+
+/* 평가요소: 역량 이름 위, 항목 알약은 아래에서 줄바꿈 (폰에서 넘치지 않게) */
+.crit-row { flex-direction: column; align-items: stretch; gap: 6px; }
+.crit-pills { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pass-table { max-width: 100%; overflow-x: auto; }
+.pass-table table { min-width: 0; width: 100%; }
+@media (max-width: 480px) { .pass-table th, .pass-table td { padding: 8px 6px; font-size: 14px; } }
+
+/* ── 폰 화면 점검 (round 9, G) ───────────────────────────────── */
+/* 문서 위 줄의 ⋯ 이 위로 8px 밀려 잘리던 것 (globals 의 .doc-manage 여백이 남아서) */
+.doc-bar .doc-manage { margin: 0; }
+/* 같이 탭: 칸 목록이 옆 칸보다 넓어져 "맡기" 단추가 잘리던 것 */
+.claim { grid-template-columns: minmax(0, 1fr); }
+/* 기여도: 날짜가 "2026. 12." / "31." 로 끊기지 않게 */
+.ui-sheet-head h2 .ui-num { white-space: nowrap; }
+/* 실험 일지: 단위 칸이 좁아 "단위" 가 "단" 으로 잘리던 것 */
+.lab-row input[aria-label="값"], .lab-row input[aria-label="단위"] { min-width: 56px; padding-inline: 10px; }
+
+/* 왼쪽 줄: 긴 보고서 제목이 줄을 넓혀 옆으로 밀리던 것 (말줄임이 안 됐다) */
+.app-teams, .app-team-docs { grid-template-columns: minmax(0, 1fr); }
+/* 모둠 화면: "새 보고서" 가 "회의록" 보다 12px 아래로 처지던 것 */
+.docs-head > .new-doc:not([open]) { margin-top: 0; }
+
+/* 손가락으로 누르는 화면: 누르는 곳은 44px 이상 */
+@media (pointer: coarse) {
+  .btn-sm, .btn.btn-sm, a.btn-sm, button.btn-sm,
+  .menu-link, .doc-bar .menu-box .menu-link,
+  .ui-tabs > a, .ui-tabs > button, .ui-tabs [role="tab"],
+  .home-chips > button, .home-chips > a,
+  .seg > a, .seg > button, .history-bar .seg a,
+  .desk-files > button, .doc-outline-item,
+  .chat-fab, .rd-end > button, .home-box > button,
+  .peer-ask > label, .desk-form > label.tick { min-height: 44px; }
+  .ui-tabs > a, .history-bar .seg a, .home-chips > a { display: inline-flex; align-items: center; }
+  .ui-back, .icon-btn, .chat-close, .doc-side-close, .team-menu > summary, .doc-row-menu > summary,
+  .doc-bar .doc-manage > summary, .app-team-more { min-width: 44px; min-height: 44px; }
+  .team-menu > summary, .doc-row-menu > summary { display: inline-grid; place-items: center; }
+  .doc-page .paper-tools .tool { min-width: 44px; }
+  .now-due > summary, .home-more > summary, .desk-fold > summary, .topics-like > summary, ol.topics > li > details > summary { padding-block: 10px; }
+  .meet-grid button.meet-cell, .meet-grid button.meet-cell:hover { height: 40px; }
+  .meet-grid th button:not([data-slot]) { min-height: 44px; }
+  .measure-timer button { min-height: 44px; }
+  .btn, :is(.set, .cls-sheet, .notice-list, .acc-head, .cal-links, #settings) :is(button.btn-sm, a.btn-sm, .btn), .ui-row-end .btn,
+  .out-bar .desk-files button, .home-box > button, .btn-quiet { min-height: 44px; }
+  .home-box > button { min-width: 44px; }
+  .ui-sheet-head .ui-actions > a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .now-due > summary, .home-more > summary { padding-block: 11px; }
+}
+
+/* ---------- BC r23: 폰(390px, 손가락)으로 한 학기를 따라가며 고친 자리 ---------- */
+/* 후속 탐구 잇기, 역할 나누기: 주제와 칸 이름이 "…"로 잘리지 않게 줄을 바꾼다 */
+.follow-list .ui-row-title, .follow-list .ui-row-meta, .role-list .ui-row-title { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .follow-list .ui-row { flex-wrap: wrap; }
+  .follow-list .ui-row-main { flex: 1 1 100%; }
+  .follow-list .ui-row > button { margin-left: auto; }
+  /* 글 속 표·사진 단추가 글자를 덮지 않게: 오른쪽 여백을 단추만큼 */
+  .doc-page .paper .ink .backdrop,
+  .doc-page .paper .ink textarea { padding-right: 28px; }
+  .paper .ink .bd-in .bd-chip { right: -17px; }
+}
+@media (pointer: coarse) {
+  /* 표 만들기의 줄·칸 지우기, 할 일 끝내기, 채팅의 빼기, 문서 위 줄의 피드백·제출본: 보이는 크기는 그대로, 누르는 곳만 44px */
+  .table-grid .grid-end .grid-x, button.check-btn:not([data-slot]), .msg-task button, .doc-bar .ui-pill { position: relative; }
+  .table-grid .grid-x::after, button.check-btn:not([data-slot])::after, .msg-task button::after { content: ""; position: absolute; inset: -11px; }
+  .doc-bar .ui-pill::after { content: ""; position: absolute; inset: -11px -2px; }
+}
+/* 문서 ⋯ 메뉴: 길면 메뉴 안에서 밀어 보고, 열려 있는 동안 채팅 단추가 아래 항목을 덮지 않게 */
+.doc-bar .menu-box { max-height: calc(100dvh - var(--top, 0px) - 60px); overflow-y: auto; overscroll-behavior: contain; }
+html:has(.doc-manage[open]) .chat-dock:not(.open) .chat-fab { display: none; }
+@media (pointer: coarse) { .menu-views a, .out-bar .ask-real { min-height: 44px; } }
+
+/* ---------- BE r24: 선생님 한 학기 (1440, 390)를 따라가며 고친 자리 ---------- */
+/* 문서 옆 칸: 선생님은 탭이 여섯 개(댓글 점검 근거 우주 같이 일지). 마지막 탭이 닫기 단추 밑으로 잘리지 않게 좁힌다 */
+.doc-side-head .ui-tabs { gap: 0; }
+.doc-side-head .ui-tabs [role="tab"] { padding-inline: 8px; }
+.doc-side-head .ui-tabs [role="tab"] .ui-num { margin-left: 3px; }
+/* 제출본 낸 기록: 때, 쓴 사람, 글자 수가 "…"로 잘리지 않게 */
+.version-line .ui-row-meta { white-space: normal; text-overflow: clip; }
+/* 학년 끝낸 수업: 목록 아래 접는 칸 */
+.cls-ended { padding-block: 0; }
+.cls-ended > summary { min-height: 56px; }
+@media (pointer: coarse) {
+  /* 수업 화면 모둠 줄: 모둠 이름, 서로 평가 — 보이는 모양은 그대로, 누르는 곳만 44px */
+  a.ui-row-title[href^="/teams/"] { display: inline-block; padding-block: 11px; margin-block: -11px; }
+  .ui-row-end a.ui-pill[href*="/contrib"] { position: relative; }
+  .ui-row-end a.ui-pill[href*="/contrib"]::after { content: ""; position: absolute; inset: -11px -2px; }
+  /* 기여도: 받은 평가 접는 줄, 칸마다 누가 썼나의 보고서 제목 */
+  .peer-got > summary { padding-block: 9px; }
+  .part-shares h3 a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+}
+/* 보고서 한눈에: 폰에서는 옆으로 밀지 않고 보고서마다 한 덩이 (제출·피드백이 화면 밖으로 숨던 것) */
+@media (max-width: 640px) {
+  .acc-table:has(.tch-table) { overflow-x: visible; }
+  .acc-table .tch-table, .acc-table .tch-table tbody { display: block; }
+  .acc-table .tch-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .acc-table .tch-table tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--grid-soft); }
+  .acc-table .tch-table tbody tr:last-child { border-bottom: 0; }
+  .acc-table .tch-table td { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0; border: 0; white-space: normal; background: none; }
+  .acc-table .tch-table td:empty { display: none; }
+  .acc-table .tch-table td[data-l]::before { content: attr(data-l); flex: none; width: 5.5em; font-size: 13px; color: var(--muted); }
+  .acc-table .tch-table td.tch-team { font-weight: 700; }
+  .acc-table .tch-table td.tch-team:not(:empty) { margin-bottom: 2px; }
+  .acc-table .tch-table tr.is-late { background: var(--hl-soft); }
+  .acc-table .tch-table td :is(a, .btn-sm) { min-width: 0; }
+}
+@media (max-width: 640px) and (pointer: coarse) {
+  .acc-table .tch-table td:has(a) { min-height: 44px; }
+  .acc-table .tch-table td > a:not(.btn-sm):not(.ui-pill) { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  .acc-table .tch-table td > a.ui-pill { position: relative; }
+  .acc-table .tch-table td > a.ui-pill::after { content: ""; position: absolute; inset: -11px -2px; }
+  .acc-table .tch-table td > a.btn-sm { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (pointer: coarse) {
+  /* 사람마다 쓴 글자 표의 모둠 이름 (기여도로) */
+  .acc-table td > a[href$="/contrib"] { display: inline-block; padding-block: 12px; margin-block: -12px; }
+}

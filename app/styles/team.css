@@ -1,0 +1,225 @@
+/* team 화면 (app/styles/app.css 의 ui- 틀 위에 이 화면만의 것) */
+
+/* 머리: 이름(크게)과 한 줄(몇 명, 내는 날), 모둠원 얼굴, 초대, ⋯ */
+.team-head { align-items: flex-start; }
+.team-head > .ui-back, .team-head > .ui-actions { margin-top: 2px; }
+.team-title { flex: 1; min-width: 0; }
+.team-title h1 { font-size: 28px; overflow-wrap: anywhere; }
+.team-meta { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .team-title h1 { font-size: 22px; } }
+.team-head .ui-actions { position: relative; }
+.team-avatars { display: flex; align-items: center; text-decoration: none; }
+.team-avatars .avatar + .avatar { margin-left: -6px; box-shadow: 0 0 0 2px var(--app-bg); }
+.team-head .invite-msg { position: absolute; top: 100%; right: 44px; margin-top: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.team-menu { position: relative; }
+.team-menu > summary { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; list-style: none; cursor: pointer; color: var(--ink); }
+.team-menu > summary::-webkit-details-marker { display: none; }
+.team-menu > summary:hover { background: var(--grid-soft); }
+.team-menu .menu-box { width: 180px; gap: 12px; padding: 14px 16px; }
+@media (max-width: 520px) { .team-avatars { display: none; } }
+
+/* 내용 + 오른쪽 채팅 (넓은 화면만. 좁으면 채팅 단추, components/ChatDock.tsx 와 같은 1100px) */
+@media (min-width: 1100px) {
+  .team-space { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .team-chat { position: sticky; top: calc(var(--top) + 16px); }
+  .chat-dock[data-docked] .chat-pane { border: 0; border-radius: var(--r-panel); box-shadow: none; background: var(--paper); }
+  /* 처음 화면에서 쓰는 칸까지 보이게 (머리·탭 높이만큼 뺌) */
+  .chat-dock[data-docked] .chat-log { height: calc(100dvh - var(--top) - 310px); min-height: 280px; }
+}
+.team-main { min-width: 0; }
+
+/* 채팅 머리 */
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: 0 0 8px; }
+.chat-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.chat-dock.open .chat-head { padding-right: 40px; }
+.chat-box { position: relative; }
+.msg.cont { margin-top: -6px; }
+.composer textarea { max-height: 160px; overflow-y: auto; }
+.composer button[type="submit"]:disabled { opacity: 0.45; cursor: default; }
+.chat-new { position: absolute; left: 50%; bottom: 76px; z-index: 2; transform: translateX(-50%); }
+.chat-err { margin: 6px 0 0; }
+.chat-fab { bottom: calc(var(--bottom) + 16px + env(safe-area-inset-bottom)); }
+.chat-dock.open .chat-pane { bottom: calc(var(--bottom) + 82px + env(safe-area-inset-bottom)); }
+@media (max-width: 640px) { .chat-dock.open .chat-pane { bottom: var(--bottom); } }
+
+/* 보고서 줄: 제목, 고친 사람과 언제, 채운 칸. 마우스를 올리면 ⋯ */
+.docs-head { position: relative; flex-wrap: wrap; }
+.new-doc > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.new-doc > summary::-webkit-details-marker { display: none; }
+.docs-head .new-doc[open] { flex-basis: 100%; }
+.docs-head .new-doc[open] > summary { position: absolute; top: 0; right: 0; }
+.new-doc .form { margin-top: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--grid-soft); text-align: left; }
+.docs-empty { padding: 48px 0; }
+.docs-empty p { margin: 0; font-size: 15px; }
+.docs-empty .new-doc .form { max-width: 480px; margin: 16px auto 0; padding: 16px 18px; border-bottom: 0; }
+.doc-rows .ui-row { min-height: 52px; padding: 8px; margin: 0 -8px; border-radius: 8px; }
+.doc-rows .ui-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.doc-rows .ui-row-end { gap: 6px; }
+.doc-row-menu { position: relative; }
+.doc-row-menu > summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; list-style: none; cursor: pointer; color: var(--muted); opacity: 0; }
+.doc-row-menu > summary::-webkit-details-marker { display: none; }
+.doc-rows .ui-row:hover .doc-row-menu > summary, .doc-row-menu[open] > summary, .doc-row-menu > summary:focus-visible { opacity: 1; }
+.doc-row-menu > summary:hover { background: var(--grid-soft); color: var(--ink); }
+@media (hover: none) { .doc-row-menu > summary { opacity: 1; } }
+.doc-row-menu .menu-box { right: 0; left: auto; width: 160px; gap: 12px; padding: 14px 16px; }
+.doc-row-menu .menu-box form { display: block; }
+.menu-box button.menu-link { width: calc(100% + 16px); border: 0; background: none; font: inherit; font-weight: 600; text-align: left; cursor: pointer; box-shadow: none; }
+.menu-box button.menu-link.is-danger { color: var(--red, #c62828); }
+.rename-form .row { display: flex; gap: 8px; }
+.doc-meta { display: flex; align-items: center; gap: 10px; }
+.doc-meta > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.doc-prog { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--ink-2); font-weight: 600; }
+.doc-prog .ui-bar { width: 56px; }
+
+/* 할 일 */
+.tasks .ui-row-title s { color: var(--muted); }
+.task-add { margin-top: 12px; }
+.task-add > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.task-add > summary::-webkit-details-marker { display: none; }
+.task-add[open] > summary { margin-bottom: 12px; }
+
+/* 자료 */
+.file-sheet.over { outline: 2px solid var(--star); outline-offset: -2px; }
+.file-pick { cursor: pointer; }
+.file-pick:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.file-ext { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; background: var(--grid-soft); color: var(--ink-2); font-size: 12px; font-weight: 700; }
+
+/* 우주 */
+.map-top { margin-top: 12px; }
+
+/* 모일 시간 */
+.meet-own > summary { list-style: none; cursor: pointer; font-size: 17px; font-weight: 700; }
+.meet-own > summary::-webkit-details-marker { display: none; }
+.meet-own[open] > summary { margin-bottom: 12px; }
+
+/* 관리 */
+#invite > form { margin-top: 12px; }
+#leave form { margin-top: 12px; }
+
+/* 패스 */
+.pass-box .price { font-size: 36px; font-weight: 800; letter-spacing: -0.04em; margin: 4px 0; }
+.pass-box table { margin-top: 16px; }
+.pass-pay { margin-top: 16px; }
+.pass-line { margin-top: 12px; }
+
+/* 기여도: 별 빛 장식은 빼고 색만 */
+.team-contrib .deeds path { filter: none; fill: var(--c); }
+.team-contrib .member-h { font-size: 17px; font-weight: 700; }
+.team-contrib .ui-sheet h4 { margin: 12px 0 6px; font-size: 14px; }
+
+@media print {
+  .team-space { display: block; }
+  .team-meta { display: none; }
+}
+
+/* 모둠 탭: 지금 탭은 채운 둥근 바탕. 좁으면 탭 줄만 옆으로 밀린다 */
+.team-tabs { gap: 4px; padding-bottom: 8px; max-width: 100%; overscroll-behavior-x: contain; }
+.team-page { overflow-x: clip; }
+
+/* 왼쪽 줄 모둠 ⋯ 메뉴의 이름 바꾸기 (링크와 같은 모양) */
+.app-team-menu button[role="menuitem"] { display: flex; align-items: center; min-height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.app-team-menu button[role="menuitem"]:hover, .app-team-menu button[role="menuitem"]:focus-visible { background: var(--grid-soft); color: var(--ink); outline: 0; }
+.team-tabs a { margin: 0; padding: 6px 12px; border: 0; border-radius: 8px; font-size: 14px; }
+.team-tabs a:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.team-tabs a[aria-current="page"] { background: color-mix(in srgb, var(--star) 15%, transparent); color: var(--ink); font-weight: 650; }
+.team-tabs a:focus-visible { outline: 2px solid var(--star); outline-offset: -2px; }
+
+/* 채팅의 "할 일에 넣음: … 빼기"는 한 줄: 할 일 글만 줄이고 단추는 남긴다 */
+.msg-task { flex-wrap: nowrap; max-width: 100%; }
+.msg-task-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-task button { flex: none; }
+
+/* ── 친구 읽기 (/docs/[id]/peer): 한 칸씩 읽고 카드로 의견. 폰에서도 단추는 44px 이상 ── */
+.peer { max-width: 680px; margin: 0 auto; padding-bottom: 96px; display: grid; gap: 16px; }
+.peer-prog { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.peer-prog .ui-bar { flex: 1; }
+.peer-at { color: var(--muted); font-weight: 500; }
+.peer-sec { padding: 20px; border: 1px solid var(--grid); border-radius: var(--r-panel); background: var(--paper); touch-action: pan-y; }
+.peer-sec h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
+.peer-who { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.peer-body { white-space: pre-wrap; line-height: 1.75; font-size: 16px; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.peer-mine { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.peer-mine li, .peer-sum li li { padding: 8px 12px; border-radius: var(--r-ctl); background: var(--sheet); }
+.peer-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; background: var(--grid-soft); color: var(--ink-2); }
+.peer-tag.is-ask { background: var(--ai-soft); color: var(--ai); }
+.peer-tag.is-proof { background: var(--hl-soft); color: #8a6400; }
+.peer-tag.is-good { background: var(--ok-soft); color: var(--ok); }
+.peer-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.peer-card { display: grid; gap: 4px; min-height: 64px; padding: 10px 12px; border: 1px solid var(--grid); border-radius: var(--r-ctl); background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.peer-card b { font-size: 13px; color: var(--ink-2); }
+.peer-card span { font-size: 15px; font-weight: 600; }
+.peer-card:hover { border-color: var(--ink-2); }
+.peer-card[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.peer-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.peer-write { display: flex; gap: 8px; align-items: stretch; }
+.peer-write textarea { flex: 1; min-height: 48px; resize: vertical; font-size: 16px; }
+.peer-write .btn { min-height: 48px; }
+.peer-nav { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--sheet) 30%); }
+.peer-nav .btn { flex: 1; min-height: 52px; font-size: 16px; justify-content: center; }
+.peer-end h2 { margin: 8px 0 0; font-size: 22px; }
+.peer-count { margin: 0; font-weight: 600; color: var(--ink-2); }
+.peer-deed { margin: 0; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.peer-sum { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.peer-sum ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.doc-peer { white-space: nowrap; }
+@media (max-width: 640px) {
+  .peer-cards { grid-template-columns: 1fr; }
+  .peer-card { min-height: 52px; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+  .peer-sec { padding: 16px; }
+}
+
+/* ── 모둠 회의록 (/teams/[id]/meetings): 칸마다 바로 저장, 할 일 줄은 할 일로 ── */
+.docs-head .mtg-link { margin-left: auto; }
+.docs-head:has(.new-doc[open]) .mtg-link { visibility: hidden; }
+.mtg-back { margin: 0 0 8px; }
+.mtg-back a { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.mtg-back a:hover { color: var(--ink); }
+.mtg { display: grid; gap: 18px; }
+.mtg-head { margin: 0; }
+.mtg-state { font-size: 13px; color: var(--muted); }
+.mtg-grid { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: 16px; align-items: start; }
+.mtg-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.mtg-field > label { display: grid; gap: 6px; }
+.mtg-field textarea { min-height: 88px; resize: vertical; font-size: 15px; line-height: 1.6; font-weight: 400; color: var(--ink); }
+.mtg-attend legend { padding: 0; margin-bottom: 6px; }
+.mtg-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.mtg-person { min-height: 36px; padding: 0 14px; border: 1px solid var(--grid); border-radius: 999px; background: var(--paper); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.mtg-person:hover:not(:disabled) { border-color: var(--ink-2); }
+.mtg-person[aria-pressed="true"] { border-color: transparent; background: var(--ok-soft); color: var(--ok); font-weight: 650; }
+.mtg-person:disabled { cursor: default; }
+.mtg-person:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mtg-prev { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--sheet); }
+.mtg-prev h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.mtg-tasks { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-weight: 500; }
+.mtg-tasks li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: var(--r-ctl); background: var(--paper); font-size: 14px; color: var(--ink); }
+.mtg-tasks li .ui-meta { flex: none; font-size: 13px; }
+.mtg-tasks li.is-done > span:first-child { color: var(--muted); text-decoration: line-through; }
+.mtg-preview li { background: var(--grid-soft); }
+.mtg-preview li.is-made { background: var(--ok-soft); }
+.mtg-make { justify-self: start; }
+.mtg-made { margin: 0; font-weight: 500; }
+.mtg-made a { margin-left: 6px; color: var(--ink-2); font-weight: 600; }
+.mtg-copy { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--grid-soft); }
+.mtg-text { margin: 0; width: 100%; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--sheet); font: inherit; font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: keep-all; color: var(--ink); }
+.mtg-count { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.mtg-count.is-done { color: var(--ok); }
+.mtg-del { margin: 12px 0 0; text-align: right; }
+@media (max-width: 640px) {
+  .mtg-grid { grid-template-columns: 1fr; }
+  .mtg-person { min-height: 44px; }
+}
+/* ── 모둠 회의록 끝 ── */
+/* 모둠 패스 표: 폰에서도 세 칸이 한 화면에 (r16) */
+.pass-box .pass-table td:first-child { word-break: keep-all; }
+.pass-box .pass-table td:not(:first-child), .pass-box .pass-table th { white-space: nowrap; }
+@media (max-width: 480px) { .pass-box .pass-table td:first-child { font-size: 13px; } }
+
+/* r19 폰 점검 (AU): 회의록 "‹ 회의록" 은 손가락으로 누르기엔 23px 이었다. 회의록 아래 두 단추는 한 줄에 */
+.mtg-back a { min-height: 40px; padding-right: 8px; }
+.mtg-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 12px; }
+.mtg-foot .mtg-del { margin: 0; }
+
+/* 모둠 화면 보고서 제목: 폰에서 누르기 쉽게 (보이는 모양은 그대로, 눌리는 곳만 44px) */
+@media (pointer: coarse) {
+  a.ui-row-title[href^="/docs/"] { display: inline-block; padding-block: 11px; margin-block: -11px; }
+}

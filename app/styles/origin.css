@@ -1,0 +1,5 @@
+/* origin (app/styles/app.css 의 ui- 틀 위에 이 기능만의 것) */
+.origin-page .ui-row-title, .origin-note .ui-row-title { white-space: normal; }
+.origin-src { list-style: none; margin: 4px 0 0; padding: 0; }
+.origin-src .ui-row-meta { white-space: normal; }
+.origin-head { margin-top: 16px; }

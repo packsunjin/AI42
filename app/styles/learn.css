@@ -1,0 +1,22 @@
+/* learn (app/styles/app.css 의 ui- 틀 위에 이 기능만의 것) */
+
+/* ── 선생님: 보고서 한눈에, 세특 초안, 한 번에 피드백 (lib/teacher.ts) ── */
+.tch-filter { margin: 0; border-bottom: 0; }
+.tch-table tr.is-late td { background: var(--hl-soft); }
+.tch-prog { display: inline-flex; align-items: center; gap: 8px; }
+.tch-prog .ui-bar { width: 72px; }
+.tch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.tch-bar label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.tch-note textarea { width: 100%; min-height: 160px; line-height: 1.7; resize: vertical; }
+.tch-note-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tch-note-foot .grow { flex: 1; }
+.tch-note .is-over { color: var(--red); font-weight: 600; }
+.tch-from { margin: 8px 0 0; }
+.tch-fb-list { list-style: none; margin: 0; padding: 0; }
+.tch-fb-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 16px 0; border-top: 1px solid var(--grid-soft); }
+.tch-fb-row:first-child { border-top: 0; }
+.tch-fb-text h3 { margin: 0 0 6px; font-size: 15px; }
+.tch-fb-text p { margin: 0; white-space: pre-wrap; line-height: 1.7; }
+.tch-fb-say textarea { width: 100%; resize: vertical; }
+.tch-fb-given { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--grid-soft); white-space: pre-wrap; }
+@media (max-width: 720px) { .tch-fb-row { grid-template-columns: 1fr; gap: 10px; } }

@@ -1,0 +1,80 @@
+/* 수행평가 달력 (/calendar) */
+.cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; }
+.cal-main, .cal-side { display: grid; gap: 12px; min-width: 0; }
+.cal-main > .ui-sheet + .ui-sheet, .cal-side > .ui-sheet + .ui-sheet { margin-top: 0; }
+
+.cal-warns { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.cal-warns .ui-banner + * { margin-top: 0; }
+.cal-warns .ui-banner[data-kind="exam"] { background: var(--red-soft); color: var(--red); }
+.cal-warns .ui-banner .btn { flex-shrink: 0; }
+
+.cal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.cal-bar h2 { flex: 1; min-width: 120px; margin: 0; font-size: 19px; font-weight: 750; letter-spacing: -0.02em; }
+.cal-nav { display: flex; align-items: center; gap: 4px; }
+.cal-nav .btn-ghost { width: 36px; padding: 0; justify-content: center; }
+.cal-views { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--grid-soft); }
+.cal-views button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.cal-views button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--grid); border-left: 1px solid var(--grid); }
+.cal-head { padding: 6px 8px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); background: var(--sheet); font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
+.cal-head:nth-child(6) { color: var(--sky); }
+.cal-head:nth-child(7) { color: var(--red); }
+.cal-day { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 104px; padding: 4px 4px 6px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); background: var(--paper); }
+.cal-grid[data-view="week"] .cal-day { min-height: 260px; }
+.cal-day[data-out] { background: var(--sheet); }
+.cal-day[data-out] .cal-num > span:first-child { color: var(--muted); }
+.cal-day[data-busy] { background: var(--hl-soft); }
+.cal-day[data-exam] { background: var(--red-soft); }
+.cal-day[data-pick] { box-shadow: inset 0 0 0 2px var(--ink); }
+.cal-num { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 4px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); text-align: left; cursor: pointer; }
+.cal-num:hover { background: var(--grid-soft); }
+.cal-day[data-today] .cal-num > span:first-child { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 999px; background: var(--ink); color: var(--paper); }
+.cal-dots { display: none; gap: 2px; }
+.cal-dots i { width: 6px; height: 6px; border-radius: 999px; }
+.cal-exam { align-self: flex-start; max-width: 100%; padding: 0 6px; border-radius: 4px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-items { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-chip { display: block; min-width: 0; padding: 2px 6px 2px 8px; border-left: 3px solid var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 12%, var(--paper)); color: var(--ink); font-size: 12px; line-height: 1.45; text-decoration: none; }
+.cal-chip[data-kind="due"] { background: var(--c); color: #fff; font-weight: 600; }
+.cal-chip:hover { filter: brightness(0.95); }
+.cal-chip-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-chip-m { display: block; font-size: 11px; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-grid[data-view="week"] .cal-chip-t { white-space: normal; }
+.cal-more { align-self: flex-start; padding: 0 6px; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.cal-more:hover { color: var(--ink); }
+
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 12px 0 0; padding: 0; font-size: 13px; color: var(--ink-2); }
+.cal-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend i { width: 10px; height: 10px; border-radius: 3px; }
+
+.cal-rows .ui-row { min-height: 52px; }
+.cal-bar-c { flex-shrink: 0; width: 4px; align-self: stretch; border-radius: 2px; }
+.cal-pill { margin-left: 8px; vertical-align: 2px; }
+
+.cal-exams [data-past] { opacity: 0.55; }
+.cal-exam-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.cal-exams .ui-list + .cal-exam-form { padding-top: 12px; border-top: 1px solid var(--grid-soft); }
+.cal-exam-form label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.cal-exam-form input { width: 100%; min-width: 0; }
+.cal-exam-form .cal-wide { grid-column: 1 / -1; }
+
+@media (max-width: 1080px) {
+  .cal-wrap { grid-template-columns: minmax(0, 1fr); }
+  .cal-side { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .cal-side { grid-template-columns: minmax(0, 1fr); }
+  .cal-day { min-height: 56px; padding: 2px; }
+  .cal-grid[data-view="month"] .cal-items, .cal-grid[data-view="month"] .cal-exam { display: none; }
+  .cal-grid[data-view="month"] .cal-num { flex-direction: column; justify-content: flex-start; gap: 3px; width: 100%; min-height: 50px; padding: 4px 0; text-align: center; align-items: center; }
+  .cal-grid[data-view="month"] .cal-dots { display: flex; flex-wrap: wrap; justify-content: center; }
+  .cal-grid[data-view="week"] { grid-template-columns: minmax(0, 1fr); }
+  .cal-grid[data-view="week"] .cal-head { display: none; }
+  .cal-grid[data-view="week"] .cal-day { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 6px; padding: 6px; }
+  .cal-grid[data-view="week"] .cal-num { min-width: 56px; min-height: 44px; }
+  .cal-grid[data-view="week"] .cal-items { flex: 1; }
+  .cal-grid[data-view="week"] .cal-chip { padding: 8px 10px; font-size: 14px; }
+  .cal-exam-form input { font-size: 16px; }
+  .cal-views button { height: 36px; }
+  .cal-nav .btn-ghost { width: 44px; height: 44px; }
+}

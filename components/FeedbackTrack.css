@@ -1,0 +1,16 @@
+/* 피드백 반영 (components/FeedbackTrack.tsx) */
+.fb-btn { cursor: pointer; white-space: nowrap; }
+.fb-short { display: none; }
+@media (max-width: 640px) { .fb-long { display: none; } .fb-short { display: inline; } }
+.fb-sum { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.fb-bar { flex: 1 1 120px; max-width: 220px; }
+.fb-item { padding: 14px 0; display: grid; gap: 6px; }
+.fb-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb-top > .ui-pill:last-child { margin-left: auto; }
+.fb-quote { margin: 0; padding: 2px 0 2px 10px; border-left: 3px solid var(--hl); color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+.fb-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-reason { margin: 0; color: var(--ink-2); font-size: 14px; }
+.fb-diff { padding: 10px 12px; border-radius: 10px; background: var(--sheet); white-space: pre-wrap; font-size: 14px; }
+.fb-acts, .fb-ask { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.fb-ask input { flex: 1 1 180px; min-width: 0; }
+.fb-item[data-state="done"] .fb-body, .fb-item[data-state="auto"] .fb-body { color: var(--ink-2); }

@@ -1,0 +1,24 @@
+/* 문장 다듬기 (app/styles/app.css 의 ui- 틀 위에 이 기능만의 것) */
+.polish-stages { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--muted); }
+.polish-item { padding: 16px 0; }
+.polish-old { margin: 4px 0 8px; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.polish-why { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 14px; color: var(--ink-2); }
+.polish-item textarea { width: 100%; font-size: 15px; line-height: 1.6; resize: vertical; }
+.polish-new { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--grid-soft); font-size: 15px; line-height: 1.6; }
+.polish-do { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.polish-do .ui-meta { margin-right: auto; }
+.polish-do button { min-height: 44px; }
+
+/* 세특 흐름: 다섯 칸 줄. 위 막대 색으로 있음(파랑)·없음(빨강) */
+.polish-page .polish-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.polish-page .polish-stages li { display: grid; gap: 2px; padding: 10px 0 0; border-top: 4px solid var(--red-soft); font-size: 13px; }
+.polish-page .polish-stages li:has(.is-ok) { border-top-color: var(--star); }
+.polish-page .polish-stages .ui-pill { height: auto; padding: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 650; }
+.polish-page .polish-stages .ui-pill.is-red { color: var(--red); }
+.polish-page .polish-item + .polish-item { border-top: 1px solid var(--grid-soft); }
+.polish-page .polish-new { background: color-mix(in srgb, var(--star) 7%, var(--paper)); }
+@media (max-width: 520px) {
+  .polish-page .polish-stages { gap: 4px; }
+  .polish-page .polish-stages li { font-size: 12px; }
+  .polish-page .polish-stages .ui-pill { font-size: 13px; white-space: normal; word-break: keep-all; }
+}

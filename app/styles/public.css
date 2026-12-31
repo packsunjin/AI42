@@ -1,0 +1,171 @@
+/* public 화면 (app/styles/app.css 의 ui- 틀 위에 이 화면만의 것) */
+
+/* 손님 위쪽 막대: 흰 바탕, 가는 선 하나 */
+.topbar { background: #fff; backdrop-filter: none; border-bottom: 1px solid var(--grid); }
+.topbar .nav { gap: 8px; }
+.topbar .nav > a:not(.btn) { padding: 8px; border-radius: 0; font-size: 15px; }
+.topbar .nav > a:not(.btn):hover { background: none; color: var(--ink); }
+/* 첫 화면(영상 위)에서는 밤하늘 막대 그대로 */
+html:not(.past-hero) body:has(.hero-sky) .topbar { background: #04040d; border-bottom-color: rgb(255 255 255 / 0.06); }
+html:not(.past-hero) body:has(.hero-sky) .topbar .nav > a:not(.btn) { color: rgb(255 255 255 / 0.85); }
+
+/* 소개 페이지 틀 */
+.land { margin: 0; max-width: none; padding: 0; }
+.land-wrap { width: 100%; max-width: 1152px; margin: 0 auto; padding: 0 20px; }
+.land-sec { padding-block: 96px; }
+.land-sec > .big-h2 { margin-bottom: 40px; }
+.land-split { display: grid; gap: 48px; align-items: center; }
+@media (min-width: 1024px) {
+  .land-split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .land-split > .big-h2 { margin-bottom: 0; }
+}
+.land-note { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) {
+  .land-sec { padding-block: 64px; }
+  .land-sec > .big-h2 { margin-bottom: 28px; }
+}
+
+/* 요금: 카드 대신 선으로 나눈 두 칸 */
+.price { display: grid; max-width: 880px; border-top: 1px solid var(--grid); }
+.price > div { padding: 24px 0; }
+.price > div + div { border-top: 1px solid var(--grid); }
+@media (min-width: 720px) {
+  .price { grid-template-columns: 1fr 1fr; }
+  .price > div + div { border-top: 0; border-left: 1px solid var(--grid); padding-left: 32px; }
+}
+.price h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.price .is-pass h3 { color: var(--ai); }
+.price-num { margin: 0 0 16px; font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); }
+.price-num small { margin-left: 8px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.price ul { margin: 0; padding: 0 0 0 18px; display: grid; gap: 6px; font-size: 15px; color: var(--ink-2); }
+
+/* 자주 묻는 질문: 선으로 나눈 접기 목록 */
+.faq-list { max-width: 760px; border-top: 1px solid var(--grid); }
+.faq-list details { border-bottom: 1px solid var(--grid); }
+.faq-list summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; font-weight: 600; color: var(--ink); cursor: pointer; list-style: none; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.faq-list details[open] summary svg { rotate: 180deg; }
+.faq-list details p { margin: 0 0 18px; color: var(--ink-2); font-size: 15px; }
+
+/* 로그인, 가입, 초대: 가운데 한 칸 */
+.auth { display: block; max-width: 400px; min-height: 0; margin: 0 auto; padding: 56px 20px 80px; }
+.auth-card { background: none; border-radius: 0; padding: 0; }
+.auth-card h1 { font-size: 24px; margin: 0 0 24px; }
+.auth-card h1 + .ui-meta { margin: -16px 0 24px; }
+.auth-card .ui-banner { margin-bottom: 16px; }
+.auth-legal { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.auth-legal a { color: var(--ink-2); text-decoration: underline; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 20px 0 0; font-size: 14px; color: var(--muted); }
+.auth-links a { color: var(--ink); font-weight: 600; }
+/* 로그인, 가입: 위쪽 메뉴 없이 가운데 로고, 좁은 한 칸 */
+body:has(main.auth.is-bare) > header.topbar { display: none; }
+.auth.is-bare { max-width: 380px; padding-top: 72px; }
+.auth-logo { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 auto 16px; color: var(--ink); }
+.auth.is-bare .auth-card h1 { margin-bottom: 28px; font-size: 22px; text-align: center; }
+.auth.is-bare .auth-links { justify-content: center; align-items: center; }
+.auth-links a { display: inline-flex; align-items: center; min-height: 40px; }
+@media (max-width: 760px) { .auth.is-bare { padding-top: 40px; } }
+
+/* 결제 결과 */
+.pay { padding-top: 56px; }
+.pay h1 { font-size: 24px; margin: 0 0 12px; }
+.pay p { margin: 0 0 8px; }
+.pay .btn { margin-top: 16px; }
+
+/* 아래쪽 */
+.footer { padding: 32px 0 40px; gap: 6px 16px; font-size: 14px; }
+.footer > span:first-child { font-weight: 700; color: var(--ink-2); }
+
+/* 첫 화면: 더 있는 기능, 선생님, 개인정보 (r16) */
+.land-grid { display: grid; gap: 0 32px; max-width: 1040px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--grid); }
+@media (min-width: 720px) { .land-grid { grid-template-columns: repeat(3, 1fr); } }
+.land-grid li { padding: 20px 0; border-bottom: 1px solid var(--grid); }
+.land-grid h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--ink); }
+.land-grid p { margin: 0; font-size: 15px; color: var(--ink-2); }
+.land-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--grid); }
+.land-list li { padding: 16px 0; border-bottom: 1px solid var(--grid); font-size: 17px; font-weight: 600; color: var(--ink); }
+.price-per { margin: -8px 0 16px; font-size: 14px; color: var(--muted); }
+
+/* ---------- r17: 키워드 우주 띠 두 칸, 선생님 화면 예시, 우리 글 세 묶음 ---------- */
+.sky-band { min-height: 0; display: flex; flex-direction: column; }
+.sky-band-copy { order: -1; padding-block: 72px 0; }
+.sky-band-copy .big-h2 { color: #fff; max-width: none; }
+.sky-band-map { position: relative; inset: auto; height: 520px; margin-top: 24px; }
+.sky-band::after { background: linear-gradient(180deg, #04040d 0%, transparent 12%, transparent 88%, #04040d 100%); }
+.sky-rank { display: grid; gap: 10px; max-width: 360px; margin: 32px 0 0; padding: 0; list-style: none; }
+.sky-rank li { display: grid; grid-template-columns: 7.5em 1fr 3em; align-items: center; gap: 12px; font-size: 16px; color: rgb(255 255 255 / 0.9); }
+.sky-rank li:first-child { font-weight: 700; color: #fff; }
+.sky-rank i { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #6f8cff, #c9d6ff); box-shadow: 0 0 12px rgb(157 180 255 / 0.55); }
+.sky-rank i, .sky-rank b { justify-self: start; }
+.sky-rank b { font-weight: 600; font-variant-numeric: tabular-nums; color: #9db4ff; }
+.sky-key { display: grid; gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; font-size: 15px; color: rgb(255 255 255 / 0.72); }
+.sky-key li { display: flex; align-items: center; gap: 10px; }
+.sky-key li::before { content: ""; flex: none; width: 18px; }
+.sky-key .is-goal::before { height: 10px; width: 10px; margin-inline: 4px; border-radius: 50%; background: #ffd66b; box-shadow: 0 0 10px #ffc23d; }
+.sky-key .is-line::before { height: 2px; background: linear-gradient(90deg, transparent, #b9c8ff, transparent); }
+@media (min-width: 1024px) {
+  .sky-band { min-height: 720px; display: flex; align-items: center; }
+  .sky-band-copy { order: 0; padding-block: 96px; }
+  .sky-band-map { position: absolute; inset: 24px 0 32px 34%; height: auto; margin: 0; z-index: 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; }
+}
+@media (max-width: 760px) {
+  .sky-band { min-height: 0; }
+  .sky-band-map { inset: auto; }
+  .sky-band-map .zoom-btns { right: 12px; top: auto; bottom: 12px; transform: none; grid-auto-flow: column; }
+  .sky-band-map .zoom-btns button + button { border-top: 0; border-left: 1px solid rgb(157 180 255 / 0.18); }
+  .sky-rank li { grid-template-columns: 7em 1fr 2.6em; font-size: 15px; }
+}
+
+/* 보고서 뒤 생기부까지: 별자리처럼 잇는 점 */
+.land-path { border-top: 0; counter-reset: step; }
+.land-path li { position: relative; padding: 28px 0 24px; border-bottom: 0; border-top: 1px solid var(--grid); }
+.land-path li::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--sky)); box-shadow: 0 0 0 4px #fff; }
+.land-path li:nth-child(4n + 1) { --c: var(--cherry); }
+.land-path li:nth-child(4n + 2) { --c: var(--sun); }
+.land-path li:nth-child(4n + 3) { --c: var(--mint); }
+.land-path h3 { font-size: 19px; letter-spacing: -0.02em; }
+@media (min-width: 720px) { .land-path { row-gap: 16px; } }
+
+/* 선생님 화면은 무료 */
+#teacher mark { background: linear-gradient(transparent 62%, var(--hl) 62%, var(--hl) 92%, transparent 92%); color: inherit; padding: 0 0.04em; }
+#teacher .land-list { margin-top: 32px; }
+#teacher .land-list li { font-size: 16px; padding: 12px 0; }
+.class-peek { margin: 0; border: 1px solid var(--grid); border-radius: var(--r-panel); background: #fff; box-shadow: 0 30px 60px -40px rgb(23 26 51 / 0.3); overflow: hidden; }
+.class-peek figcaption { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--grid); }
+.class-peek figcaption b { font-size: 17px; color: var(--ink); }
+.class-peek figcaption span { font-size: 14px; color: var(--muted); }
+.class-peek table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.class-peek th, .class-peek td { padding: 14px 22px; text-align: left; border-bottom: 1px solid var(--grid-soft); }
+.class-peek tbody tr:last-child > * { border-bottom: 0; }
+.class-peek thead th { padding-block: 10px; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--grid-soft); }
+.class-peek tbody th { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.class-peek td:last-child { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.class-peek td:nth-child(2) { width: 60%; }
+.peek-bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
+.peek-bar i:nth-child(1) { background: var(--cherry); }
+.peek-bar i:nth-child(2) { background: var(--sun); }
+.peek-bar i:nth-child(3) { background: var(--mint); }
+.peek-bar i:nth-child(4) { background: var(--sky); }
+.class-peek em { display: inline-block; margin-top: 6px; font-size: 13px; font-style: normal; font-weight: 600; color: var(--red); }
+@media (max-width: 640px) { .class-peek th, .class-peek td { padding-inline: 14px; } .class-peek figcaption { padding-inline: 14px; } }
+
+/* 우리 글은 우리 것: 세 묶음 */
+.keep-list { display: grid; gap: 0; border-top: 1px solid var(--grid); }
+.keep-list section { padding: 20px 0; border-bottom: 1px solid var(--grid); }
+.keep-list h3 { margin: 0 0 8px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.keep-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 16px; color: var(--ink-2); }
+@media (min-width: 720px) {
+  .keep-list section { display: grid; grid-template-columns: 9em 1fr; gap: 16px; align-items: baseline; padding: 24px 0; }
+  .keep-list h3 { margin: 0; }
+}
+
+/* 앱 키워드 우주: 시간 여행 막대 밑에 별이 숨지 않게, 별자리는 막대 위 칸에만 */
+.space-stage.has-time { padding-bottom: 84px; }
+.space-stage.has-time > svg.galaxy { height: auto; bottom: 84px; }
+@media (max-width: 860px) {
+  .space-stage.has-time { padding-bottom: 70px; }
+  .space-stage.has-time > svg.galaxy { bottom: 70px; }
+}
