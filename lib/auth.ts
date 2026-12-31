@@ -9,7 +9,22 @@ const SHARED = "shared"; // 같이 쓰는 컴퓨터라는 표시. 화면이 이�
 const DAYS = 60; // 쓰는 동안은 계속 늘어난다
 const SHARED_HOURS = 4;
 
-export type User = { id: number; email: string; name: string; career: string };
+export type User = { id: number; email: string; name: string; career: string; demo?: true };
+
+/* ── 가입 없이 둘러보기 (lib/demo.ts). 둘러보기 로그인은 토큰이 DEMO_PREFIX 로 시작하고 DEMO_EMAIL 사람만 된다.
+   middleware.ts 가 이 토큰의 GET 아닌 요청을 모두 막는다. 같은 글자를 거기에도 적어 두었다 ── */
+export const DEMO_PREFIX = "demo_";
+export const DEMO_EMAIL = "guest@demo.invalid";
+const DEMO_HOURS = 2;
+
+/** 둘러보기 로그인. 비밀번호가 없어서 이 사람으로는 따로 로그인할 수 없고, 기간도 늘어나지 않는다 (shared = 1) */
+export async function createDemoSession(userId: number) {
+  const token = DEMO_PREFIX + randomBytes(32).toString("hex");
+  const expires = after(DEMO_HOURS * 3600_000);
+  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(after(0).toISOString());
+  db.prepare("INSERT INTO sessions (token, user_id, expires_at, shared) VALUES (?, ?, ?, 1)").run(token, userId, expires.toISOString());
+  await setCookie(token, expires);
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
@@ -87,7 +102,11 @@ export async function currentUser(): Promise<User | null> {
     db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
     return null;
   }
-  return { id: row.id, email: row.email, name: row.name, career: row.career };
+  // 둘러보기: 토큰과 사람이 둘 다 둘러보기여야 하고, 서버 액션(쓰기)에서는 로그인 안 한 것으로 본다
+  const demo = token.startsWith(DEMO_PREFIX);
+  if (demo !== (row.email === DEMO_EMAIL)) return null;
+  if (demo && (await headers()).get("next-action")) return null;
+  return { id: row.id, email: row.email, name: row.name, career: row.career, ...(demo ? { demo: true as const } : {}) };
 }
 
 /** 로그인한 뒤 돌아갈 주소. 우리 사이트 안의 주소만 받는다 */

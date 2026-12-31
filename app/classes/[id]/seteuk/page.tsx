@@ -25,6 +25,11 @@ export default async function SeteukPage({ params }: { params: Promise<{ id: str
         </Link>
         <h1>세특 쓰기</h1>
         <span className="ui-pill is-hl">초안</span>
+        {students.length > 0 && (
+          <Link href={`/classes/${c.id}/seteuk/export`} className="btn-sm stk-export">
+            반 전체 내보내기
+          </Link>
+        )}
       </div>
       {students.length === 0 ? (
         <section className="ui-sheet">

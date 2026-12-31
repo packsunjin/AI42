@@ -1,0 +1,8 @@
+/* 세특 반 전체 내보내기 (/classes/[id]/seteuk/export). 표는 account.css 의 .acc-table */
+.sx-table td.sx-text { white-space: pre-wrap; min-width: 320px; max-width: 640px; line-height: 1.6; }
+.sx-table td, .sx-table th { vertical-align: top; }
+.sx-table input.sx-no { width: 56px; min-height: 40px; }
+.sx-table tr[data-over] td { background: var(--red-soft); }
+.sx-bar { justify-content: space-between; }
+.sx-bar .sx-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sx-over { margin-left: 8px; }

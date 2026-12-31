@@ -624,3 +624,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS team_minutes (
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS team_minutes_team ON team_minutes(team_id, day)");
 // ── 채팅으로 회의록 끝 ──
+
+// ── 세특 반 전체 내보내기 (lib/seteukExport.ts). 선생님이 적는 학생 번호 (수업마다) ──
+db.exec(`CREATE TABLE IF NOT EXISTS class_numbers (
+  class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  no       INTEGER NOT NULL,
+  PRIMARY KEY (class_id, user_id)
+)`);
+// ── 세특 반 전체 내보내기 끝 ──

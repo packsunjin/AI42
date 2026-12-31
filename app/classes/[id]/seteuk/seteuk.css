@@ -7,3 +7,4 @@
 .stk-proof li[data-none] > span:last-child { color: var(--ink-2); }
 .stk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 @media (max-width: 900px) { .stk-cols { grid-template-columns: 1fr; } }
+.stk-export { margin-left: auto; }
