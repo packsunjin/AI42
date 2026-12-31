@@ -1,9 +1,14 @@
 // textarea 와 Y.Text 를 맞추는 데 쓰는 순수 함수들 (브라우저용)
 
-/** 바뀌기 전/후 글에서 바뀐 구간 하나를 찾는다: [시작 위치, 지울 글자 수, 넣을 글] */
-export function diff(before: string, after: string): [number, number, string] {
+/**
+ * 바뀌기 전/후 글에서 바뀐 구간 하나를 찾는다: [시작 위치, 지울 글자 수, 넣을 글]
+ * caret: 고친 뒤 커서 자리. 같은 글자가 이어져서 어디를 고쳤는지 여러 답이 나오면 커서 바로 앞을 고친 것으로 본다
+ * (칸 끝에서 친 글자가 다음 칸 소제목 쪽에 붙지 않게)
+ */
+export function diff(before: string, after: string, caret?: number): [number, number, string] {
+  const cap = caret === undefined ? Infinity : Math.max(0, caret - Math.max(0, after.length - before.length));
   let start = 0;
-  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  while (start < cap && start < before.length && start < after.length && before[start] === after[start]) start++;
   let end = 0;
   while (
     end < before.length - start &&

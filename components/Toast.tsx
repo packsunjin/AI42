@@ -9,6 +9,8 @@ const EV = "geuljari-toast";
 type Act = { label: string; run: () => void };
 /** act: 한 번 누르는 단추 (되돌리기). 단추가 있으면 6초 동안 보인다 */
 export function toast(msg: string, kind: Kind = "ok", act?: Act) {
+  // 글 대신 { error } 가 오면 (둘러보기에서 막힌 서버 액션) 그 글을 보인다
+  if (typeof msg !== "string") msg = (msg as { error?: string } | null)?.error ?? String(msg);
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EV, { detail: { msg, kind, act } }));
 }
 

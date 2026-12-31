@@ -10,6 +10,11 @@ import { toast } from "./Toast";
  */
 export const DEMO_LINE = "둘러보기에서는 볼 수만 있어요";
 
+// 서버 액션 응답 (RSC): a 는 돌려준 값, f 는 다시 그릴 화면 (없음)
+const DEMO_REPLY = `0:${JSON.stringify({ a: { error: DEMO_LINE }, f: [], b: "demo" })}\n`;
+/** 둘러보기에서 막힌 서버 액션이 돌려준 값인가 (실패를 null 로 받는 곳에서 "저장 못 함" 대신 조용히 넘긴다) */
+export const isDemoReply = (x: unknown) => typeof x === "object" && x !== null && (x as { error?: unknown }).error === DEMO_LINE;
+
 const Ctx = createContext(false);
 /** 둘러보기 중인가 */
 export const useDemo = () => useContext(Ctx);
@@ -29,13 +34,14 @@ export function DemoProvider({ demo, children }: { demo: boolean; children: Reac
       e.stopPropagation();
       toast(DEMO_LINE);
     };
-    // 폼 밖에서 부르는 서버 액션: 서버는 403 JSON 을 주고 React 는 그걸 화면 오류로 띄운다. 보내지 않고 기다리게 둔다
+    // 폼 밖에서 부르는 서버 액션: 서버는 403 JSON 을 주고 React 는 그걸 화면 오류로 띄운다.
+    // 보내지 않고, 액션이 { error } 를 돌려준 것처럼 바로 끝낸다 (도는 표시가 멈추고, 부른 곳은 오류 한 줄을 보인다)
     const real = window.fetch;
     window.fetch = (input, init) => {
       const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
       if (h.has("next-action")) {
         toast(DEMO_LINE);
-        return new Promise<Response>(() => {});
+        return Promise.resolve(new Response(DEMO_REPLY, { headers: { "Content-Type": "text/x-component" } }));
       }
       return real(input, init);
     };

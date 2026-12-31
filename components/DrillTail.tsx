@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Mic, Volume2 } from "lucide-react";
 import { toast } from "@/components/Toast";
+import { isDemoReply } from "@/components/Demo";
 import { checkAnswer, STEP_NAME, type TailChain, type TailCheck, type TailStep } from "@/lib/drillChain";
 import { speak, useVoice } from "@/lib/useVoice";
 import { saveTail } from "@/app/interview/actions";
@@ -95,8 +96,9 @@ function Chain({ c, done, put, close }: { c: TailChain; done: Record<string, Don
     voice.stop();
     const local = checkAnswer(answer, c.words);
     setResult(local);
-    const r = await saveTail({ sid: c.sid, step: a.step, answer, seconds: Math.round((Date.now() - begin) / 1000), voice: spoke }).catch(() => null);
-    if (!r) toast("답을 저장하지 못했어요", "error");
+    const got = await saveTail({ sid: c.sid, step: a.step, answer, seconds: Math.round((Date.now() - begin) / 1000), voice: spoke }).catch(() => null);
+    const r = isDemoReply(got) ? null : got; // 둘러보기: 저장 안 함 (위에 한 줄 알림)
+    if (!r && !got) toast("답을 저장하지 못했어요", "error");
     const v = r ?? local;
     setResult(v);
     put(k, { answer, grounded: v.grounded, hits: v.hits });

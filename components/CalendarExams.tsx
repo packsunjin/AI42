@@ -44,7 +44,7 @@ export default function CalendarExams({ exams, onChange, today }: { exams: Exam[
                   className="btn btn-sm btn-ghost"
                   aria-label={`${x.name} 지우기`}
                   disabled={busy}
-                  onClick={() => go(async () => onChange(await deleteExam(x.id)))}
+                  onClick={() => go(async () => { const r = await deleteExam(x.id); if (Array.isArray(r)) onChange(r); /* 둘러보기는 { error } */ })}
                 >
                   지우기
                 </button>

@@ -43,7 +43,7 @@ export default function Rubric({ docId, text, rubric, setRubric, due, spell, ask
     setBusy(true);
     const err = await saveRubric(docId, next).catch(() => "저장하지 못했어요. 인터넷을 확인해 주세요.");
     setBusy(false);
-    if (err) return setMsg(err);
+    if (err) return setMsg(typeof err === "string" ? err : (err as { error: string }).error); // 둘러보기는 { error }
     setRubric(next.trim());
     setEdit(false);
     setMsg(next.trim() ? `기준 ${parseRubric(next).items.length}개를 넣었어요.` : "기준표를 지웠어요.");

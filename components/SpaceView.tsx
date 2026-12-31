@@ -63,7 +63,7 @@ export default function SpaceView({
     setSharing(true);
     try {
       const token = await shareGalaxy(target, on);
-      const url = on && token ? `${location.origin}/share/${token}` : "";
+      const url = on && typeof token === "string" && token ? `${location.origin}/share/${token}` : "";
       setShareUrl(url);
       if (url) await navigator.clipboard?.writeText(url).then(() => toast("링크를 복사했어요"), () => {});
     } finally {
@@ -540,7 +540,7 @@ export default function SpaceView({
           className="space-goal"
           onSubmit={(e) => {
             e.preventDefault();
-            startSave(async () => setGoal(await setCareer(draft)));
+            startSave(async () => { const g = await setCareer(draft); if (typeof g === "string") setGoal(g); }); // 둘러보기는 { error }
           }}
         >
           <label htmlFor="career">내 진로</label>

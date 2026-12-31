@@ -6,6 +6,7 @@ import { AREAS, AREA_LIMIT, AREA_NAME, buildDraft, holes, limitBytes, type Activ
 import { deleteAct, saveAct } from "@/app/record/activity/actions";
 import CopyButton from "./CopyButton";
 import { toast } from "./Toast";
+import { isDemoReply } from "./Demo";
 
 type Form = { id: number; day: string; area: Area; what: string; role: string; learned: string };
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -48,6 +49,7 @@ export default function ActivityRecord({ acts: first, career }: { acts: Activity
     setBusy(true);
     const r = await saveAct({ ...f }).catch(() => null);
     setBusy(false);
+    if (isDemoReply(r)) return;
     if (!r) return toast("저장하지 못했어요", "error");
     setActs(r);
     setArea(f.area);
@@ -57,6 +59,7 @@ export default function ActivityRecord({ acts: first, career }: { acts: Activity
   async function remove(a: Activity) {
     if (!confirm("이 활동을 지울까요?")) return;
     const r = await deleteAct(a.id).catch(() => null);
+    if (isDemoReply(r)) return;
     if (!r) return toast("지우지 못했어요", "error");
     setActs(r);
     if (f.id === a.id) setF(blank(f.area));

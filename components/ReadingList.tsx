@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import CopyButton from "./CopyButton";
 import { toast } from "./Toast";
+import { isDemoReply } from "./Demo";
 import { followUp, recordLine, type Book, type BookRole } from "@/lib/readingText";
 import { deleteReading, saveReading } from "@/app/reading/actions";
 
@@ -28,6 +29,7 @@ export default function ReadingList({ books: first, docs, career, doc = 0 }: { b
     setBusy(true);
     const r = await saveReading({ ...f }).catch(() => null);
     setBusy(false);
+    if (isDemoReply(r)) return;
     if (!r) return toast("저장하지 못했어요", "error");
     setBooks(r.books);
     toast(f.id ? "고쳤어요" : "저장했어요");
@@ -36,6 +38,7 @@ export default function ReadingList({ books: first, docs, career, doc = 0 }: { b
   async function remove(b: Book) {
     if (!confirm(`『${b.title}』 기록을 지울까요?`)) return;
     const r = await deleteReading(b.id).catch(() => null);
+    if (isDemoReply(r)) return;
     if (!r) return toast("지우지 못했어요", "error");
     setBooks(r);
     if (f.id === b.id) setF(blank(doc));

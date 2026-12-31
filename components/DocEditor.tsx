@@ -496,7 +496,7 @@ export default function DocEditor({
 
     // --- textarea 를 Y.Text 에 반영 ---
     function syncLocal() {
-      const [pos, del, ins] = diff(text.toString(), el.value);
+      const [pos, del, ins] = diff(text.toString(), el.value, document.activeElement === el ? el.selectionStart : undefined);
       if (!del && !ins) return;
       doc.transact(() => {
         if (del) text.delete(pos, del);
@@ -574,11 +574,28 @@ export default function DocEditor({
     };
     el.addEventListener("paste", onPaste);
 
+    // 한글 조합 중에는 남의 편집을 모아 두었다가 조합이 다 끝난 뒤 (조합 이벤트 밖에서) 넣는다.
+    // compositionend 안에서 글을 바꾸면 브라우저(사파리, 맥 크롬)가 마지막 글자를 예전 자리에 넣어서, 그 사이 위 글이 줄었으면 자모가 아래 칸(남이 맡은 칸)에 떨어진다
     let composing = false;
     let waiting: Uint8Array[] = [];
+    let drainTimer: ReturnType<typeof setTimeout> | undefined;
+    const drain = () => {
+      drainTimer = undefined;
+      if (composing || !waiting.length) return;
+      syncLocal(); // 조합이 끝나고 들어온 마지막 글자부터
+      const queued = waiting;
+      waiting = [];
+      queued.forEach((u) => Y.applyUpdate(doc, u, "remote"));
+    };
+    const drainSoon = () => {
+      clearTimeout(drainTimer);
+      drainTimer = setTimeout(drain, 0);
+    };
     function applyRemote(update: Uint8Array) {
-      if (composing) waiting.push(update);
-      else Y.applyUpdate(doc, update, "remote");
+      if (composing || waiting.length) {
+        waiting.push(update);
+        if (!composing) drainSoon();
+      } else Y.applyUpdate(doc, update, "remote");
     }
 
     // 조합 중인 글자(ㅎ→하→한)는 조합이 끝났을 때 한 번만 반영한다 (기여도 글자 수가 부풀지 않게)
@@ -586,14 +603,15 @@ export default function DocEditor({
       if (!composing) syncLocal();
       recount();
     };
-    const onStart = () => (composing = true);
+    const onStart = () => {
+      composing = true;
+      clearTimeout(drainTimer); // 다음 글자 조합이 바로 이어지면 그 조합이 끝날 때까지 더 기다린다
+    };
     const onEnd = () => {
       composing = false;
       syncLocal();
       recount();
-      const queued = waiting;
-      waiting = [];
-      queued.forEach((u) => Y.applyUpdate(doc, u, "remote"));
+      if (waiting.length) drainSoon();
     };
     el.addEventListener("input", onInput);
     el.addEventListener("compositionstart", onStart);
@@ -647,6 +665,7 @@ export default function DocEditor({
     return () => {
       stopListening();
       clearTimeout(timer);
+      clearTimeout(drainTimer);
       clearTimeout(resend);
       keepCopy();
       flush();
@@ -834,7 +853,7 @@ export default function DocEditor({
   async function addCells() {
     const k = kindOf(pick);
     const e = await setDocKind(docId, k.id);
-    if (e) return setStatus(e);
+    if (e) return setStatus(typeof e === "string" ? e : (e as { error: string }).error); // 둘러보기는 { error }
     setKind(k.id);
     gapEdit.current?.put([[0, 0, k.body]]);
     setStart(false);
