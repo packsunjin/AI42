@@ -49,7 +49,7 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
           <h2 id="pass-h">모둠 패스</h2>
         </div>
         <div className="price">{PASS.price.toLocaleString()}원</div>
-        <p className="ui-meta">모둠 전원, {PASS.days}일 (한 학기), 자동 결제 없음</p>
+        <p className="ui-meta">모둠 전원, {PASS.days}일 (한 학기), 자동 결제 없음. 네 명이면 한 명에 {(Math.ceil(PASS.price / 4 / 10) * 10).toLocaleString()}원 꼴</p>
         <div className="pass-table">
         <table>
           <thead>
@@ -61,27 +61,32 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
           </thead>
           <tbody>
             <tr>
+              <td>같이 쓰기, 점검, 발표 연습, 꼬리 질문</td>
+              <td>됨</td>
+              <td>됨</td>
+            </tr>
+            <tr>
               <td>문서</td>
               <td>{LIMITS.free.docs}개</td>
               <td>제한 없음</td>
             </tr>
             <tr>
-              <td>파일 한 개 크기</td>
+              <td>파일 크기</td>
               <td>{LIMITS.free.fileMB}MB</td>
               <td>{LIMITS.pass.fileMB}MB</td>
             </tr>
             <tr>
-              <td>기여도 보고서 CSV·인쇄</td>
-              <td>화면에서만</td>
-              <td>내보내기</td>
+              <td>기여도 보고서 받기</td>
+              <td>화면만</td>
+              <td>엑셀, 인쇄</td>
             </tr>
             <tr>
-              <td>선생님 초대 (읽기 전용)</td>
+              <td>선생님 초대</td>
               <td>-</td>
               <td>가능</td>
             </tr>
             <tr>
-              <td>발표 끝 장의 &quot;글자리로 만들었어요&quot;</td>
+              <td>발표 끝 장 글자리 표시</td>
               <td>있음</td>
               <td>없음</td>
             </tr>

@@ -209,3 +209,7 @@
   .mtg-person { min-height: 44px; }
 }
 /* ── 모둠 회의록 끝 ── */
+/* 모둠 패스 표: 폰에서도 세 칸이 한 화면에 (r16) */
+.pass-box .pass-table td:first-child { word-break: keep-all; }
+.pass-box .pass-table td:not(:first-child), .pass-box .pass-table th { white-space: nowrap; }
+@media (max-width: 480px) { .pass-box .pass-table td:first-child { font-size: 13px; } }

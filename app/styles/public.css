@@ -76,3 +76,13 @@ body:has(main.auth.is-bare) > header.topbar { display: none; }
 /* 아래쪽 */
 .footer { padding: 32px 0 40px; gap: 6px 16px; font-size: 14px; }
 .footer > span:first-child { font-weight: 700; color: var(--ink-2); }
+
+/* 첫 화면: 더 있는 기능, 선생님, 개인정보 (r16) */
+.land-grid { display: grid; gap: 0 32px; max-width: 1040px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--grid); }
+@media (min-width: 720px) { .land-grid { grid-template-columns: repeat(3, 1fr); } }
+.land-grid li { padding: 20px 0; border-bottom: 1px solid var(--grid); }
+.land-grid h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--ink); }
+.land-grid p { margin: 0; font-size: 15px; color: var(--ink-2); }
+.land-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--grid); }
+.land-list li { padding: 16px 0; border-bottom: 1px solid var(--grid); font-size: 17px; font-weight: 600; color: var(--ink); }
+.price-per { margin: -8px 0 16px; font-size: 14px; color: var(--muted); }

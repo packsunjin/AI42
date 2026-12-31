@@ -18,9 +18,21 @@ const SAMPLE = `수업에서 먹이사슬을 배우고 바다 속 미세플라�
 해양 생태계를 지키려면 미세플라스틱 배출을 줄이는 정책이 필요하다. 하수 처리장 필터 기술도 조사했다. 필터 기술과 정책을 함께 비교했다.
 실험 결과 먹이사슬 위쪽 생물일수록 축적이 많았다. 플랑크톤 실험을 더 해 보고 싶다. 해양 생태계 보전에 관심이 생겼다.`;
 
+const MORE: [string, string][] = [
+  ["발표 연습 녹음", "장마다 걸린 시간, 빠르기, 군말"],
+  ["면접 꼬리 질문", "내가 쓴 문장에서 왜, 다른 변인은, 진로는"],
+  ["모둠 역할 나누기", "결과 칸을 한 사람이 다 맡지 않게"],
+  ["후속 탐구 잇기", "이번 결과에서 다음 탐구 주제로"],
+  ["창체 기록", "자율, 동아리, 진로 활동도 한곳에"],
+  ["세특 재료", "동기, 과정, 배운 점이 빠졌는지 확인"],
+];
+const TEACHER = ["수업 하나에 모둠을 모아 한눈에", "보고서마다 바로 피드백, 반영됐는지 표시", "누가 어떤 칸을 썼는지 기록으로", "학생 기록으로 세특 초안, 바이트 맞춰"];
+const PRIVATE = ["발표 녹음은 이 기기에만, 서버로 안 올려요", "글자리 AI는 이 기기에서 돌아요", "AI 학습에 글 보내기는 기본이 꺼짐, 켜도 이름과 학번은 가려요", "카드 번호는 저장하지 않아요", "탈퇴하면 계정과 답한 기록은 바로 지워요"];
+
 export default async function Home() {
   if (await currentUser()) redirect("/teams");
-  const free = [`문서 ${LIMITS.free.docs}개`, `같이 쓰기, 채팅, 자료실 (파일 ${LIMITS.free.fileMB}MB)`, "빈 곳 찾기, 질문 연습, 쓰던 AI로 쓰기", "한글, 워드, PDF, PPT로 받기", "바이트 계산, 기재 주의 검사", "기여도 보고서 보기"];
+  const free = [`문서 ${LIMITS.free.docs}개`, `같이 쓰기, 채팅, 자료실 (파일 ${LIMITS.free.fileMB}MB)`, "빈 곳 찾기, 기재 주의 검사, 바이트 계산", "발표 연습 녹음, 면접 꼬리 질문", "창체 기록, 후속 탐구 잇기", "한글, 워드, PDF, PPT로 받기", "기여도 보고서 보기"];
+  const per = Math.ceil(PASS.price / 4 / 10) * 10;
   const pass = ["문서 제한 없음", `파일 ${LIMITS.pass.fileMB}MB까지`, "기여도 보고서 인쇄, 엑셀로 받기", "선생님 초대 (보기와 피드백)", "발표 끝 장에 글자리 표시 없음", ...(serverAiEnabled() ? ["API 키 없이 AI 쓰기"] : [])];
 
   return (
@@ -80,6 +92,48 @@ export default async function Home() {
         <Contrib />
       </section>
 
+      <section className="land-wrap land-sec" id="more">
+        <h2 className="big-h2">
+          보고서를 낸 뒤에도
+          <br />
+          생기부까지
+        </h2>
+        <ul className="land-grid">
+          {MORE.map(([t, d]) => (
+            <li key={t}>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="land-wrap land-sec land-split" id="teacher">
+        <h2 className="big-h2">
+          선생님 화면은
+          <br />
+          무료
+        </h2>
+        <ul className="land-list">
+          {TEACHER.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="land-wrap land-sec land-split" id="privacy">
+        <h2 className="big-h2">
+          우리 글은
+          <br />
+          우리 것
+        </h2>
+        <ul className="land-list">
+          {PRIVATE.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </section>
+
       <section className="land-wrap land-sec" id="price">
         <h2 className="big-h2">요금</h2>
         <div className="price">
@@ -97,6 +151,7 @@ export default async function Home() {
             <p className="price-num">
               {PASS.price.toLocaleString()}원<small>모둠 하나, 한 학기</small>
             </p>
+            <p className="price-per">네 명이면 한 명에 {per.toLocaleString()}원 꼴</p>
             <ul>
               {pass.map((x) => (
                 <li key={x}>{x}</li>
@@ -104,7 +159,7 @@ export default async function Home() {
             </ul>
           </div>
         </div>
-        <p className="land-note">한 번 결제, 자동 결제 없음</p>
+        <p className="land-note">모둠원 한 명이 한 번 결제, 자동 결제 없음. 패스 기능을 쓰기 전이면 7일 안에 전액 환불</p>
       </section>
 
       <section className="land-wrap land-sec">
