@@ -172,4 +172,12 @@ html[data-side="fold"] .app-team-row > a { padding: 0; }
 .demo-bar + * { margin-top: 0; }
 .demo-bar .btn { flex: none; min-height: 40px; }
 @media print { .demo-bar { display: none; } }
+/* 쓰는 칸 대신 한 줄 (components/Demo.tsx) */
+.demo-note { margin: 8px 0; }
+/* 처음 온 사람에게 짚어 주는 칸 (3단계). 움직임 없이 그 자리에 */
+.demo-tour { position: fixed; z-index: 70; width: min(280px, calc(100vw - 16px)); padding: 12px 14px; border: 1px solid var(--grid); border-radius: 12px; background: var(--paper); box-shadow: 0 6px 24px rgb(0 0 0 / 0.12); font-size: 14px; }
+.demo-tour p { margin: 2px 0 10px; font-weight: 600; }
+.demo-tour .row { justify-content: flex-end; gap: 8px; }
+.demo-tour-n { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media print { .demo-tour { display: none; } }
 /* ── 둘러보기 끝 ── */

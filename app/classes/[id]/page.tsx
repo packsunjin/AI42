@@ -5,7 +5,9 @@ import { requireUser } from "@/lib/auth";
 import { classBoard, classFor, liveSession, sessions } from "@/lib/classes";
 import { teamProgress } from "@/lib/next";
 import { peerReport } from "@/lib/peer";
-import { setClassSchoolAction, toggleClass } from "@/app/actions";
+import { addTeamToClass, setClassSchoolAction, toggleClass } from "@/app/actions";
+import { all } from "@/lib/db";
+import "./class.css";
 import ActionForm from "@/components/ActionForm";
 import CopyButton from "@/components/CopyButton";
 import Dday from "@/components/Dday";
@@ -30,6 +32,9 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
   const live = liveSession(c.id);
   const board = classBoard(c.id);
   const past = sessions(c.id);
+  // 학생이 보낸 선생님 링크로 들어갔지만 아직 어느 수업에도 없는 모둠: 이 수업에 넣을 수 있다
+  const loose = all<{ id: number; name: string }>("SELECT t.id, t.name FROM teams t JOIN team_members m ON m.team_id = t.id WHERE m.user_id = ? AND m.role = 'teacher' AND t.class_id IS NULL AND t.archived_at IS NULL ORDER BY t.name", user.id);
+  const docsOf = new Map(reports.map((t) => [t.teamId, t.rows.length]));
   const sent = submittedAt(reports.flatMap((t) => t.rows.map((r) => r.docId))); // 제출본 (lib/submission.ts)
 
   return (
@@ -40,7 +45,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
           <ChevronLeft size={22} aria-hidden />
         </Link>
         <h1>{c.name}</h1>
-        <div className="ui-actions">
+        <div className="ui-actions cls-actions">
           <span className="ui-meta">
             코드 <code>{c.code}</code>
           </span>
@@ -75,7 +80,13 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
           </h2>
         </div>
         {board.length === 0 ? (
-          <p className="ui-empty cls-empty">학생이 모둠 관리에서 이 코드를 넣으면 연결돼요</p>
+          <div className="cls-start">
+            <p className="ui-empty cls-empty">학생 팀장이 모둠 관리의 수업에 연결에 이 코드를 넣으면 여기 보여요</p>
+            <p className="cls-code">
+              <code>{c.code}</code>
+              <CopyButton text={`[${c.name}] 글자리 모둠 화면 ⋯ > 모둠 관리 > 수업에 연결에 이 코드를 넣어 주세요: ${c.code}`} label="학생에게 보낼 말 복사" />
+            </p>
+          </div>
         ) : (
           <ul className="ui-list">
             {board.map((t) => {
@@ -102,7 +113,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                         {p.gaps > 0 && <span className="ui-pill">빈 곳 {p.gaps}</span>}
                       </>
                     ) : (
-                      <span className="ui-pill">문서 없음</span>
+                      <span className="ui-pill">{docsOf.get(t.team_id) ? `보고서 ${docsOf.get(t.team_id)}` : "문서 없음"}</span>
                     )}
                     {p.due && <Dday due={p.due} />}
                     <Link href={`/teams/${t.team_id}/contrib#peer`} className={peer.gave < peer.total ? "ui-pill" : "ui-pill is-ok"}>
@@ -115,6 +126,30 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
           </ul>
         )}
       </section>
+
+      {loose.length > 0 && (
+        <section className="ui-sheet" id="loose">
+          <div className="ui-sheet-head">
+            <h2>
+              링크로 들어간 모둠<span className="ui-num">{loose.length}</span>
+            </h2>
+          </div>
+          <ul className="ui-list">
+            {loose.map((t) => (
+              <li key={t.id} className="ui-row">
+                <Link href={`/teams/${t.id}`} className="ui-row-main">
+                  <span className="ui-row-title">{t.name}</span>
+                </Link>
+                <form action={addTeamToClass.bind(null, c.id, t.id)}>
+                  <button type="submit" className="btn-sm">
+                    이 수업에 넣기
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <OverlapClusters classId={c.id} />
 

@@ -1,0 +1,8 @@
+/* 수업 화면 (/classes/[id]). 폰에서는 머리 단추들이 제목 아래로 줄을 바꿔 화면 밖으로 나가지 않게 */
+.cls-actions { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
+.cls-start { display: grid; gap: 12px; }
+.cls-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+.cls-code code { font-size: 22px; font-weight: 750; letter-spacing: 0.08em; }
+@media (max-width: 760px) {
+  .cls-actions { width: 100%; }
+}

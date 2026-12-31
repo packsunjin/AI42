@@ -7,6 +7,8 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 const DEMO_PREFIX = "demo_";
 const LEAVE = /^\/(signup|login|j\/)/;
+// 둘러보기에는 모둠이 하나뿐이고 수업도 없다: 모둠 목록, 수업 화면은 그 모둠으로 (/demo 가 넘겨준다)
+const HOME = /^\/(teams\/?|classes(\/.*)?)$/;
 
 export function middleware(req: NextRequest) {
   if (!req.cookies.get("session")?.value.startsWith(DEMO_PREFIX)) return NextResponse.next();
@@ -18,6 +20,7 @@ export function middleware(req: NextRequest) {
     res.cookies.delete("session");
     return res;
   }
+  if (HOME.test(req.nextUrl.pathname)) return new NextResponse(null, { status: 303, headers: { Location: "/demo" } });
   return NextResponse.next();
 }
 

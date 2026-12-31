@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Time from "./Time";
 import Fold from "./Fold";
+import { DemoNote, useDemo } from "./Demo";
 
 type Comment = {
   id: number;
@@ -38,6 +39,7 @@ export default function Comments({
   const [comments, setComments] = useState<Comment[]>([]);
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
+  const demo = useDemo(); // 둘러보기: 댓글 칸 대신 한 줄
   const url = `/api/docs/${docId}/comments`;
 
   const load = useCallback(async () => {
@@ -102,7 +104,8 @@ export default function Comments({
           </li>
         ))}
       </ul>
-      {canComment && (
+      {canComment && demo && <DemoNote />}
+      {canComment && !demo && (
         <form onSubmit={send} className="stack" style={{ gap: 8 }}>
           {quote && (
             <blockquote className="row">

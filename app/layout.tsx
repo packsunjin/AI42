@@ -31,6 +31,7 @@ import GuestNav from "@/components/GuestNav";
 import Toast from "@/components/Toast";
 import Tips from "@/components/Tips";
 import Keys from "@/components/Keys";
+import { DemoProvider } from "@/components/Demo";
 import { CALM_FIRST, HOLD_SUBMIT } from "@/lib/first";
 
 /** 접어 둔 왼쪽 줄은 그리기 전에 접는다 (components/AppNav.tsx) */
@@ -71,6 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <NetError />
         <Calm />
         <Ready />
+        <DemoProvider demo={!!user?.demo}>
         {user ? (
           <AppNav name={user.name} email={user.email} unread={unreadCount(user.id)} teams={listTeams(user.id).filter((t) => !t.archived_at).map((t) => ({ id: t.id, name: t.name, color: memberColor(t.name), owner: t.owner_id === user.id, description: t.description ?? "" }))} docs={((off) => recentDocs(user.id).filter((d) => !off.has(d.team_id)))(archivedTeamIds(user.id))} />
         ) : (
@@ -95,6 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </p>
         )}
         {children}
+        </DemoProvider>
         <Toast />
         <Tips />
         {user && <Keys />}

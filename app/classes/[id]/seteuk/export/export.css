@@ -6,3 +6,4 @@
 .sx-bar { justify-content: space-between; }
 .sx-bar .sx-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .sx-over { margin-left: 8px; }
+@media (max-width: 600px) { .sx-table td.sx-text { min-width: 240px; } }

@@ -14,6 +14,7 @@ import LearnSwitch from "@/components/LearnSwitch";
 import MyNumber from "@/components/MyNumber";
 import PushSwitch from "@/components/PushSwitch";
 import Time from "@/components/Time";
+import { DemoNote } from "@/components/Demo";
 import { changePassword, logout, newToken, removeToken, renewCal, setSchool } from "../actions";
 import { mySchool } from "@/lib/school";
 import { removeMe, rename } from "../people";
@@ -92,7 +93,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </Link>
             <h2>{label}</h2>
           </div>
-          {await body(part, user)}
+          {user.demo ? <DemoNote /> : await body(part, user)}
         </div>
       </div>
     </main>

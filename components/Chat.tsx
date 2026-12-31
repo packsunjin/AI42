@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Time from "./Time";
+import { DemoNote, useDemo } from "./Demo";
 import { listen, streamUrl } from "@/lib/stream";
 import { removeTask, toggleTask } from "@/app/actions";
 import type { ChatMessage as Message, TaskChip } from "@/lib/events";
@@ -33,6 +34,7 @@ export default function Chat({
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState(initial);
+  const demo = useDemo();
   const [text, setText] = useState("");
   const [up, setUp] = useState(false); // 화면이 준비되기 전에는 단추를 막지 않는다 (먼저 쓴 말도 보내지게)
   useEffect(() => setUp(true), []);
@@ -202,6 +204,7 @@ export default function Chat({
           새 메시지
         </button>
       )}
+      {readOnly && demo && <DemoNote />}
       {!readOnly && (
         <form onSubmit={send} className="composer">
           {picks.length > 0 && (

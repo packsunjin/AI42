@@ -115,7 +115,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
           <p className="ui-meta">
             동료 평균 (1~3){peer.missing.length > 0 && `, 아직: ${peer.missing.map((m) => m.name).join(", ")}`}
           </p>
-          {peer.missing.length > 0 && (
+          {peer.missing.length > 0 && !user.demo && (
             <div className="no-print peer-remind">
               <ActionForm action={askPeer.bind(null, team.id)} fields={[]} submit="아직 안 낸 학생에게 알리기" inline />
             </div>

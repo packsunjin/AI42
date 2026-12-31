@@ -12,7 +12,7 @@ import Dday from "@/components/Dday";
 import Now from "@/components/Now";
 import HomeStart from "@/components/HomeStart";
 import Avatar, { teamColors } from "@/components/Avatar";
-import { createTeam, joinTeam, toggleTask } from "../actions";
+import { createTeam, joinTeam, newClass, toggleTask } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,7 @@ export default async function TeamsPage() {
   const myCls = myClasses(user.id);
   const classes = myCls.length > 0;
   const team = teams.some((t) => roleIn(t.id, user.id) !== "teacher");
+  const teach = classes || teams.some((t) => roleIn(t.id, user.id) === "teacher" && !t.archived_at); // 학생이 보낸 선생님 링크로만 들어온 선생님도
   const join = (
     <section className="home-join" id="join" aria-labelledby="join-h">
       <h2 id="join-h">코드로 들어가기</h2>
@@ -35,12 +36,18 @@ export default async function TeamsPage() {
 
   return (
     <main className="ui-page is-narrow home">
-      {classes && !team ? (
+      {teach && !team ? (
         // 선생님: 모둠 만들기 칸 대신 내 수업
         <>
           <section className="home-start" aria-labelledby="start-h">
-            <h1 id="start-h">{user.name}님, 오늘 수업</h1>
+            <h1 id="start-h">{classes ? `${user.name}님, 오늘 수업` : `${user.name}님, 수업부터 만들어요`}</h1>
           </section>
+          {!classes && (
+            <section className="ui-sheet cls-sheet" style={{ marginBottom: 24 }}>
+              <ActionForm action={newClass} submit="수업 만들기" inline fields={[{ name: "name", label: "첫 수업 이름", placeholder: "2학년 3반 과학", required: true }]} />
+            </section>
+          )}
+          {classes && (
           <section className="ui-sheet" style={{ marginBottom: 24 }}>
             <ul className="ui-list">
               {myCls.map((c) => (
@@ -55,19 +62,27 @@ export default async function TeamsPage() {
                 </li>
               ))}
             </ul>
+            <p className="home-links">
+              <Link href="/classes" className="btn-sm">
+                수업 더 만들기
+              </Link>
+            </p>
           </section>
+          )}
         </>
       ) : (
         <HomeStart name={user.name} team={team} />
       )}
-      {classes && team && (
+      {teach && team && (
         <p className="home-links">
           <Link href="/classes">수업</Link>
         </p>
       )}
       {!classes && !team && (
         <p className="home-links">
-          <Link href="/classes">선생님은 수업 만들기</Link>
+          <Link href="/classes" className="btn-sm">
+            선생님은 수업 만들기
+          </Link>
         </p>
       )}
       {!team && join}

@@ -636,3 +636,16 @@ export async function archiveTeam(teamId: number, on: boolean) {
   redirect(`/teams/${teamId}`);
 }
 /* ── 학교 이름과 학년 끝내기 끝 ── */
+
+/* ── AX: 선생님 링크로 들어간 모둠을 내 수업에 넣기 ── */
+/** 학생이 보낸 선생님 링크로 들어간 모둠(아직 어느 수업에도 없는 것)을 선생님이 자기 수업에 넣는다 */
+export async function addTeamToClass(classId: number, teamId: number) {
+  const user = await requireUser();
+  const { realRoleIn } = await import("@/lib/teams");
+  const c = classFor(classId, user.id);
+  const t = db.prepare("SELECT class_id FROM teams WHERE id = ?").get(teamId) as { class_id: number | null } | undefined;
+  if (!c || !t || t.class_id || realRoleIn(teamId, user.id) !== "teacher") return;
+  linkTeam(teamId, user.id, c.code);
+  revalidatePath("/", "layout");
+}
+/* ── AX 끝 ── */

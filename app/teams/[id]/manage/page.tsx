@@ -12,6 +12,7 @@ import Avatar from "@/components/Avatar";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import CopyButton from "@/components/CopyButton";
 import InviteLink from "@/components/InviteLink";
+import { DemoNote } from "@/components/Demo";
 import { handOver, kick, leave, renameTeam, renewInvite } from "@/app/people";
 
 export const dynamic = "force-dynamic";
@@ -165,10 +166,16 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
         <div className="ui-sheet-head">
           <h2>나가기</h2>
         </div>
-        <p className="ui-meta">{after}</p>
-        <form action={leave.bind(null, team.id)}>
-          <ConfirmSubmit label="나가기" className="btn-quiet" question={`"${team.name}"에서 나갈까요? ${after}`} />
-        </form>
+        {user.demo ? (
+          <DemoNote />
+        ) : (
+          <>
+            <p className="ui-meta">{after}</p>
+            <form action={leave.bind(null, team.id)}>
+              <ConfirmSubmit label="나가기" className="btn-quiet" question={`"${team.name}"에서 나갈까요? ${after}`} />
+            </form>
+          </>
+        )}
       </section>
     </div>
   );

@@ -9,6 +9,7 @@ import AccountMenu from "./AccountMenu";
 import BellCount, { useUnread } from "./Bell";
 import Palette, { openPalette } from "./Palette";
 import TeamRowMenu from "./TeamRowMenu";
+import { useDemo } from "./Demo";
 
 const MINE = ["/record", "/story", "/check", "/interview", "/reading", "/me/record", "/me/summary", "/topics", "/calendar"];
 
@@ -25,6 +26,7 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
   const inMine = MINE.some((h) => path === h || path.startsWith(h + "/"));
   const alarm = unread ? `알림 ${unread}개 안 읽음` : "알림";
   const [open, setOpen] = useState(false);
+  const demo = useDemo(); // 둘러보기: 새 보고서, 새 모둠 단추 없음
   const side = useRef<HTMLElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
   const [shut_, setShut] = useState<number[] | null>(null); // null: 아직 안 읽음 (그동안은 app/layout.tsx 가 넣은 #shut-first 가 접어 둔다)
@@ -133,9 +135,11 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
         <Link href="/teams" className="app-top-logo" aria-label="글자리 홈">
           <Logo />
         </Link>
-        <Link href="/teams#start" className="app-top-btn" aria-label="새 보고서" onClick={() => setTimeout(aim, 50)}>
-          <SquarePen size={20} aria-hidden />
-        </Link>
+        {!demo && (
+          <Link href="/teams#start" className="app-top-btn" aria-label="새 보고서" onClick={() => setTimeout(aim, 50)}>
+            <SquarePen size={20} aria-hidden />
+          </Link>
+        )}
       </header>
       {open && <div className="app-scrim" aria-hidden onClick={shut} />}
       <nav
@@ -156,9 +160,11 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
             <PanelLeft size={18} aria-hidden />
           </button>
         </div>
-        <Link href="/teams#start" className="app-start" data-tip="새 보고서" onClick={() => setTimeout(aim, 50)}>
-          <SquarePen size={16} aria-hidden /> <span>새 보고서</span>
-        </Link>
+        {!demo && (
+          <Link href="/teams#start" className="app-start" data-tip="새 보고서" onClick={() => setTimeout(aim, 50)}>
+            <SquarePen size={16} aria-hidden /> <span>새 보고서</span>
+          </Link>
+        )}
         <Link href="/teams" aria-current={on("/teams", true)} data-tip="홈">
           <Home size={16} aria-hidden /> <span>홈</span>
         </Link>
@@ -221,9 +227,11 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
               </div>
             );
           })}
-          <Link href="/teams#new" className="app-new" data-tip="새 모둠" onClick={() => setTimeout(aim, 50)}>
-            <Plus size={16} aria-hidden /> <span>새 모둠</span>
-          </Link>
+          {!demo && (
+            <Link href="/teams#new" className="app-new" data-tip="새 모둠" onClick={() => setTimeout(aim, 50)}>
+              <Plus size={16} aria-hidden /> <span>새 모둠</span>
+            </Link>
+          )}
         </div>
         <div className="app-side-foot">
           <Link href="/settings?s=ai" data-tip="AI 연결">
