@@ -117,6 +117,11 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
               <Link href={`/docs/${doc.id}/polish`} className="menu-link">
                 문장 다듬기
               </Link>
+              {!teacher && (
+                <Link href={`/docs/${doc.id}/roles`} className="menu-link">
+                  역할 나누기
+                </Link>
+              )}
               {prev && (
                 <Link href={`/docs/${prev.id}`} className="menu-link" title={prev.title}>
                   앞선 탐구 보기
@@ -132,7 +137,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
               {!teacher && (
                 <>
                   <hr />
-                  <ActionForm action={renameDoc.bind(null, doc.id)} submit="이름 바꾸기" inline fields={[{ name: "title", label: "새 제목", required: true }]} />
+                  <ActionForm action={renameDoc.bind(null, doc.id)} submit="이름 바꾸기" inline fields={[{ name: "title", label: "새 제목", required: true, value: doc.title }]} />
                   <ActionForm action={setDue.bind(null, doc.id)} submit="저장" inline fields={[{ name: "day", label: "내는 날", type: "date", value: doc.due ?? "" }]} />
                   {(doc.creator_id === user.id || role === "owner") && (
                     <form action={deleteDoc.bind(null, doc.id)}>

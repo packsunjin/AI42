@@ -24,7 +24,9 @@ export default function SubmitBadge({ docId, initial }: { docId: number; initial
   return (
     <span className="submit-badge">
       <Link href={`/docs/${docId}/submitted`} className="ui-pill is-ok" data-tip="제출본 보기">
-        {last.day} 제출본
+        <span>
+          <span className="submit-day">{last.day} </span>제출본
+        </span>
       </Link>
       {last.spots > 0 && (
         <Link href={`/docs/${docId}/submitted?show=diff`} className="ui-pill is-hl" data-tip="제출본과 비교">

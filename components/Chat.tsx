@@ -229,7 +229,7 @@ export default function Chat({
           <textarea
             ref={boxRef}
             aria-label="메시지"
-            placeholder="메시지 입력"
+            placeholder={messages.length ? "메시지 입력" : "예: 내가 금요일까지 표 정리할게"} // 첫 말: 할 일이 되는 말을 보여 준다 (BC r23)
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}

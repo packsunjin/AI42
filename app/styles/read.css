@@ -63,3 +63,26 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   .ui-sheet-head .ui-actions > a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
   .now-due > summary, .home-more > summary { padding-block: 11px; }
 }
+
+/* ---------- BC r23: 폰(390px, 손가락)으로 한 학기를 따라가며 고친 자리 ---------- */
+/* 후속 탐구 잇기, 역할 나누기: 주제와 칸 이름이 "…"로 잘리지 않게 줄을 바꾼다 */
+.follow-list .ui-row-title, .follow-list .ui-row-meta, .role-list .ui-row-title { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .follow-list .ui-row { flex-wrap: wrap; }
+  .follow-list .ui-row-main { flex: 1 1 100%; }
+  .follow-list .ui-row > button { margin-left: auto; }
+  /* 글 속 표·사진 단추가 글자를 덮지 않게: 오른쪽 여백을 단추만큼 */
+  .doc-page .paper .ink .backdrop,
+  .doc-page .paper .ink textarea { padding-right: 28px; }
+  .paper .ink .bd-in .bd-chip { right: -17px; }
+}
+@media (pointer: coarse) {
+  /* 표 만들기의 줄·칸 지우기, 할 일 끝내기, 채팅의 빼기, 문서 위 줄의 피드백·제출본: 보이는 크기는 그대로, 누르는 곳만 44px */
+  .table-grid .grid-end .grid-x, button.check-btn:not([data-slot]), .msg-task button, .doc-bar .ui-pill { position: relative; }
+  .table-grid .grid-x::after, button.check-btn:not([data-slot])::after, .msg-task button::after { content: ""; position: absolute; inset: -11px; }
+  .doc-bar .ui-pill::after { content: ""; position: absolute; inset: -11px -2px; }
+}
+/* 문서 ⋯ 메뉴: 길면 메뉴 안에서 밀어 보고, 열려 있는 동안 채팅 단추가 아래 항목을 덮지 않게 */
+.doc-bar .menu-box { max-height: calc(100dvh - var(--top, 0px) - 60px); overflow-y: auto; overscroll-behavior: contain; }
+html:has(.doc-manage[open]) .chat-dock:not(.open) .chat-fab { display: none; }
+@media (pointer: coarse) { .menu-views a, .out-bar .ask-real { min-height: 44px; } }

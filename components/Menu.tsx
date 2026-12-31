@@ -29,7 +29,10 @@ export default function Menu({ className, label, icon, children }: { className: 
         {icon}
         {icon ? <span className="sr-only">{label}</span> : label}
       </summary>
-      <div className="menu-box">{children}</div>
+      {/* 고르면 닫는다: 창을 여는 단추(후속 탐구 잇기)나 제출함을 눌러도 메뉴가 뒤에 남지 않게 (BC r23) */}
+      <div className="menu-box" onClick={(e) => (e.target as Element).closest('a[href], button.menu-link[type="button"]') && ref.current && (ref.current.open = false)}>
+        {children}
+      </div>
     </details>
   );
 }

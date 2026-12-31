@@ -31,6 +31,7 @@ main.doc-page { max-width: none; margin: 0; padding: 0 0 96px; min-height: 100dv
 .doc-bar .doc-manage > summary:hover, .doc-bar .doc-manage[open] > summary { background: var(--grid-soft); color: var(--ink); }
 .doc-bar .menu-box .menu-link { display: flex; align-items: center; min-height: 36px; margin: -6px -8px; padding: 0 8px; border-radius: 8px; color: var(--ink); font-weight: 600; text-decoration: none; }
 .doc-bar .menu-box .menu-link:hover { background: var(--grid-soft); }
+.doc-bar .menu-box button.menu-link { justify-content: flex-start; } /* 단추도 링크처럼 왼쪽에 (BC r23) */
 .doc-bar .menu-box hr { margin: 0; border: 0; border-top: 1px solid var(--grid); }
 .menu-views { display: none; }
 .menu-views a { display: flex; align-items: center; min-height: 36px; padding: 0 8px; margin: 0 -8px; border-radius: 8px; color: var(--ink); font-weight: 600; text-decoration: none; }

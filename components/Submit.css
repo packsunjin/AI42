@@ -1,4 +1,4 @@
 /* 제출본 (components/SubmitBadge.tsx, app/docs/[docId]/submitted) */
 .submit-badge { display: inline-flex; gap: 6px; align-items: center; flex-shrink: 0; }
 .submit-badge a { text-decoration: none; white-space: nowrap; }
-@media (max-width: 640px) { .submit-badge .is-hl { display: none; } }
+@media (max-width: 640px) { .submit-badge .is-hl, .submit-badge .submit-day { display: none; } }
