@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import Sheet from "./Sheet";
-import History from "./History";
+import { lazyView } from "./Later";
 import { toast } from "./Toast";
 import { cellAt, cellsOf, type Cell } from "@/lib/sectionClaim";
 import "@/app/styles/claim.css";
+
+const History = lazyView(() => import("./History")); // 칸 기록은 누를 때 받는다
 
 type Here = { id: number; name: string; cell: string };
 type Claim = { cell: string; id: number; name: string };

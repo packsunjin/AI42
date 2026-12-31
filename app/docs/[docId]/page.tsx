@@ -39,7 +39,7 @@ const guideOf = (s: string): Record<string, string> => {
   }
 };
 
-const LATER = ["DocEditor.tsx -> ./TableDialog", "DocEditor.tsx -> ./PhotoDialog", "DocEditor.tsx -> ./OtherAi", "GapPanel.tsx -> ./OneByOne", "KeywordMap.tsx -> ./SpaceView"].map((n) => `components/${n}`);
+const LATER = ["DocEditor.tsx -> ./TableDialog", "DocEditor.tsx -> ./PhotoDialog", "DocEditor.tsx -> ./OtherAi", "GapPanel.tsx -> ./OneByOne", "KeywordMap.tsx -> ./SpaceView", "DocEditor.tsx -> ./KeywordMap", "KeywordMap.tsx -> ./Galaxy", "DocEditor.tsx -> ./OriginNote", "SectionClaim.tsx -> ./History"].map((n) => `components/${n}`);
 
 export const dynamic = "force-dynamic";
 

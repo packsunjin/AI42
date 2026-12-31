@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { countText } from "@/lib/neis";
 
 /*
@@ -59,12 +59,26 @@ function cellsAt(step: number): { cells: Cell[]; text: string } {
 
 export default function Wongoji() {
   const [step, setStep] = useState(END - 1);
+  const box = useRef<HTMLDivElement>(null);
 
+  // 화면에 보일 때만 움직인다 (안 보일 때도 85ms마다 다시 그리면 느린 폰에서 첫 화면이 버벅인다)
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setStep(0);
-    const t = setInterval(() => setStep((s) => (s + 1) % END), 85);
-    return () => clearInterval(t);
+    const el = box.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let t = 0;
+    let begun = false;
+    const io = new IntersectionObserver(([e]) => {
+      clearInterval(t);
+      if (!e.isIntersecting) return;
+      if (!begun) setStep(0);
+      begun = true;
+      t = window.setInterval(() => setStep((s) => (s + 1) % END), 85);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      clearInterval(t);
+    };
   }, []);
 
   const { cells, text } = cellsAt(step);
@@ -80,7 +94,7 @@ export default function Wongoji() {
   }).length;
 
   return (
-    <div className="wg">
+    <div className="wg" ref={box}>
       <svg viewBox="0 0 560 150" className="wg-sky" aria-hidden>
         <defs>
           {PEOPLE.map((p, i) => (

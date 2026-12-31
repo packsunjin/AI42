@@ -4,7 +4,11 @@ import { useMemo, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { checkRecord, countText, dropSentence, replaceFlag, safeWord, type Flag } from "@/lib/neis";
 import Deeds from "@/components/Deeds";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import * as TabsPrimitive from "@radix-ui/react-tabs";
+
+// components/ui/tabs.tsx 와 같은 모양. 그 파일의 cn(tailwind-merge)이 소개 화면 JS를 9KB 키워서, 합친 결과를 그대로 적었다
+const TAB_LIST = "inline-flex items-center gap-1 rounded-xl bg-secondary p-1 w-max max-w-none flex-nowrap";
+const TAB = "rounded-lg py-1.5 text-sm font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs px-2.5 sm:px-4";
 
 /* ---------- 직접 써 보기: 항목 한도 + NEIS 바이트 + 기재 주의 ---------- */
 const ITEMS = [
@@ -53,15 +57,15 @@ export function Playground() {
   return (
     <div className="try">
       <div className="try-main">
-        <Tabs value={item.id} onValueChange={(v) => setItem(ITEMS.find((x) => x.id === v)!)}>
-          <TabsList aria-label="생기부 항목" className="w-max max-w-none flex-nowrap">
+        <TabsPrimitive.Root data-slot="tabs" className="flex flex-col gap-4" value={item.id} onValueChange={(v) => setItem(ITEMS.find((x) => x.id === v)!)}>
+          <TabsPrimitive.List data-slot="tabs-list" aria-label="생기부 항목" className={TAB_LIST}>
             {ITEMS.map((x) => (
-              <TabsTrigger key={x.id} value={x.id} aria-controls="try" className="px-2.5 sm:px-4">
+              <TabsPrimitive.Trigger data-slot="tabs-trigger" key={x.id} value={x.id} aria-controls="try" className={TAB}>
                 {x.label}
-              </TabsTrigger>
+              </TabsPrimitive.Trigger>
             ))}
-          </TabsList>
-        </Tabs>
+          </TabsPrimitive.List>
+        </TabsPrimitive.Root>
         <label className="sr-only" htmlFor="try">
           {item.label} 재료 써 보기
         </label>

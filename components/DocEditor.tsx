@@ -17,7 +17,7 @@ import { fromB64, toB64 } from "@/lib/b64";
 import { diff, shiftPos } from "@/lib/textDiff";
 import Comments from "./Comments";
 import Suggestions from "./Suggestions";
-import { editsOf } from "@/lib/spell";
+import { editsOf } from "@/lib/spellEdits";
 import { parseRubric, rubricNeeds } from "@/lib/rubric";
 import Presence from "./Presence";
 import { listen, streamUrl } from "@/lib/stream";
@@ -28,12 +28,12 @@ import { criteriaExtras } from "@/lib/criteria";
 import { genWith, loadModel, type Model } from "@/lib/criteriaModel";
 import CriteriaSummary from "@/components/CriteriaSummary";
 import RecordCheck from "@/components/RecordCheck";
-import OriginNote from "@/components/OriginNote";
 import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
 import { renameDoc, setDocKind } from "@/app/actions";
 import { toast } from "./Toast";
 import { isBlank } from "@/lib/docView";
 import SectionClaim, { useSectionClaim } from "./SectionClaim"; // 같이 쓰기 (A)
+import { whenIdle } from "@/lib/idle";
 
 type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai" | "lab" | "team";
 /** 알림·완성본에서 주소 끝 #id 로 오면 그 묶음이 든 탭을 연다 */
@@ -63,6 +63,7 @@ const TableDialog = lazyView(() => import("./TableDialog"));
 const PhotoDialog = lazyView(() => import("./PhotoDialog"));
 const OtherAi = lazyView(() => import("./OtherAi"));
 const CiteDialog = lazyView(() => import("./CiteDialog"));
+const OriginNote = lazyView(() => import("./OriginNote"), nothing); // 근거 탭을 열 때
 
 /**
  * 여러 명이 동시에 쓰는 문서. 글은 Yjs(Y.Text)로 합치고, 화면은 평범한 textarea.
@@ -151,9 +152,7 @@ export default function DocEditor({
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const [extra, setExtra] = useState<Extra[]>([]);
   const [crit, setCrit] = useState<Model | null>(null); // 평가요소 모델: 못 받으면 규칙만
-  useEffect(() => {
-    loadModel().then(setCrit);
-  }, []);
+  useEffect(() => whenIdle(() => loadModel().then(setCrit), 2000), []); // 누를 때만 쓴다. 처음 여는 길을 막지 않게 한가할 때 받는다
   // 평가요소로 묻기: 빈 곳 질문에 더한다 (같은 질문은 빼고)
   const askCriteria = () => {
     const more = criteriaExtras(ta.current?.value ?? "", record ? "record" : "report", 6, crit ? genWith(crit) : undefined);
@@ -172,6 +171,11 @@ export default function DocEditor({
   // 옆 칸 탭. 넓은 화면에서는 늘 보이고, 폰에서는 sheet 가 참일 때 아래에서 올라온다
   const [tab, setTab] = useState<Tab>(readOnly ? "talk" : "gaps");
   const [sheet, setSheet] = useState(false);
+  // 숨은 탭 안의 창은 그 탭을 처음 열 때 그린다. 우주 말고는 글을 칠 수 있게 된 뒤 한가할 때도 (느린 폰에서 문서를 빨리 열려고)
+  const [seen, setSeen] = useState<Set<Tab>>(() => new Set([tab]));
+  useEffect(() => setSeen((s) => (s.has(tab) ? s : new Set(s).add(tab))), [tab]);
+  const [late, setLate] = useState(false);
+  const drawn = (t: Tab) => late || seen.has(t);
   // 넓은 화면에서 옆 칸 접기. 이 기기에 남긴다 (Ctrl+\)
   const [fold, setFold_] = useState(false);
   // 접고 펼 때만 이 기기에 남긴다. html[data-doc-side] 는 app/layout.tsx 가 그리기 전에 넣은 것과 같게 맞춘다
@@ -191,6 +195,7 @@ export default function DocEditor({
     setSheet(true);
     if (fold && window.matchMedia(WIDE).matches) setFold(false);
   };
+  useEffect(() => (ready ? whenIdle(() => setLate(true), 1500) : undefined), [ready]);
   const closeSide = () => {
     setSheet(false);
     if (window.matchMedia(WIDE).matches) setFold(true);
@@ -1505,7 +1510,7 @@ export default function DocEditor({
               <CriteriaSummary text={calm} kind={record ? "record" : "report"} onPick={readOnly ? undefined : askCriteria} />
             </section>
           )}
-          {!readOnly && count.noSpace >= 80 && ( // 소제목 말고 쓴 글이 좀 쌓이면
+          {!readOnly && drawn("check") && count.noSpace >= 80 && ( // 소제목 말고 쓴 글이 좀 쌓이면
             <Spell
               docId={docId}
               text={calm}
@@ -1515,7 +1520,7 @@ export default function DocEditor({
               open={gaps.length === 0 || spellWant}
             />
           )}
-          {!readOnly && (!record || rubric) && (
+          {!readOnly && drawn("check") && (!record || rubric) && (
             <Rubric
               docId={docId}
               text={calm}
@@ -1531,7 +1536,7 @@ export default function DocEditor({
               open={kind === "assessment"}
             />
           )}
-          <SourceCheck
+          {drawn("check") && <SourceCheck
             docId={docId}
             text={calm}
             onLine={(line) => {
@@ -1543,10 +1548,10 @@ export default function DocEditor({
               el.setSelectionRange(at, at + (lines[line]?.length ?? 0));
               showLine(line, true);
             }}
-          />
+          />}
         </div>
         <div className="doc-tab" role="tabpanel" id="pane-space" aria-labelledby="tab-space" hidden={tab !== "space"} data-empty="별이 아직 없어요">
-          <KeywordMap
+          {(seen.has("space") || space) && <KeywordMap
             docId={docId}
             serverAi={serverAi}
             title={title}
@@ -1563,11 +1568,11 @@ export default function DocEditor({
               if (!space) el.focus({ preventScroll: true });
               el.setSelectionRange(i, i + w.length);
             }}
-          />
+          />}
         </div>
         {labOn && (
           <div className="doc-tab" role="tabpanel" id="pane-lab" aria-labelledby="tab-lab" hidden={tab !== "lab"}>
-            <LabLog docId={docId} teamId={teamId} active={tab === "lab"} readOnly={readOnly} meName={meName} onTable={putLab} />
+            {drawn("lab") && <LabLog docId={docId} teamId={teamId} active={tab === "lab"} readOnly={readOnly} meName={meName} onTable={putLab} />}
           </div>
         )}
         {/* 같이 쓰기 (A) */}
@@ -1576,7 +1581,7 @@ export default function DocEditor({
           {claim.askBox}
         </div>
         <div className="doc-tab" role="tabpanel" id="pane-ai" aria-labelledby="tab-ai" hidden={tab !== "ai"}>
-          {!readOnly && (
+          {!readOnly && drawn("ai") && (
             <AiPanel
               serverAi={serverAi}
               docId={docId}
