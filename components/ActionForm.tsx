@@ -72,7 +72,7 @@ export default function ActionForm({
           {f.hint && <small className="field-hint">{f.hint}</small>}
         </p>
       ))}
-      {state?.error && <p role="alert">⚠ {state.error}</p>}
+      {state?.error && <p role="alert">{state.error}</p>}
       {state?.message && (state.message.includes("\n") ? <pre>{state.message}</pre> : <p role="status">{state.message}</p>)}
       <button type="submit" disabled={pending}>
         {pending ? "처리 중…" : submit}

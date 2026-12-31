@@ -14,7 +14,7 @@ export default function OfflinePage() {
       </button>
       <section className="ui-sheet">
         <div className="ui-sheet-head">
-          <h2>이 기기에 있는 문서</h2>
+          <h2>이 기기에 있는 보고서</h2>
         </div>
         <div id="offline-docs" dangerouslySetInnerHTML={{ __html: "<p>찾는 중…</p>" }} />
       </section>

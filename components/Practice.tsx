@@ -105,7 +105,7 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
             <section className="ui-sheet ui-empty">
               <p>아직 물어볼 만한 글이 없어요.</p>
               <Link href={`/docs/${docId}`} className="btn btn-primary">
-                문서로 가기
+                보고서로 가기
               </Link>
             </section>
           )}

@@ -51,7 +51,7 @@ export default async function TasksPage({ params, searchParams }: { params: Prom
               )}
               <span className="ui-row-main task-title">
                 <span className="ui-row-title">{t.done ? <s>{t.title}</s> : t.title}</span>
-                <span className="ui-row-meta">{t.assignee ?? "담당 없음"}</span>
+                <span className="ui-row-meta">{t.assignee ?? "맡은 사람 없음"}</span>
               </span>
               <span className="ui-row-end">
                 {t.due && !t.done && <Dday due={t.due} />}
@@ -78,7 +78,7 @@ export default async function TasksPage({ params, searchParams }: { params: Prom
             submit="추가"
             fields={[
               { name: "title", label: "할 일", required: true },
-              { name: "assignee", label: "담당", options: [["", "없음"], ...crew.map((m) => [String(m.id), m.name] as [string, string])] },
+              { name: "assignee", label: "맡을 사람", options: [["", "없음"], ...crew.map((m) => [String(m.id), m.name] as [string, string])] },
               { name: "due", label: "마감 (선택)", type: "date" },
             ]}
           />

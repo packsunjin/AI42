@@ -14,7 +14,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 async function klass(ctx: Ctx) {
   const user = await currentUser();
-  if (!user) return { error: jsonError(401, "로그인이 필요해요.") };
+  if (!user) return { error: jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.") };
   const c = classFor(Number((await ctx.params).id), user.id);
   if (!c) return { error: jsonError(404, "수업을 찾을 수 없어요.") };
   return { c };

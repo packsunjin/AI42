@@ -51,9 +51,9 @@ const TOP = keywordGraph(SAMPLE, 26, "해양 생태")
 
 export default async function Home() {
   if (await currentUser()) redirect("/teams");
-  const free = [`문서 ${LIMITS.free.docs}개`, `같이 쓰기, 채팅, 자료실 (파일 ${LIMITS.free.fileMB}MB)`, "빈 곳 찾기, 기재 주의 검사, 바이트 계산", "발표 연습 녹음, 면접 꼬리 질문", "창체 기록, 후속 탐구 잇기", "한글, 워드, PDF, PPT로 받기", "기여도 보고서 보기"];
+  const free = [`보고서 ${LIMITS.free.docs}개`, `같이 쓰기, 채팅, 자료실 (파일 ${LIMITS.free.fileMB}MB)`, "빈 곳 찾기, 기재 주의 검사, 바이트 계산", "발표 연습 녹음, 면접 꼬리 질문", "창체 기록, 후속 탐구 잇기", "한글, 워드, PDF, PPT로 받기", "기여도 보고서 보기"];
   const per = Math.ceil(PASS.price / 4 / 10) * 10;
-  const pass = ["문서 제한 없음", `파일 ${LIMITS.pass.fileMB}MB까지`, "기여도 보고서 인쇄, 엑셀로 받기", "선생님 초대 (보기와 피드백)", "발표 끝 장에 글자리 표시 없음", ...(serverAiEnabled() ? ["API 키 없이 AI 쓰기"] : [])];
+  const pass = ["보고서 제한 없음", `파일 ${LIMITS.pass.fileMB}MB까지`, "기여도 보고서 인쇄, 엑셀로 받기", "선생님 초대 (보기와 피드백)", "발표 끝 장에 글자리 표시 없음", ...(serverAiEnabled() ? ["API 키 없이 AI 쓰기"] : [])];
 
   return (
     <main className="land">
@@ -88,7 +88,7 @@ export default async function Home() {
 
       <section className="land-wrap land-sec land-split">
         <h2 className="big-h2">
-          한 문서에
+          한 보고서에
           <br />
           네 명의 글자
         </h2>

@@ -32,9 +32,9 @@ export async function teamContext(
   write: Write = false,
 ): Promise<{ user: User; team: Team } | { error: NextResponse }> {
   const user = await currentUser();
-  if (!user) return { error: jsonError(401, "로그인이 필요해요.") };
+  if (!user) return { error: jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.") };
   const team = getTeamFor(Number(teamIdParam), user.id);
-  if (!team) return { error: jsonError(404, "팀을 찾을 수 없어요.") };
+  if (!team) return { error: jsonError(404, "모둠을 찾을 수 없어요.") };
   const no = refuse(user, team.id, roleIn(team.id, user.id) ?? "", write);
   if (no) return { error: no };
   return { user, team };
@@ -46,10 +46,10 @@ export async function docContext(
   write: Write = false,
 ): Promise<{ user: User; doc: DocRow } | { error: NextResponse }> {
   const user = await currentUser();
-  if (!user) return { error: jsonError(401, "로그인이 필요해요.") };
+  if (!user) return { error: jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.") };
   const doc = getDoc(Number(docIdParam));
   const role = doc ? roleIn(doc.team_id, user.id) : null;
-  if (!doc || !role) return { error: jsonError(404, "문서를 찾을 수 없어요.") };
+  if (!doc || !role) return { error: jsonError(404, "보고서를 찾을 수 없어요.") };
   const no = refuse(user, doc.team_id, role, write);
   if (no) return { error: no };
   return { user, doc };

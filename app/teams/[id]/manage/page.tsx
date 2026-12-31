@@ -17,7 +17,7 @@ import { handOver, kick, leave, renameTeam, renewInvite } from "@/app/people";
 
 export const dynamic = "force-dynamic";
 
-const ROLE: Record<string, string> = { owner: "팀장", member: "모둠원", teacher: "선생님" };
+const ROLE: Record<string, string> = { owner: "모둠장", member: "모둠원", teacher: "선생님" };
 
 export default async function ManagePage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -32,8 +32,8 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
   const tcode = owner && passOf(team.id).active ? teacherCode(team) : null;
   const next = students(team.id).find((m) => m.id !== user.id);
   const after =
-    members.length === 1 ? "나 혼자라서 나가면 이 모둠의 문서와 파일이 모두 지워져요."
-    : owner && next ? `쓴 글과 기록은 모둠에 남고, ${next.name}님이 팀장이 돼요.`
+    members.length === 1 ? "나 혼자라서 나가면 이 모둠의 보고서와 파일이 모두 지워져요."
+    : owner && next ? `쓴 글과 기록은 모둠에 남고, ${next.name}님이 모둠장이 돼요.`
     : "쓴 글과 기록은 모둠에 남아요. 다시 초대받으면 이어서 할 수 있어요.";
 
   return (
@@ -56,7 +56,7 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
                 {role !== "teacher" && m.role !== "teacher" && m.id !== user.id && <PokeButton teamId={team.id} to={m.id} name={m.name} />}
                 {owner && m.role === "member" && (
                   <form action={handOver.bind(null, team.id, m.id)}>
-                    <ConfirmSubmit label="팀장 넘기기" className="btn-sm btn-quiet" question={`${m.name}님에게 팀장을 넘길까요? 나는 모둠원이 돼요.`} />
+                    <ConfirmSubmit label="모둠장 넘기기" className="btn-sm btn-quiet" question={`${m.name}님에게 모둠장을 넘길까요? 나는 모둠원이 돼요.`} />
                   </form>
                 )}
                 {owner && m.id !== user.id && (

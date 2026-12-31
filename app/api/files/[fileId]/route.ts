@@ -13,7 +13,7 @@ const asciiFallback = (name: string) => name.replace(/[^\x20-\x7e]|["\\]/g, "_")
 
 async function resolve(fileIdParam: string) {
   const user = await currentUser();
-  if (!user) return { error: jsonError(401, "로그인이 필요해요.") };
+  if (!user) return { error: jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.") };
   const file = getFile(Number(fileIdParam));
   // Same 404 for "missing" and "not your team" so file ids don't leak.
   if (!file || !isMember(file.team_id, user.id)) return { error: jsonError(404, "파일을 찾을 수 없어요.") };
@@ -42,7 +42,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ file
   if (roleIn(ctx.file.team_id, ctx.user.id) === "teacher") return jsonError(403, TEACHER_READ_ONLY);
   const owner = db.prepare("SELECT owner_id FROM teams WHERE id = ?").get(ctx.file.team_id) as { owner_id: number };
   if (ctx.file.uploader_id !== ctx.user.id && owner.owner_id !== ctx.user.id)
-    return jsonError(403, "올린 사람이나 팀장만 삭제할 수 있어요.");
+    return jsonError(403, "올린 사람이나 모둠장만 지울 수 있어요.");
 
   db.prepare("DELETE FROM files WHERE id = ?").run(ctx.file.id);
   await fs.rm(storedPath(ctx.file), { force: true });

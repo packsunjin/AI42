@@ -133,7 +133,7 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
           <section className="ui-sheet ui-empty">
             <p>아직 쓴 글이 없어요.</p>
             <Link href={`/docs/${docId}`} className="btn btn-primary">
-              문서 쓰러 가기
+              보고서 쓰러 가기
             </Link>
           </section>
         ) : (
@@ -190,7 +190,7 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
                   )}
                   {pick("font", "글꼴", [["batang", "바탕"], ["dotum", "돋움"]])}
                   {pick("size", "글자 크기", [[10, "10"], [11, "11"], [12, "12"]])}
-                  {tick("formal", "칸 이름을 보고서 말로 (결과 → 탐구 결과)")}
+                  {tick("formal", "칸 이름을 보고서 말로 바꾸기 (결과는 탐구 결과로)")}
                   {tick("numbers", "제목에 번호 붙이기")}
                   {tick("ai", "AI 활용 내역 넣기")}
                   {cover.ai && (

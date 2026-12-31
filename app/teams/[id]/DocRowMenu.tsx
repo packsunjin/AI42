@@ -57,7 +57,7 @@ function Rename({ id, title, onClose }: { id: number; title: string; onClose: ()
         </p>
         {state?.error && <p role="alert">{state.error}</p>}
         <p className="row">
-          <button type="submit" className="btn-primary" disabled={pending}>저장</button>
+          <button type="submit" className="btn-primary" disabled={pending}>바꾸기</button>
           <button type="button" onClick={onClose}>취소</button>
         </p>
       </form>

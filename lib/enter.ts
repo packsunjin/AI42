@@ -16,7 +16,7 @@ export function enterTeam(userId: number, code: string): number | string {
   const team = teamByCode(code);
   if (!team) return "초대 코드를 찾을 수 없어요.";
   if (archivedAt(team.id) && !isMember(team.id, userId)) return "학년을 끝낸 모둠이라 새로 들어갈 수 없어요."; // 예전 코드로 남의 지난 글을 보지 못하게
-  if (team.role === "teacher" && !hasPass(team.id)) return "이 모둠의 모둠 패스가 끝나서 선생님 코드를 쓸 수 없어요. 팀장에게 알려 주세요.";
+  if (team.role === "teacher" && !hasPass(team.id)) return "이 모둠의 모둠 패스가 끝나서 선생님 코드를 쓸 수 없어요. 모둠장에게 알려 주세요.";
   const { changes } = db.prepare("INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)").run(team.id, userId, team.role);
   if (changes) {
     logActivity(team.id, userId, "team.join");

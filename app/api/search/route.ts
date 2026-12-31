@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** 찾기 창(Ctrl+K): q 가 있으면 찾은 것, 없으면 최근 문서 */
 export async function GET(req: Request) {
   const user = await currentUser();
-  if (!user) return jsonError(401, "로그인이 필요해요.");
+  if (!user) return jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.");
   const q = (new URL(req.url).searchParams.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 50);
   if (q) {
     // 종류마다 5개까지

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** 표본 하나 (lib/learnTypes.ts). 켠 사람만. 서버에서 한 번 더 가린다 */
 export async function POST(req: Request) {
   const user = await currentUser();
-  if (!user) return jsonError(401, "로그인이 필요해요.");
+  if (!user) return jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.");
   if (user.demo) return jsonError(403, DEMO_READ_ONLY);
   const r = addSample(user.id, await req.json().catch(() => null));
   if (r === "off") return jsonError(403, "꺼져 있어요.");

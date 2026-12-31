@@ -75,7 +75,7 @@ export default function AiPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...s, request }),
       });
-      if (!r.ok) failed.push((await r.json().catch(() => ({}))).error ?? "실패");
+      if (!r.ok) failed.push((await r.json().catch(() => ({}))).error ?? "서버가 받지 않음");
     }
     const ok = out.suggestions.length - failed.length;
     return `제안 ${ok}개를 올렸어요.` + (failed.length ? ` (${failed.length}개는 못 올림: ${failed.join(" / ")})` : "");
@@ -133,7 +133,7 @@ export default function AiPanel({
     try {
       setStatus(await polishNotes());
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "알 수 없는 오류가 났어요.");
+      setStatus(err instanceof Error ? err.message : "잘 안 됐어요. 잠깐 뒤에 다시 눌러 주세요.");
     } finally {
       setBusy(false);
     }
@@ -142,12 +142,12 @@ export default function AiPanel({
   async function ask(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setStatus("AI가 문서를 읽는 중이에요. 1분쯤 걸릴 수 있어요.");
+    setStatus("AI가 보고서를 읽는 중이에요. 1분쯤 걸릴 수 있어요.");
     try {
       setStatus(await (serverAi ? askServer() : askWithKey()));
       setRequest("");
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "알 수 없는 오류가 났어요.");
+      setStatus(err instanceof Error ? err.message : "잘 안 됐어요. 잠깐 뒤에 다시 눌러 주세요.");
     } finally {
       setBusy(false);
     }
@@ -197,7 +197,7 @@ export default function AiPanel({
               <p className="ui-meta">이 브라우저에만 저장돼요. 공용 컴퓨터에서는 넣지 마세요.</p>
               <div className="row" style={{ flexWrap: "nowrap" }}>
                 <input name="key" type="password" aria-label="Claude API 키" placeholder="sk-ant-..." required />
-                <button type="submit">저장</button>
+                <button type="submit">키 저장</button>
               </div>
             </form>
           </details>

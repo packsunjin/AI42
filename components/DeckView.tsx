@@ -238,7 +238,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
             <section className="ui-sheet ui-empty">
               <p>아직 쓴 글이 없어요.</p>
               <Link href={`/docs/${docId}`} className="btn btn-primary">
-                문서 쓰러 가기
+                보고서 쓰러 가기
               </Link>
             </section>
           ) : readOnly ? (
@@ -397,9 +397,9 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
                 <SlideView of={of} laid={laid} />
                 {stale.has(now.id) && origin && (
                   <p className="ui-banner">
-                    <span>문서가 바뀌었어요</span>
+                    <span>보고서가 바뀌었어요</span>
                     <button type="button" className="btn btn-sm" onClick={() => edit({ ...origin, who: now.who })}>
-                      문서대로 바꾸기
+                      보고서대로 바꾸기
                     </button>
                   </p>
                 )}
@@ -478,7 +478,7 @@ export default function DeckView({ docId, teamId, title, kind, state, start, cov
                       </button>
                       {origin && isEdited(now) && !stale.has(now.id) && (
                         <button type="button" className="btn btn-sm" onClick={() => edit({ ...origin, who: now.who })}>
-                          문서대로 되돌리기
+                          보고서대로 되돌리기
                         </button>
                       )}
                     </div>

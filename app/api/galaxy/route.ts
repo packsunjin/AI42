@@ -14,7 +14,7 @@ export const maxDuration = 120;
 /** 모둠 패스: 운영자 키로 키워드 우주를 분석한다. body: { docId } 또는 { teamId } */
 export async function POST(req: Request) {
   const user = await currentUser();
-  if (!user) return jsonError(401, "로그인이 필요해요.");
+  if (!user) return jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.");
   if (user.demo) return jsonError(403, DEMO_READ_ONLY);
   if (!serverAiEnabled()) return jsonError(503, "지금은 키 없이 쓰는 AI를 쓸 수 없어요.");
   const body = (await req.json().catch(() => ({}))) as { docId?: number; teamId?: number };
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   let text: string;
   if (body.docId) {
     const doc = getDoc(Number(body.docId));
-    if (!doc || !getTeamFor(doc.team_id, user.id)) return jsonError(404, "문서를 찾을 수 없어요.");
+    if (!doc || !getTeamFor(doc.team_id, user.id)) return jsonError(404, "보고서를 찾을 수 없어요.");
     teamId = doc.team_id;
     title = doc.title;
     text = docText(doc.id);

@@ -246,7 +246,7 @@ export default function GapPanel({
     try {
       setMsg(await job());
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : "알 수 없는 오류가 났어요.");
+      setMsg(err instanceof Error ? err.message : "잘 안 됐어요. 잠깐 뒤에 다시 눌러 주세요.");
     } finally {
       setBusy("");
     }

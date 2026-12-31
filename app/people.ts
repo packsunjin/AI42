@@ -67,7 +67,7 @@ const refresh = (teamId: number) => {
 
 export async function renameTeam(teamId: number, _: FormState, form: FormData): Promise<FormState> {
   const user = await asOwner(teamId);
-  if (!user) return { error: "팀장만 바꿀 수 있어요." };
+  if (!user) return { error: "모둠장만 바꿀 수 있어요." };
   const name = str(form, "name");
   const description = str(form, "description");
   if (!name || name.length > 50) return fail(form, "모둠 이름을 1~50자로 입력해 주세요.", ["name", "description"]);

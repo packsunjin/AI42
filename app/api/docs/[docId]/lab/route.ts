@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: P) {
   const key = line(b.key, 40);
   const photo = line(b.photo, 80).replace(/[\\/]/g, "");
   if (!memo && !value && !photo) return jsonError(400, "메모나 수치를 적어 주세요.");
-  if (labNotes(ctx.doc.id).length >= 300) return jsonError(400, "일지는 문서 하나에 300줄까지예요.");
+  if (labNotes(ctx.doc.id).length >= 300) return jsonError(400, "일지는 보고서 하나에 300줄까지예요.");
   const at = typeof b.at === "string" && AT.test(b.at) ? b.at : stamp();
   const id = addLabNote(ctx.doc.id, ctx.user.id, { at, memo, value, unit, photo, trials, key });
   return NextResponse.json({ id, notes: labNotes(ctx.doc.id) });

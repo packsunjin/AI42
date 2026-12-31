@@ -138,9 +138,9 @@ export default async function TeamsPage() {
               const p = teamProgress(t.id);
               const due = [s.next, p.due].filter(Boolean).sort()[0];
               const meta = [
-                t.owner_id === user.id && "팀장",
+                t.owner_id === user.id && "모둠장",
                 `${t.member_count}명`,
-                p.of ? `${p.n}/${p.of}칸` : `문서 ${t.doc_count}`,
+                p.of ? `${p.n}/${p.of}칸` : `보고서 ${t.doc_count}`,
                 s.total > 0 && `할 일 ${s.done}/${s.total}`,
               ].filter(Boolean);
               return (
@@ -176,7 +176,7 @@ export default async function TeamsPage() {
                 <Link href={`/teams/${t.id}`} className="ui-row">
                   <span className="ui-row-main">
                     <span className="ui-row-title">{t.name}</span>
-                    <span className="ui-row-meta">문서 {t.doc_count}</span>
+                    <span className="ui-row-meta">보고서 {t.doc_count}</span>
                   </span>
                 </Link>
               </li>

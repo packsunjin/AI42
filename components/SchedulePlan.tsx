@@ -37,7 +37,7 @@ export default function SchedulePlan(p: { teamId: number; docId: number; title: 
                 </span>
                 <span className="ui-row-end">
                   <input type="date" aria-label={`${r.title} 날`} value={r.day} max={p.due} onChange={(e) => set(i, { day: e.target.value })} />
-                  <select aria-label={`${r.title} 담당`} value={r.who ?? ""} onChange={(e) => set(i, { who: Number(e.target.value) || null })}>
+                  <select aria-label={`${r.title} 맡을 사람`} value={r.who ?? ""} onChange={(e) => set(i, { who: Number(e.target.value) || null })}>
                     <option value="">없음</option>
                     {p.mates.map((m) => (
                       <option key={m.id} value={m.id}>

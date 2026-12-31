@@ -44,7 +44,7 @@ export default function Suggestions({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: s.id, accept }),
     });
-    if (!res.ok) setError((await res.json().catch(() => ({}))).error ?? "실패");
+    if (!res.ok) setError((await res.json().catch(() => ({}))).error ?? "반영하지 못했어요. 새로고침한 뒤 다시 눌러 주세요.");
     load();
   }
 

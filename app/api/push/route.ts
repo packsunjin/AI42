@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** 서버 공개 열쇠와, 이 기기(endpoint)로 내 알림을 받고 있는지 */
 export async function GET(req: Request) {
   const user = await currentUser();
-  if (!user) return jsonError(401, "로그인이 필요해요.");
+  if (!user) return jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.");
   const endpoint = new URL(req.url).searchParams.get("endpoint");
   return NextResponse.json({ key: pushKey(), on: !!endpoint && hasPush(user.id, endpoint) });
 }
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await currentUser();
   const s = await currentSession();
-  if (!user || !s) return jsonError(401, "로그인이 필요해요.");
+  if (!user || !s) return jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.");
   if (user.demo) return jsonError(403, DEMO_READ_ONLY);
   if (s.shared) return jsonError(403, "같이 쓰는 컴퓨터에서는 폰 알림을 켤 수 없어요.");
   const d = await req.json().catch(() => null);
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 /** { endpoint }: 이 기기로 그만 받기 */
 export async function DELETE(req: Request) {
   const user = await currentUser();
-  if (!user) return jsonError(401, "로그인이 필요해요.");
+  if (!user) return jsonError(401, "로그인이 풀렸어요. 다시 로그인해 주세요.");
   const d = await req.json().catch(() => null);
   if (typeof d?.endpoint === "string") dropPush(user.id, d.endpoint);
   return NextResponse.json({ ok: true });

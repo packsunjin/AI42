@@ -126,7 +126,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                         {p.gaps > 0 && <span className="ui-pill">빈 곳 {p.gaps}</span>}
                       </>
                     ) : (
-                      <span className="ui-pill">{docsOf.get(t.team_id) ? `보고서 ${docsOf.get(t.team_id)}` : "문서 없음"}</span>
+                      <span className="ui-pill">{docsOf.get(t.team_id) ? `보고서 ${docsOf.get(t.team_id)}` : "보고서 없음"}</span>
                     )}
                     {p.due && <Dday due={p.due} />}
                     <Link href={`/teams/${t.team_id}/contrib#peer`} className={peer.gave < peer.total ? "ui-pill" : "ui-pill is-ok"}>
@@ -211,7 +211,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                                 {r.of ? (
                                   <span className="ui-meta">{`${r.n}/${r.of}칸`}</span>
                                 ) : (
-                                  <span className="ui-meta" data-tip="칸 없는 자유 문서">
+                                  <span className="ui-meta" data-tip="칸 없는 자유 보고서">
                                     {r.chars ? `${r.chars.toLocaleString("ko-KR")}자` : "빈 글"}
                                   </span>
                                 )}
@@ -251,7 +251,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                           </>
                         ) : (
                           <td colSpan={7}>
-                            <span className="ui-pill">문서 없음</span>
+                            <span className="ui-pill">보고서 없음</span>
                           </td>
                         )}
                       </tr>

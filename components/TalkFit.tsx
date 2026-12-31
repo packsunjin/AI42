@@ -57,7 +57,7 @@ export function TalkPics({ pictures, slides, add, readOnly }: { pictures: [strin
   return (
     <section className="ui-sheet talk-pics">
       <div className="ui-sheet-head">
-        <h2>문서 그림</h2>
+        <h2>보고서 그림</h2>
         <span className={`ui-pill ${miss.length ? "" : "is-ok"}`}>
           {all.length - miss.length}/{all.length} 들어감
         </span>

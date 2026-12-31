@@ -46,7 +46,7 @@ export default function PolishList({ docId, start, readOnly }: { docId: number; 
     }
     if (!r?.ok) return toast(j?.error ?? "넣지 못했어요.", "error");
     setData(j);
-    toast("문서에 넣었어요");
+    toast("보고서에 넣었어요");
   };
 
   const open = data.weak.filter((w) => !skip.includes(w.text));
@@ -113,7 +113,7 @@ export default function PolishList({ docId, start, readOnly }: { docId: number; 
                           그대로 두기
                         </button>
                         <button type="button" className="btn btn-sm btn-primary" disabled={busy === w.id || v.trim() === w.find} onClick={() => put(w)}>
-                          문서에 넣기
+                          보고서에 넣기
                         </button>
                       </div>
                     </>

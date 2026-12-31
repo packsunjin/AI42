@@ -201,7 +201,7 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
     return (
       <section className="ui-sheet set-sheet">
         <ul className="ui-list">
-          <Row label="글자리 AI" meta="문서 화면에서 바로">
+          <Row label="글자리 AI" meta="보고서 화면에서 바로">
             <span className="ui-pill is-ok">켜짐</span>
           </Row>
         </ul>
@@ -280,7 +280,7 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
           <Fold id="bye" label="탈퇴하기">
             <p className="acc-warn">
               계정은 바로 지워지고 되돌릴 수 없어요. 모둠에 쓴 글은 &quot;탈퇴한 사람&quot;으로 남아요.
-              {alone.length > 0 && ` 혼자인 모둠(${alone.join(", ")})은 문서와 파일까지 지워져요.`}
+              {alone.length > 0 && ` 혼자인 모둠(${alone.join(", ")})은 보고서와 파일까지 지워져요.`}
             </p>
             <ActionForm action={removeMe} submit="탈퇴하기" fields={[{ name: "password", label: "비밀번호", type: "password", required: true, auto: "current-password" }]} />
           </Fold>

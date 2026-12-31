@@ -59,7 +59,7 @@ export default function Comments({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body, quote }),
     });
-    if (!res.ok) return setError((await res.json().catch(() => ({}))).error ?? "실패");
+    if (!res.ok) return setError((await res.json().catch(() => ({}))).error ?? "댓글을 남기지 못했어요. 잠깐 뒤에 다시 눌러 주세요.");
     setBody("");
     clearQuote();
     load();

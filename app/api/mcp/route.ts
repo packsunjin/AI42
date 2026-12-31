@@ -44,7 +44,7 @@ function docFor(user: User, id: number, write = false) {
 }
 function teamFor(user: User, id: number, write = false) {
   const team = getTeamFor(id, user.id);
-  if (!team) throw new Error("팀을 찾을 수 없어요.");
+  if (!team) throw new Error("모둠을 찾을 수 없어요.");
   if (write && roleIn(team.id, user.id) === "teacher") throw new Error(TEACHER_READ_ONLY);
   return team;
 }

@@ -98,7 +98,7 @@ export async function createTeam(_: FormState, form: FormData): Promise<FormStat
   const name = str(form, "name");
   const description = str(form, "description");
   const err = (msg: string) => fail(form, msg, ["name", "description"]);
-  if (!name || name.length > 50) return err("팀 이름을 1~50자로 입력해 주세요.");
+  if (!name || name.length > 50) return err("모둠 이름을 1~50자로 적어 주세요.");
   if (description.length > 200) return err("설명은 200자 이내로 써 주세요.");
 
   const { lastInsertRowid } = db
@@ -127,7 +127,7 @@ export async function joinTeam(link: string, _: FormState, form: FormData): Prom
 export async function createDoc(teamId: number, _: FormState, form: FormData, start?: (body: string) => string): Promise<FormState> {
   const user = await requireUser();
   const role = roleIn(teamId, user.id);
-  if (!role) return { error: "팀을 찾을 수 없어요." };
+  if (!role) return { error: "모둠을 찾을 수 없어요. 내 모둠에서 다시 골라 주세요." };
   if (role === "teacher") return { error: TEACHER_READ_ONLY };
   const title = str(form, "title");
   if (!title || title.length > 100) return fail(form, "문서 제목을 1~100자로 입력해 주세요.", ["title"]);
@@ -234,7 +234,7 @@ export async function toggleClass(classId: number) {
 /** 팀장만 모둠을 수업에 연결할 수 있다 */
 export async function linkClass(teamId: number, _: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
-  if (roleIn(teamId, user.id) !== "owner") return { error: "팀장만 수업에 연결할 수 있어요." };
+  if (roleIn(teamId, user.id) !== "owner") return { error: "모둠장만 수업에 연결할 수 있어요." };
   const err = linkTeam(teamId, user.id, str(form, "code"));
   if (err) return fail(form, err, ["code"]);
   revalidatePath(`/teams/${teamId}`);

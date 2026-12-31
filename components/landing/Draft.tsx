@@ -227,7 +227,7 @@ export default function Draft() {
               <div className="gap big">
                 <b>{first ? "우리만 쓸 수 있는 글이 됐어요" : "빈 곳이 없어요"}</b>
                 {own ? (
-                  <Link href="/signup" className="btn btn-primary" onClick={() => sessionStorage.setItem(CARRY, now.text)}>이 글로 모둠 문서 만들기</Link>
+                  <Link href="/signup" className="btn btn-primary" onClick={() => sessionStorage.setItem(CARRY, now.text)}>이 글로 모둠 보고서 만들기</Link>
                 ) : (
                   <button type="button" className="btn-primary" onClick={() => setPaste("")}>내 초안으로 해 보기</button>
                 )}

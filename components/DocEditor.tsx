@@ -1255,7 +1255,7 @@ export default function DocEditor({
                 로그인이 풀려 저장이 멈췄어요. <a href={`/login?next=/docs/${docId}`}>다시 로그인하기</a>
               </span>
             ) : (
-              <span>이 문서에 저장할 수 없어요. 쓴 글을 복사해 두세요.</span>
+              <span>이 보고서에 저장할 수 없어요. 쓴 글을 복사해 두세요.</span>
             )}
           </p>
         )}

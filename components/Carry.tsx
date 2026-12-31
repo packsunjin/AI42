@@ -32,9 +32,9 @@ export default function Carry({ teamId = 0 }: { teamId?: number }) {
       >
         {teamId > 0 && (
           <>
-            <input name="title" aria-label="문서 제목" defaultValue="우리 모둠 보고서" maxLength={100} required style={{ maxWidth: 200 }} />
+            <input name="title" aria-label="보고서 제목" defaultValue="우리 모둠 보고서" maxLength={100} required style={{ maxWidth: 200 }} />
             <button type="submit" className="btn-sm btn-primary" disabled={busy}>
-              {busy ? "만드는 중…" : "문서로 만들기"}
+              {busy ? "만드는 중…" : "보고서로 만들기"}
             </button>
           </>
         )}

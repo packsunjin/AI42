@@ -184,7 +184,7 @@ export default function Palette({ teams }: { teams: Team[] }) {
             maxLength={50}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={key}
-            placeholder="모둠, 문서, 화면 찾기"
+            placeholder="모둠, 보고서, 화면 찾기"
             aria-label="찾을 말"
             role="combobox"
             aria-expanded="true"

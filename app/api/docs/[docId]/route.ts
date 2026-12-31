@@ -20,12 +20,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ docId: 
 
   const body = await req.json().catch(() => null);
   const update = typeof body?.update === "string" ? body.update : "";
-  if (!update || update.length > MAX_UPDATE) return jsonError(400, "잘못된 편집이에요.");
+  if (!update || update.length > MAX_UPDATE) return jsonError(400, "고친 내용을 저장하지 못했어요. 새로고침해 주세요.");
   const mine = Array.isArray(body.mine) ? (body.mine as unknown[]).filter((n): n is number => Number.isSafeInteger(n)).slice(-200) : undefined;
   try {
     applyEdit(ctx.doc.id, ctx.user.id, fromB64(update), mine);
   } catch {
-    return jsonError(400, "잘못된 편집이에요.");
+    return jsonError(400, "고친 내용을 저장하지 못했어요. 새로고침해 주세요.");
   }
   publish(ctx.doc.team_id, { type: "doc", docId: ctx.doc.id, update });
   return NextResponse.json({ ok: true });

@@ -75,7 +75,7 @@ export default async function PassPage({ params }: { params: Promise<{ id: strin
               <td>됨</td>
             </tr>
             <tr>
-              <td>문서</td>
+              <td>보고서</td>
               <td>{LIMITS.free.docs}개</td>
               <td>제한 없음</td>
             </tr>

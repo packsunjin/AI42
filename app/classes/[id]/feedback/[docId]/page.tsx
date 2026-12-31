@@ -30,7 +30,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
         <div className="ui-actions">
           <span className="ui-meta">{doc.team}</span>
           <Link href={`/docs/${doc.id}#comments`} className="btn-sm">
-            문서 열기
+            보고서 열기
           </Link>
         </div>
       </div>
