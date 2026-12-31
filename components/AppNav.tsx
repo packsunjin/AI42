@@ -20,7 +20,7 @@ export default function AppNav({ name, email = "", unread: initial, teams, docs 
   const path = usePathname() ?? "";
   const unread = useUnread(initial);
   const on = (href: string, exact = false) => (exact ? path === href : path === href || path.startsWith(href + "/")) ? ("page" as const) : undefined;
-  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기", "/notifications": "알림", "/classes": "수업", "/topics": "주제 찾기", "/calendar": "달력", "/record": "내 기록", "/help": "도움말" }[path];
+  const head = { "/teams": "홈", "/settings": "설정", "/search": "찾기", "/notifications": "알림", "/classes": "수업", "/topics": "주제 찾기", "/calendar": "달력", "/record": "내 기록", "/record/fit": "세특 맞추기", "/record/activity": "창체 기록", "/story": "탐구 흐름", "/story/sky": "진로 별자리", "/interview": "면접 준비", "/reading": "독서 기록", "/check": "점검표", "/help": "도움말" }[path];
   // 내 기록 한 줄이 맡는 화면들 (/record 가 모아 보여 준다)
   const inMine = MINE.some((h) => path === h || path.startsWith(h + "/"));
   const alarm = unread ? `알림 ${unread}개 안 읽음` : "알림";
