@@ -18,11 +18,8 @@ export const AIS = ["챗GPT", "제미나이", "클로드", "뤼튼", "퍼플렉�
 /** 이 기기에서 도는 글 쓰는 AI (lib/writer.ts) */
 export const LOCAL_AI = "글자리 AI";
 
-/** 아직 아무것도 안 쓴 글인지 (양식만 있어도) */
-export function isBlank(text: string): boolean {
-  const secs = sections(text);
-  return text.split("\n").slice(0, secs[0]?.line).every((l) => !l.trim()) && secs.every((s) => !s.chars || OURS.test(s.title));
-}
+/** 아직 아무것도 안 쓴 글인지: lib/docView.ts (문서 화면이 이 파일을 통째로 받지 않게 옮겼다) */
+export { isBlank } from "./docView";
 
 /** 생기부에 옮겨 적는 글: 말끝이 ~함, ~음 */
 export const RECORDS = ["setuk", "autonomy", "club", "career", "behavior"];

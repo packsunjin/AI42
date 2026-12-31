@@ -23,6 +23,9 @@ export default function DocRowMenu({ id, title, canDelete }: { id: number; title
         <Link href={`/me/summary/${id}`} className="menu-link">
           활동 요약
         </Link>
+        <Link href={`/docs/${id}/roles`} className="menu-link">
+          역할 나누기
+        </Link>
         {canDelete && (
           <form action={deleteDoc.bind(null, id)}>
             <ConfirmSubmit label="지우기" className="menu-link is-danger" question={`"${title}"을(를) 지울까요?`} />

@@ -22,3 +22,13 @@
   .iv .iv-stats > span { padding: 12px 16px; }
   .iv .iv-stats b { font-size: 20px; }
 }
+/* 질문 연습 / 꼬리 질문 고르기 */
+.iv .iv-mode { display: inline-flex; margin: 0 0 16px; }
+.iv .iv-mode a { padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.iv .iv-mode a[aria-current="page"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(20 20 24 / 0.12); }
+/* 꼬리 질문: 내가 쓴 문장, 답이 내 보고서에서 왔는지 */
+.iv .dt-line { margin: 8px 0 4px; padding: 6px 12px; border-left: 3px solid var(--grid-soft); color: var(--ink-2); font-size: 14px; }
+.iv .dt-verdict { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 14px; }
+.iv .dt-verdict.is-ok { background: var(--ok-soft); }
+.iv .dt-verdict.is-off { background: var(--red-soft); }
+.iv .dt-verdict span { color: var(--ink-2); }

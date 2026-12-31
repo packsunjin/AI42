@@ -559,3 +559,34 @@ db.exec(`CREATE TABLE IF NOT EXISTS activities (
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS activities_user ON activities(user_id, day)");
 // ── 창체 기록 끝 ──
+
+// ── 면접 꼬리 질문 (lib/drillStore.ts). 내 보고서 문장마다 꼬리 질문에 한 답. 고치지 않고 늘 새 줄 ──
+db.exec(`CREATE TABLE IF NOT EXISTS interview_drills (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL,
+  doc_id     INTEGER NOT NULL,
+  sid        TEXT NOT NULL,
+  step       TEXT NOT NULL,
+  question   TEXT NOT NULL,
+  line       TEXT NOT NULL DEFAULT '',
+  answer     TEXT NOT NULL DEFAULT '',
+  grounded   INTEGER NOT NULL DEFAULT 0,
+  hits       TEXT NOT NULL DEFAULT '',
+  seconds    INTEGER NOT NULL DEFAULT 0,
+  voice      INTEGER NOT NULL DEFAULT 0,
+  at         TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS interview_drills_user ON interview_drills(user_id, sid, step)");
+// ── 면접 꼬리 질문 끝 ──
+
+// ── 모둠 역할 나누기 (lib/roleSplit.ts). 칸마다 누구에게 맡기자고 제안했는지. state: wait 기다림, ok 맡음, no 다른 칸 원함 ──
+db.exec(`CREATE TABLE IF NOT EXISTS role_offers (
+  doc_id  INTEGER NOT NULL,
+  cell    TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  by_id   INTEGER NOT NULL,
+  state   TEXT NOT NULL DEFAULT 'wait',
+  at      TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (doc_id, cell)
+)`);
+// ── 모둠 역할 나누기 끝 ──

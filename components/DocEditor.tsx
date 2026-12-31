@@ -32,8 +32,7 @@ import OriginNote from "@/components/OriginNote";
 import { BYTE_PRESETS, KINDS, kindOf } from "@/lib/templates";
 import { renameDoc, setDocKind } from "@/app/actions";
 import { toast } from "./Toast";
-import { isBlank } from "@/lib/request";
-import { refsRange } from "@/lib/cite";
+import { isBlank } from "@/lib/docView";
 import SectionClaim, { useSectionClaim } from "./SectionClaim"; // 같이 쓰기 (A)
 
 type Tab = "gaps" | "talk" | "check" | "origin" | "space" | "ai" | "lab" | "team";
@@ -916,12 +915,15 @@ export default function DocEditor({
 
   // 참고문헌 정리 (lib/cite.ts): 참고 칸에 있는 줄을 들고 열고, 정리한 줄로 그 칸을 바꾼다. 칸이 없으면 AI 활용 내역 앞(없으면 끝)에 만든다
   const [cite, setCite] = useState<string | null>(null);
-  function openCite() {
+  // lib/cite.ts 는 누를 때 받는다 (정리 창 CiteDialog 와 같은 묶음)
+  async function openCite() {
+    const { refsRange } = await import("@/lib/cite");
     const lines = (ta.current?.value ?? "").split("\n");
     const r = refsRange(lines, [...headingLines(lines.join("\n"))]);
     setCite(r ? lines.slice(r[1], r[2]).filter((l) => l.trim()).join("\n") : "");
   }
-  function putRefs(refs: string[]) {
+  async function putRefs(refs: string[]) {
+    const { refsRange } = await import("@/lib/cite");
     setCite(null);
     const now = ta.current?.value ?? "";
     const lines = now.split("\n");

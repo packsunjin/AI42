@@ -8,7 +8,7 @@ import { docState, docText, getDoc } from "@/lib/docs";
 import Menu from "@/components/Menu";
 import { toB64 } from "@/lib/b64";
 import { hasPass, serverAiEnabled } from "@/lib/plan";
-import { isBlank } from "@/lib/request";
+import { isBlank } from "@/lib/docView";
 import { kindOf } from "@/lib/templates";
 import { NO_DECK } from "@/lib/deckStore";
 import DocEditor from "@/components/DocEditor";

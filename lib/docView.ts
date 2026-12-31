@@ -124,3 +124,9 @@ export function writersOf(s: Share): { ids: number[]; fixed: boolean } {
   const sum = own.reduce((n, b) => n + b.n, 0);
   return { ids: own.filter((b) => b.n >= 15 && b.n * 3 >= sum).map((b) => b.id), fixed: sum * 2 < s.all };
 }
+
+/** 아직 아무것도 안 쓴 글인지 (양식만 있어도). lib/request.ts 에서도 내보낸다 */
+export function isBlank(text: string): boolean {
+  const secs = sections(text);
+  return text.split("\n").slice(0, secs[0]?.line).every((l) => !l.trim()) && secs.every((s) => !s.chars || OURS.test(s.title));
+}
