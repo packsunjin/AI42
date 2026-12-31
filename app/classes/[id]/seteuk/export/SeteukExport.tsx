@@ -121,7 +121,7 @@ export default function SeteukExport({ classId, students, numbers }: { classId: 
             <tbody>
               {rows.map(({ s, text, n }) => (
                 <tr key={s.id} data-student={s.name} data-over={n.bytes > LIMIT || undefined}>
-                  <td>
+                  <td className="sx-c-no">
                     <input
                       className="sx-no"
                       inputMode="numeric"
@@ -131,10 +131,10 @@ export default function SeteukExport({ classId, students, numbers }: { classId: 
                       onChange={(e) => setNos((x) => ({ ...x, [s.id]: e.target.value.replace(/\D/g, "") }))}
                     />
                   </td>
-                  <td>{s.name}</td>
-                  <td>{s.team}</td>
+                  <td className="sx-c-name">{s.name}</td>
+                  <td className="sx-c-team">{s.team}</td>
                   <td className="sx-text">{text || <span className="ui-meta">남긴 기록이 없어요</span>}</td>
-                  <td>
+                  <td className="sx-c-bytes">
                     <output className="fit-count" data-over={n.bytes > LIMIT || undefined} aria-label={`${s.name} 바이트`}>
                       {n.bytes.toLocaleString()}/{LIMIT.toLocaleString()}
                     </output>

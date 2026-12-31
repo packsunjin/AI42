@@ -175,7 +175,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                   <tr>
                     <th>모둠</th>
                     <th>보고서</th>
-                    <th>채운 칸</th>
+                    <th>진행</th>
                     <th>마지막 수정</th>
                     <th>내는 날</th>
                     <th>상태</th>
@@ -195,7 +195,13 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                             </td>
                             <td>
                               <span className="tch-prog">
-                                <span className="ui-meta">{r.of ? `${r.n}/${r.of}칸` : "칸 없음"}</span>
+                                {r.of ? (
+                                  <span className="ui-meta">{`${r.n}/${r.of}칸`}</span>
+                                ) : (
+                                  <span className="ui-meta" data-tip="칸 없는 자유 문서">
+                                    {r.chars ? `${r.chars.toLocaleString("ko-KR")}자` : "빈 글"}
+                                  </span>
+                                )}
                                 {r.of > 0 && (
                                   <span className="ui-bar">
                                     <i style={{ width: `${Math.round((r.n / r.of) * 100)}%` }} />

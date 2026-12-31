@@ -6,4 +6,26 @@
 .sx-bar { justify-content: space-between; }
 .sx-bar .sx-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .sx-over { margin-left: 8px; }
-@media (max-width: 600px) { .sx-table td.sx-text { min-width: 240px; } }
+/* 폰: 옆으로 밀지 않게 학생마다 한 덩어리로 쌓는다 (번호 | 이름·모둠 | 바이트, 아래에 세특) */
+@media (max-width: 600px) {
+  .acc-table:has(.sx-table) { overflow-x: visible; }
+  .acc-table .sx-table, .acc-table .sx-table tbody { display: block; }
+  .acc-table .sx-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .acc-table .sx-table tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "no name bytes" "no team bytes" "text text text";
+    column-gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--grid-soft);
+  }
+  .acc-table .sx-table tbody tr:last-child { border-bottom: 0; }
+  .acc-table .sx-table td { display: block; padding: 0; border: 0; white-space: normal; text-align: left; }
+  .acc-table .sx-table tr[data-over] { background: var(--red-soft); }
+  .acc-table .sx-table tr[data-over] td, .acc-table .sx-table tbody tr:hover td { background: none; }
+  .acc-table .sx-table .sx-c-no { grid-area: no; }
+  .acc-table .sx-table .sx-c-name { grid-area: name; font-weight: 600; align-self: end; }
+  .acc-table .sx-table .sx-c-team { grid-area: team; color: var(--muted); font-size: 13px; }
+  .acc-table .sx-table .sx-c-bytes { grid-area: bytes; text-align: right; }
+  .acc-table .sx-table td.sx-text { grid-area: text; min-width: 0; max-width: none; margin-top: 8px; overflow-wrap: anywhere; }
+}

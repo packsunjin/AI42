@@ -26,6 +26,7 @@ export type ReportRow = {
   stuck: boolean; // 내는 날 전인데 3일 넘게 안 고침
   late: boolean;
   notes: number; // 선생님이 단 피드백 수
+  chars: number; // 칸 없는 자유 문서의 글자 수 (공백 빼고), 칸 있는 문서는 0
 };
 export type TeamReports = { teamId: number; team: string; people: number; rows: ReportRow[]; late: boolean };
 
@@ -45,7 +46,8 @@ export function classReports(classId: number, teacherId: number): TeamReports[] 
       const stuck = dday !== null && dday >= 0 && open && (idle === null || idle >= 3);
       const late = stuck || (dday !== null && open && (dday < 0 || (dday <= 3 && p.of > 0 && p.n / p.of < 0.5)));
       const notes = get<{ n: number }>("SELECT COUNT(*) n FROM comments WHERE doc_id = ? AND user_id = ?", d.id, teacherId)?.n ?? 0;
-      return { docId: d.id, title: d.title, n: p.n, of: p.of, last, idle, due: d.due, dday, stuck, late, notes };
+      const chars = p.of ? 0 : docText(d.id).replace(/\s/g, "").length;
+      return { docId: d.id, title: d.title, n: p.n, of: p.of, last, idle, due: d.due, dday, stuck, late, notes, chars };
     });
     const people = listMembers(t.id).filter((m) => m.role !== "teacher").length;
     return { teamId: t.id, team: t.name, people, rows, late: rows.some((r) => r.late) };

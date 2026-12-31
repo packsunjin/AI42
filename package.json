@@ -32,7 +32,6 @@
     "jszip": "^3.10.2",
     "lucide-react": "^1.94.0",
     "mammoth": "^1.13.1",
-    "motion": "^15.0.3",
     "next": "^15.5.31",
     "postcss": "^8.5.35",
     "pretendard": "^1.3.9",
