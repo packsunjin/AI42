@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { hideCount, hideParts, type Hide } from "@/lib/hide";
+import { hideCount, hideParts, type Hide, type Person } from "@/lib/hide";
 
 /** 다른 AI에 보낼 조각들을 가린다. off: 학생이 되돌린 것 */
-export function useHidden(parts: string[], names: string[]) {
+export function useHidden(parts: string[], names: Person[]) {
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const key = JSON.stringify(parts);
-  const who = names.join("\n");
+  const who = JSON.stringify(names);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const r = useMemo(() => hideParts(parts, names, off), [key, who, off]);
   const flip = (k: string) => setOff((o) => {

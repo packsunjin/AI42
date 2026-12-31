@@ -9,6 +9,9 @@ export type HideKind = "이름" | "번호" | "학교" | "메일" | "주소";
 /** 가린 것 하나. key 가 같으면 같은 것 (같은 사람, 같은 번호) */
 export type Hide = { key: string; kind: HideKind; what: string; as: string; n: number };
 type Span = { from: number; to: number; key: string; kind: HideKind; what: string; as: string };
+/** 가릴 사람. 이름만 주면 학생A, B … 차례, as 를 주면 그 이름표 (선생님 이름은 "선생님") */
+export type Person = string | { name: string; as: string };
+const nameOf = (p: Person) => (typeof p === "string" ? p : p.name);
 
 const KIND: Record<string, HideKind> = { "[메일]": "메일", "[전화]": "번호", "[번호]": "번호", "[학교]": "학교", "[주소]": "주소" };
 const ORDER: HideKind[] = ["이름", "번호", "학교", "주소", "메일"];
@@ -17,15 +20,22 @@ const letter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : `${i + 1}`
 const ID4 = /(?<![\d.,])[1-3][1-9][0-4]\d(?![\d.,])/g;
 const SAID_ID = /학번\s?[:은는이]?\s?(\d{4,6})(?!\d)/g;
 
-function spans(text: string, names: string[]): Span[] {
+function spans(text: string, names: Person[]): Span[] {
   const out: Span[] = [];
+  const fixed = new Map<string, string>();
+  for (const n of names) if (typeof n !== "string" && n.name.trim()) fixed.set(n.name.trim(), n.as);
   // 이름: 사람마다 성까지, 이름만, 영어 이름 낱낱
-  const people = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
+  const people = [...new Set(names.map((n) => nameOf(n).trim()).filter(Boolean))];
   const named: Span[] = [];
   people.forEach((full, p) => {
     for (const f of nameForms(full)) {
       const re = /^[가-힣]+$/.test(f) ? new RegExp(esc(f), "g") : new RegExp(`\\b${esc(f)}\\b`, "gi");
-      for (const m of text.matchAll(re)) named.push({ from: m.index, to: m.index + m[0].length, key: `이름:${p}`, kind: "이름", what: full.replace(/\s+/g, " "), as: "" });
+      for (const m of text.matchAll(re)) {
+        const as = fixed.get(full) ?? "";
+        let to = m.index + m[0].length;
+        if (as) to += /^\s?(선생님|쌤)/.exec(text.slice(to))?.[0].length ?? 0; // "정하늘 선생님" → "선생님" 하나로
+        named.push({ from: m.index, to, key: `이름:${p}`, kind: "이름", what: full.replace(/\s+/g, " "), as });
+      }
     }
   });
   out.push(...named);
@@ -53,7 +63,7 @@ function spans(text: string, names: string[]): Span[] {
   const seen = new Map<string, string>();
   let i = 0;
   for (const s of keep) {
-    if (s.kind !== "이름") continue;
+    if (s.kind !== "이름" || s.as) continue;
     if (!seen.has(s.key)) {
       while (text.includes(`학생${letter(i)}`)) i++;
       seen.set(s.key, `학생${letter(i++)}`);
@@ -67,7 +77,7 @@ function spans(text: string, names: string[]): Span[] {
  * 글 여러 조각(제목, 재료, 글 …)을 같은 이름표로 함께 가린다.
  * names: 모둠 사람과 내 이름. off: 되돌린 것의 key
  */
-export function hideParts(parts: string[], names: string[], off: ReadonlySet<string> = new Set()): { parts: string[]; hides: Hide[] } {
+export function hideParts(parts: string[], names: Person[], off: ReadonlySet<string> = new Set()): { parts: string[]; hides: Hide[] } {
   const all = parts.map((p) => p.normalize("NFC")).join("\u0000"); // 무늬가 조각을 넘지 않게
   const found = spans(all, names);
   const hides = new Map<string, Hide>();
@@ -87,7 +97,7 @@ export function hideParts(parts: string[], names: string[], off: ReadonlySet<str
   return { parts: out.split("\u0000"), hides: [...hides.values()].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)) };
 }
 
-export const hideText = (text: string, names: string[], off?: ReadonlySet<string>) => {
+export const hideText = (text: string, names: Person[], off?: ReadonlySet<string>) => {
   const r = hideParts([text], names, off);
   return { text: r.parts[0], hides: r.hides };
 };
@@ -103,7 +113,7 @@ export const hideCount = (hides: Hide[], off: ReadonlySet<string> = new Set()) =
 export function unhide(text: string, hides: Hide[], off: ReadonlySet<string> = new Set()): string {
   let s = text;
   for (const h of hides) {
-    if (h.kind !== "이름" || off.has(h.key)) continue;
+    if (h.kind !== "이름" || off.has(h.key) || !h.as.startsWith("학생")) continue; // "선생님"은 그대로 둔다
     const [first, ...rest] = s.split(h.as);
     s = first + rest.map((p) => (/^[A-Z0-9]/.test(p) ? h.as + p : h.what + fitJosa(h.what, p))).join("");
   }

@@ -85,6 +85,7 @@ export default function DocEditor({
   readOnly = false,
   meName = "나",
   crew = [],
+  teachers = [],
   alone = false,
   blank = false,
   rubric: rubricAt = "",
@@ -106,6 +107,7 @@ export default function DocEditor({
   readOnly?: boolean; // 선생님: 실시간으로 보기만 한다
   meName?: string;
   crew?: string[]; // 모둠원 이름들: 키워드 별로 안 띄운다
+  teachers?: string[]; // 이 모둠 선생님 이름: 다른 AI에 보낼 때 "선생님"으로 가린다
   alone?: boolean; // 모둠에 나 혼자
   blank?: boolean; // 열었을 때 아직 아무것도 안 쓴 문서
   rubric?: string; // 붙여 넣은 채점 기준표 (lib/rubric.ts)
@@ -1354,7 +1356,7 @@ export default function DocEditor({
           text={applyEdits(ta.current?.value ?? "", unpaste(other.pasted))}
           bytes={limit}
           rubric={rub.items.map((x) => x.text + (x.points ? ` (${x.points}점)` : ""))}
-          names={[meName, ...crew, ...Object.values(authors.people)]}
+          names={[...teachers.map((name) => ({ name, as: "선생님" })), meName, ...crew, ...Object.values(authors.people)]}
           got={!!other.got}
           start={other.pasted?.text ?? ""}
           onPut={sendDraft}

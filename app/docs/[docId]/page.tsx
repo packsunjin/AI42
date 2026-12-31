@@ -156,6 +156,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         readOnly={teacher}
         meName={user.name}
         crew={members.map((m) => m.name)}
+        teachers={members.filter((m) => m.role === "teacher").map((m) => m.name)}
         blank={isBlank(text)}
         alone={members.filter((m) => m.role !== "teacher").length < 2}
         rubric={doc.rubric}

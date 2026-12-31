@@ -7,7 +7,7 @@ import { addedIn, partsOf } from "@/lib/added";
 import { lostNumbers, placeDraft, type Where } from "@/lib/draft";
 import { AIS, isBlank, JOBS, lengths, LOCAL_AI, RECORDS, requestOf, type Job } from "@/lib/request";
 import HideList, { useHidden } from "./HideList";
-import { unhide } from "@/lib/hide";
+import { unhide, type Person } from "@/lib/hide";
 import { canWrite, draft, loadWriter, whyFailed, WRITER_SIZE } from "@/lib/writer";
 
 /** 서버에 넣어 달라고 보내는 것 (app/api/docs/[docId]/draft) */
@@ -44,7 +44,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
   text: string; // 지금 글
   bytes: number; // 생기부 한도
   rubric?: string[]; // 채점 기준표의 기준들
-  names?: string[]; // 내 이름과 모둠 사람들: 보내기 전에 학생A, 학생B 로 가린다
+  names?: Person[]; // 내 이름과 모둠 사람들: 보내기 전에 학생A, 학생B 로 가린다
   got: boolean; // 받은 글 넣기부터 열기
   start: string; // 글에 그냥 붙여 넣었던 것
   onPut: (d: ToPut) => Promise<string>; // 못 넣었으면 까닭
@@ -85,7 +85,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
   // 보내기 전에 이름, 학번, 전화, 학교를 가린다 (lib/hide.ts). 부탁글 틀은 건드리지 않게 학생이 쓴 조각만
   const hid = useHidden([title, more, text, ...rubric], names);
   const [hTitle, hMore, hText, ...hRubric] = hid.parts;
-  const named = hid.hides.filter((h) => h.kind === "이름" && !hid.off.has(h.key)).map((h) => h.as);
+  const named = hid.hides.filter((h) => h.kind === "이름" && h.as.startsWith("학생") && !hid.off.has(h.key)).map((h) => h.as);
   const request =
     requestOf({ job, kind, title: hTitle, text: hText, more: hMore, bytes, chars, rubric: hRubric }) +
     (named.length ? `\n\n(${named.join(", ")}는 가린 이름이야. 그대로 써 줘.)` : "");
