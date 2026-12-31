@@ -24,6 +24,9 @@ import FeedbackTrack from "@/components/FeedbackTrack";
 import { feedbackList } from "@/lib/feedbackTrack";
 import FollowUp from "@/components/FollowUp";
 import { prevOf } from "@/lib/followUp";
+import SubmitBadge from "@/components/SubmitBadge";
+import SubmitButton from "@/components/SubmitButton";
+import { submissionSummary } from "@/lib/submission";
 
 // 문서 화면에서 쓸 때 받는 창 (components/Later.tsx). 화면이 다 뜨면 받아만 둔다
 /** 받은 양식의 칸마다 안내 (lib/formFit.ts). 없거나 깨졌으면 빈 것 */
@@ -58,6 +61,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
   const text = docText(doc.id);
   const members = listMembers(doc.team_id);
   const prev = prevOf(doc.id);
+  const sub = submissionSummary(doc.id, text); // 제출본 (lib/submission.ts)
 
   // 위 줄에는 아이콘만 (이름은 올리면 뜨고, 읽어 주기에는 그대로). ⋯ 안에는 글로
   const VIEWS: [string, string, React.ReactNode][] = [
@@ -91,6 +95,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
             {teacher && <span className="ui-pill">보기 전용</span>}
             {!teacher && <OverlapNote docId={doc.id} title={doc.title} />}
             <FeedbackTrack docId={doc.id} teamId={doc.team_id} readOnly={teacher} initial={feedbackList(doc.id)} />
+            <SubmitBadge docId={doc.id} initial={sub} />
           </>
         }
         actions={
@@ -116,6 +121,12 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
                   앞선 탐구 보기
                 </Link>
               )}
+              {sub && (
+                <Link href={`/docs/${doc.id}/submitted`} className="menu-link">
+                  제출본
+                </Link>
+              )}
+              {!teacher && <SubmitButton docId={doc.id} done={!!sub} menu />}
               {!teacher && <FollowUp docId={doc.id} mode="menu" />}
               {!teacher && (
                 <>

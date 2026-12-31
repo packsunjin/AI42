@@ -590,3 +590,15 @@ db.exec(`CREATE TABLE IF NOT EXISTS role_offers (
   PRIMARY KEY (doc_id, cell)
 )`);
 // ── 모둠 역할 나누기 끝 ──
+
+// ── 제출본 (lib/submission.ts). 낸 때의 글을 그대로 얼려 둔다. 다시 내면 새 줄 (지우지 않음) ──
+db.exec(`CREATE TABLE IF NOT EXISTS doc_submissions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id     INTEGER NOT NULL,
+  user_id    INTEGER,
+  text       TEXT NOT NULL,
+  state      TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS doc_submissions_doc ON doc_submissions(doc_id, id)");
+// ── 제출본 끝 ──

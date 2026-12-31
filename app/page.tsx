@@ -12,6 +12,7 @@ import Draft from "@/components/landing/Draft";
 import SkyDemo from "@/components/landing/SkyLazy";
 import Film from "@/components/landing/Film";
 import Promo from "@/components/landing/Promo";
+import { keywordGraph } from "@/lib/keywords";
 
 const SAMPLE = `수업에서 먹이사슬을 배우고 바다 속 미세플라스틱이 궁금해졌다. 플랑크톤이 미세플라스틱을 먹고, 물고기가 플랑크톤을 먹으면서 먹이사슬을 따라 미세플라스틱이 쌓인다.
 비커 세 개에 물벼룩을 넣고 미세플라스틱 농도를 다르게 하여 실험했다. 농도가 높을수록 물벼룩이 미세플라스틱을 더 많이 먹었다. 물벼룩 실험은 세 번 반복했다.
@@ -27,7 +28,23 @@ const MORE: [string, string][] = [
   ["세특 재료", "동기, 과정, 배운 점이 빠졌는지 확인"],
 ];
 const TEACHER = ["수업 하나에 모둠을 모아 한눈에", "보고서마다 바로 피드백, 반영됐는지 표시", "누가 어떤 칸을 썼는지 기록으로", "학생 기록으로 세특 초안, 바이트 맞춰"];
-const PRIVATE = ["발표 녹음은 이 기기에만, 서버로 안 올려요", "글자리 AI는 이 기기에서 돌아요", "AI 학습에 글 보내기는 기본이 꺼짐, 켜도 이름과 학번은 가려요", "카드 번호는 저장하지 않아요", "탈퇴하면 계정과 답한 기록은 바로 지워요"];
+/** 선생님 화면 예시: 모둠마다 네 명이 쓴 몫(%), 피드백 반영 */
+const CLASS: [string, number[], number, number][] = [
+  ["1모둠", [31, 24, 27, 18], 3, 3],
+  ["2모둠", [26, 25, 22, 27], 2, 1],
+  ["3모둠", [48, 20, 22, 10], 4, 2],
+  ["4모둠", [22, 30, 24, 24], 1, 1],
+];
+const PRIVATE: [string, string[]][] = [
+  ["이 기기에만", ["발표 녹음은 서버로 안 올려요", "글자리 AI는 이 기기에서 돌아요"]],
+  ["기본은 꺼짐", ["AI 학습에 글 보내기", "켜도 이름과 학번은 가려요"]],
+  ["남기지 않아요", ["카드 번호는 저장하지 않아요", "탈퇴하면 계정과 답한 기록은 바로 지워요"]],
+];
+/** 별자리 옆에 적는 많이 쓴 말: 별 크기와 같은 셈 */
+const TOP = keywordGraph(SAMPLE, 26, "해양 생태")
+  .nodes.filter((k) => !k.goal)
+  .sort((a, b) => b.n - a.n)
+  .slice(0, 4);
 
 export default async function Home() {
   if (await currentUser()) redirect("/teams");
@@ -78,6 +95,19 @@ export default async function Home() {
         </div>
         <div className="land-wrap sky-band-copy">
           <h2 className="big-h2">많이 쓴 말일수록 큰 별</h2>
+          <ol className="sky-rank" aria-label="이 글에서 많이 쓴 말">
+            {TOP.map((k) => (
+              <li key={k.word}>
+                <span>{k.word}</span>
+                <i style={{ width: `${Math.round((k.n / TOP[0].n) * 100)}%` }} />
+                <b>{k.n}번</b>
+              </li>
+            ))}
+          </ol>
+          <ul className="sky-key">
+            <li className="is-goal">금빛 별은 내 진로</li>
+            <li className="is-line">한 문장에 같이 나온 말끼리 이어져요</li>
+          </ul>
         </div>
       </section>
 
@@ -98,7 +128,7 @@ export default async function Home() {
           <br />
           생기부까지
         </h2>
-        <ul className="land-grid">
+        <ul className="land-grid land-path">
           {MORE.map(([t, d]) => (
             <li key={t}>
               <h3>{t}</h3>
@@ -109,16 +139,51 @@ export default async function Home() {
       </section>
 
       <section className="land-wrap land-sec land-split" id="teacher">
-        <h2 className="big-h2">
-          선생님 화면은
-          <br />
-          무료
-        </h2>
-        <ul className="land-list">
-          {TEACHER.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
+        <div>
+          <h2 className="big-h2">
+            선생님 화면은
+            <br />
+            <mark>무료</mark>
+          </h2>
+          <ul className="land-list">
+            {TEACHER.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+        <figure className="class-peek" aria-label="선생님 화면 예시">
+          <figcaption>
+            <b>생명과학 2반</b>
+            <span>모둠 4개</span>
+          </figcaption>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">모둠</th>
+                <th scope="col">누가 얼마나</th>
+                <th scope="col">피드백 반영</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CLASS.map(([t, share, fb, done]) => (
+                <tr key={t}>
+                  <th scope="row">{t}</th>
+                  <td>
+                    <span className="peek-bar">
+                      {share.map((v, i) => (
+                        <i key={i} style={{ flexGrow: v }} />
+                      ))}
+                    </span>
+                    {Math.max(...share) >= 40 && <em>한 명에게 몰림</em>}
+                  </td>
+                  <td>
+                    {done}/{fb}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </figure>
       </section>
 
       <section className="land-wrap land-sec land-split" id="privacy">
@@ -127,11 +192,18 @@ export default async function Home() {
           <br />
           우리 것
         </h2>
-        <ul className="land-list">
-          {PRIVATE.map((x) => (
-            <li key={x}>{x}</li>
+        <div className="keep-list">
+          {PRIVATE.map(([h, xs]) => (
+            <section key={h}>
+              <h3>{h}</h3>
+              <ul>
+                {xs.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </section>
 
       <section className="land-wrap land-sec" id="price">

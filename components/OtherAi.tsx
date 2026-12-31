@@ -6,6 +6,8 @@ import Sheet from "./Sheet";
 import { addedIn, partsOf } from "@/lib/added";
 import { lostNumbers, placeDraft, type Where } from "@/lib/draft";
 import { AIS, isBlank, JOBS, lengths, LOCAL_AI, RECORDS, requestOf, type Job } from "@/lib/request";
+import HideList, { useHidden } from "./HideList";
+import { unhide } from "@/lib/hide";
 import { canWrite, draft, loadWriter, whyFailed, WRITER_SIZE } from "@/lib/writer";
 
 /** 서버에 넣어 달라고 보내는 것 (app/api/docs/[docId]/draft) */
@@ -35,13 +37,14 @@ function copy(text: string) {
  * 쓰던 AI와 주고받는 창. 부탁글을 복사해 가고, 받아 온 글을 붙여 넣는다.
  * AI를 부르는 것은 학생이고, 여기서는 부탁글을 만들고 받은 글을 살펴보기만 한다 (서버도 AI도 안 쓴다).
  */
-export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], got, start, onPut, onAsk, onClose }: {
+export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], names = [], got, start, onPut, onAsk, onClose }: {
   docId: number;
   title: string;
   kind: string;
   text: string; // 지금 글
   bytes: number; // 생기부 한도
   rubric?: string[]; // 채점 기준표의 기준들
+  names?: string[]; // 내 이름과 모둠 사람들: 보내기 전에 학생A, 학생B 로 가린다
   got: boolean; // 받은 글 넣기부터 열기
   start: string; // 글에 그냥 붙여 넣었던 것
   onPut: (d: ToPut) => Promise<string>; // 못 넣었으면 까닭
@@ -79,7 +82,14 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
   }, [store]);
   const keep = (x: Partial<Saved>) => box().setItem(store, JSON.stringify({ via, job, more, went, ...x }));
 
-  const request = requestOf({ job, kind, title, text, more, bytes, chars, rubric });
+  // 보내기 전에 이름, 학번, 전화, 학교를 가린다 (lib/hide.ts). 부탁글 틀은 건드리지 않게 학생이 쓴 조각만
+  const hid = useHidden([title, more, text, ...rubric], names);
+  const [hTitle, hMore, hText, ...hRubric] = hid.parts;
+  const named = hid.hides.filter((h) => h.kind === "이름" && !hid.off.has(h.key)).map((h) => h.as);
+  const request =
+    requestOf({ job, kind, title: hTitle, text: hText, more: hMore, bytes, chars, rubric: hRubric }) +
+    (named.length ? `\n\n(${named.join(", ")}는 가린 이름이야. 그대로 써 줘.)` : "");
+  const back = (t: string) => unhide(t, hid.hides, hid.off); // 받은 글의 학생A 를 진짜 이름으로
   const none = !more.trim() && isBlank(text);
   /** 부탁글을 가져갔다. 돌아오면 바로 받은 글을 넣을 수 있게 */
   function took(ai: string, say: string) {
@@ -129,9 +139,9 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
   const late = useDeferredValue(raw);
   const look = useMemo(() => {
     if (late.trim().length < 2) return null;
-    const p = placeDraft(text, late, where);
+    const p = placeDraft(text, back(late), where);
     return { ...p, added: addedIn(`${text}\n${more}`, p.text), lost: lostNumbers(text, p.text) };
-  }, [late, where, text, more]);
+  }, [late, where, text, more, hid.hides, hid.off]);
   const spot = look && typeof look.where === "number" ? look.where : -1;
   const ways: [Where, string][] = look
     ? [...(look.can ? [["split", "칸마다 나눠 넣기"] as [Where, string]] : []), ["all", "글 전체를 바꾸기"], ["end", "글 뒤에 붙이기"], ...(look.heads.length ? [[Math.max(0, spot), "한 칸에만 넣기"] as [Where, string]] : [])]
@@ -140,7 +150,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
   async function put() {
     setBusy(true);
     setMsg("넣는 중…");
-    const error = await onPut({ text: raw, via, job: went ? job : "", more, where: look!.where });
+    const error = await onPut({ text: back(raw), via, job: went ? job : "", more, where: look!.where });
     if (error) {
       setMsg(error);
       setBusy(false);
@@ -204,6 +214,7 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
             <small>틀릴 수 있으니 꼭 읽어 보세요</small>
           </div>}
           <p className="ui-meta">쓰던 AI에 부탁글 복사</p>
+          <HideList hides={hid.hides} off={hid.off} flip={hid.flip} />
           <div className="row">
             {AIS.map((a) =>
               SITES[a] ? (
@@ -226,7 +237,6 @@ export default function OtherAi({ docId, title, kind, text, bytes, rubric = [], 
             <summary>부탁글 보기</summary>
             <textarea readOnly rows={8} aria-label="부탁글" value={request} />
           </details>
-          <small>친구 이름이나 학번은 지우고 보내세요</small>
         </>
       ) : (
         <>

@@ -13,6 +13,7 @@ import AutoRefresh from "@/components/AutoRefresh";
 import { classReports } from "@/lib/teacher";
 import OverlapClusters from "@/components/OverlapClusters";
 import FeedbackTrackRate from "@/components/FeedbackTrackRate";
+import { submittedAt } from "@/lib/submission";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "수업 | 글자리" };
@@ -28,6 +29,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
   const live = liveSession(c.id);
   const board = classBoard(c.id);
   const past = sessions(c.id);
+  const sent = submittedAt(reports.flatMap((t) => t.rows.map((r) => r.docId))); // 제출본 (lib/submission.ts)
 
   return (
     <main className="ui-page">
@@ -141,6 +143,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                     <th>마지막 수정</th>
                     <th>내는 날</th>
                     <th>상태</th>
+                    <th>제출</th>
                     <th>피드백</th>
                   </tr>
                 </thead>
@@ -176,6 +179,15 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                               ) : null}
                             </td>
                             <td>
+                              {sent.has(r.docId) ? (
+                                <Link href={`/docs/${r.docId}/submitted`} className="ui-pill is-ok">
+                                  <Time value={sent.get(r.docId)!} />
+                                </Link>
+                              ) : (
+                                "-"
+                              )}
+                            </td>
+                            <td>
                               <Link href={`/classes/${c.id}/feedback/${r.docId}`} className="btn-sm">
                                 {r.notes ? `피드백 ${r.notes}` : "피드백 쓰기"}
                               </Link>
@@ -183,7 +195,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                             </td>
                           </>
                         ) : (
-                          <td colSpan={6}>
+                          <td colSpan={7}>
                             <span className="ui-pill">문서 없음</span>
                           </td>
                         )}

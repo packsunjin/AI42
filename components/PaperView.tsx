@@ -19,7 +19,7 @@ import { usePics } from "@/lib/usePics";
 const FILES: [FileKind, string][] = [["hwpx", "한글 파일"], ["docx", "워드 파일"], ["pdf", "PDF"]];
 
 /** 완성본: 문서 글을 내는 모양 그대로 보여 주고 파일로 준다 */
-export default function PaperView({ docId, teamId, title, kind, state, start, ai, readOnly }: {
+export default function PaperView({ docId, teamId, title, kind, state, start, ai, readOnly, extra }: {
   docId: number;
   teamId: number;
   title: string;
@@ -28,6 +28,7 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
   start: Cover;
   ai: { uses: string[]; own: string[] };
   readOnly: boolean;
+  extra?: React.ReactNode; // 위 줄에 더 놓을 것 (제출함)
 }) {
   const text = useDeferredValue(useDocText(docId, teamId, state));
   const [cover, setCover] = useState(start);
@@ -114,6 +115,7 @@ export default function PaperView({ docId, teamId, title, kind, state, start, ai
   return (
     <>
       <OutputBar back={`/docs/${docId}`} backLabel={title} title="완성본">
+        {extra}
         {ready && (
           <div className="desk-files">
             {FILES.map(([f, name], i) => (

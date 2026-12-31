@@ -5,6 +5,7 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { Mic, Star, Volume2 } from "lucide-react";
 import AskSky from "./AskSky";
 import CopyButton from "./CopyButton";
+import HideList, { useHidden } from "./HideList";
 import OutputBar from "./OutputBar";
 import type { Drill } from "@/lib/drills";
 import { fitJosa } from "@/lib/josa";
@@ -36,6 +37,9 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
   const text = useDeferredValue(useDocText(docId, teamId, state));
   const team = Object.keys(people).length > 1;
   const asks = useMemo(() => asksOf(paperOf(text ?? "", { kind, title, cover: { ...COVER, ai: false }, ai: "" }), { kind, team }), [text, kind, title, team]);
+  // 다른 AI에 보낼 부탁글은 이름과 학번을 가린다 (lib/hide.ts)
+  const hid = useHidden([title, text ?? "", ...asks.map((a) => a.q)], Object.values(people));
+  const [hTitle, hText, ...hAsks] = hid.parts;
   const [done, setDone] = useState<Record<string, Drill>>(() => Object.fromEntries(start.map((d) => [d.qid, d])));
   const [counts, setCounts] = useState(saved);
   const [pick, setPick] = useState(""); // 고른 질문
@@ -228,8 +232,9 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
               <section className="ui-sheet">
                 <div className="ui-sheet-head">
                   <h2>AI와 말로 연습하기</h2>
-                  <CopyButton text={teacherOf({ kind, title, text, asks })} label="부탁글 복사" />
+                  <CopyButton text={teacherOf({ kind, title: hTitle, text: hText, asks: hAsks.map((q) => ({ q })) })} label="부탁글 복사" />
                 </div>
+                <HideList hides={hid.hides} off={hid.off} flip={hid.flip} />
               </section>
             )}
             {(team || readOnly) && (

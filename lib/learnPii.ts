@@ -8,7 +8,7 @@ const SUR2 = ["남궁", "제갈", "선우", "독고", "황보", "사공", "서�
 // "…고"로 끝나지만 학교가 아닌 말
 const NOT_SCHOOL = new Set(["최고", "참고", "사고", "보고", "광고", "경고", "신고", "창고", "재고", "선고", "원고", "금고", "공고", "수고", "연고", "그리고", "최초", "도중", "집중", "수업중", "실험중", "하고", "제고", "투고", "고고"]);
 
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** 이름 하나 → 가릴 말: 성까지, 이름만 (두 글자 이상일 때) */
 export function nameForms(full: string): string[] {
@@ -20,7 +20,7 @@ export function nameForms(full: string): string[] {
   return out;
 }
 
-const PATTERNS: [RegExp, string][] = [
+export const PATTERNS: [RegExp, string][] = [
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[메일]"],
   [/https?:\/\/\S+|www\.\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|kr|io|me|ly|gl|site|app)(?:\/\S*)?/gi, "[링크]"],
   [/@[^\s@]{1,30}/g, "[언급]"],
@@ -37,11 +37,15 @@ const PATTERNS: [RegExp, string][] = [
 ];
 
 /** 줄임 학교 이름 "한빛고 2학년", "서울여고에서" — 뒤에 학교 말이 올 때만. 중·초는 "수업중에서" 때문에 더 좁게 */
+export const SHORT_SCHOOL = [
+  /[가-힣]{1,8}(?:여고|고)(?=\s?(?:[1-3]\s?학년|재학|출신)|에서|에\s?다니|학생|선생님|교사|동아리|교복)/g,
+  /[가-힣]{1,8}(?:여중|중|초)(?=\s?(?:[1-6]\s?학년|재학|출신)|학생|에\s?다니|교복)/g,
+];
+/** 줄임 학교 이름처럼 보여도 학교가 아닌 말 */
+export const notSchool = (m: string) => NOT_SCHOOL.has(m) || /(?:하|했|되|됐|있|없|았|었)고$/.test(m);
 function shortSchool(s: string) {
-  const hide = (m: string) => (NOT_SCHOOL.has(m) || /(?:하|했|되|됐|있|없|았|었)고$/.test(m) ? m : "[학교]");
-  return s
-    .replace(/[가-힣]{1,8}(?:여고|고)(?=\s?(?:[1-3]\s?학년|재학|출신)|에서|에\s?다니|학생|선생님|교사|동아리|교복)/g, hide)
-    .replace(/[가-힣]{1,8}(?:여중|중|초)(?=\s?(?:[1-6]\s?학년|재학|출신)|학생|에\s?다니|교복)/g, hide);
+  const hide = (m: string) => (notSchool(m) ? m : "[학교]");
+  return SHORT_SCHOOL.reduce((t, re) => t.replace(re, hide), s);
 }
 
 /** 가린 글. names: 모둠 사람(선생님 포함)과 내 이름 */

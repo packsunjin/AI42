@@ -1354,6 +1354,7 @@ export default function DocEditor({
           text={applyEdits(ta.current?.value ?? "", unpaste(other.pasted))}
           bytes={limit}
           rubric={rub.items.map((x) => x.text + (x.points ? ` (${x.points}점)` : ""))}
+          names={[meName, ...crew, ...Object.values(authors.people)]}
           got={!!other.got}
           start={other.pasted?.text ?? ""}
           onPut={sendDraft}

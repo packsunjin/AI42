@@ -8,6 +8,9 @@ import { toB64 } from "@/lib/b64";
 import { coverOf } from "@/lib/cover";
 import PaperView from "@/components/PaperView";
 import FollowUp from "@/components/FollowUp";
+import SubmitBadge from "@/components/SubmitBadge";
+import SubmitButton from "@/components/SubmitButton";
+import { submissionSummary } from "@/lib/submission";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +20,7 @@ export default async function PaperPage({ params }: { params: Promise<{ docId: s
   const doc = getDoc(Number(docId));
   const role = doc ? roleIn(doc.team_id, user.id) : null;
   if (!doc || !role) notFound();
+  const sub = submissionSummary(doc.id);
 
   return (
     <main data-full className="out-page">
@@ -29,6 +33,12 @@ export default async function PaperPage({ params }: { params: Promise<{ docId: s
         start={coverOf(doc, getTeamFor(doc.team_id, user.id)!)}
         ai={aiLines(aiLog(doc.id))}
         readOnly={role === "teacher"}
+        extra={
+          <>
+            <SubmitBadge docId={doc.id} initial={sub} />
+            {role !== "teacher" && <SubmitButton docId={doc.id} done={!!sub} />}
+          </>
+        }
       />
       {role !== "teacher" && (
         <div className="ui-page is-wide no-print">
