@@ -216,3 +216,6 @@ html[data-side="fold"] .acct-menu [role="menuitem"] { justify-content: flex-star
 .iv-review blockquote { margin: 4px 0 0; padding: 0; font-size: 14px; color: var(--ink-2); white-space: pre-wrap; }
 .iv-q { display: flex; align-items: flex-start; gap: 8px; }
 .iv-q h2 { flex: 1; min-width: 0; }
+
+/* 도움말 (app/help): #질문 링크로 오면 위 줄에 가리지 않게 */
+.help-group, .help-group li { scroll-margin-top: calc(var(--top, 0px) + 16px); }
