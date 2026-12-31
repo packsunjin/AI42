@@ -329,7 +329,7 @@ export default function SpaceView({
             />
           </label>
         </div>
-        <div className="space-stage" ref={stage}>
+        <div className={`space-stage${last > 0 ? " has-time" : ""}`} ref={stage}>
         <p className="space-stats" aria-live="polite">
           별 <b>{shown}</b>개 &nbsp; 별자리 선 <b>{lines_}</b>개
           {info.lonely.length > 0 && (

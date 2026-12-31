@@ -137,13 +137,17 @@ function layout(
   // 화면을 채우도록 크기 맞추기
   const mx = Math.max(1, ...nodes.map((d) => Math.abs(d.x - W / 2)));
   const my = Math.max(1, ...nodes.map((d) => Math.abs(d.y - H / 2)));
-  const fit = Math.min((W * 0.4) / mx, (H * 0.38) / my, 2.4);
+  // 가로세로를 따로 맞춰 칸 모양대로 채운다 (한쪽이 다른 쪽의 1.5배를 넘지 않게: 별자리 모양이 너무 찌그러지지 않게)
+  const fx0 = Math.min((W * 0.4) / mx, 2.4);
+  const fy0 = Math.min((H * 0.38) / my, 2.4);
+  const fitX = Math.min(fx0, fy0 * 1.5);
+  const fitY = Math.min(fy0, fx0 * 1.5);
   return nodes.map((d) => {
     const band = d.goal ? 0 : ((groups.indexOf(d.group) % 3) - 1) * 0.45;
     return {
       ...d,
-      x: (d.x - W / 2) * fit,
-      y: (d.y - H / 2) * fit,
+      x: (d.x - W / 2) * fitX,
+      y: (d.y - H / 2) * fitY,
       z: d.goal ? 0 : (band + (rand() - 0.5) * 0.7) * depth,
     };
   });

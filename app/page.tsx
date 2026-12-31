@@ -94,7 +94,11 @@ export default async function Home() {
           <SkyDemo text={SAMPLE} goal="해양 생태" />
         </div>
         <div className="land-wrap sky-band-copy">
-          <h2 className="big-h2">많이 쓴 말일수록 큰 별</h2>
+          <h2 className="big-h2">
+            많이 쓴 말일수록
+            <br />
+            큰 별
+          </h2>
           <ol className="sky-rank" aria-label="이 글에서 많이 쓴 말">
             {TOP.map((k) => (
               <li key={k.word}>
@@ -174,7 +178,6 @@ export default async function Home() {
                         <i key={i} style={{ flexGrow: v }} />
                       ))}
                     </span>
-                    {Math.max(...share) >= 40 && <em>한 명에게 몰림</em>}
                   </td>
                   <td>
                     {done}/{fb}

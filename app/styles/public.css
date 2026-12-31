@@ -88,10 +88,10 @@ body:has(main.auth.is-bare) > header.topbar { display: none; }
 .price-per { margin: -8px 0 16px; font-size: 14px; color: var(--muted); }
 
 /* ---------- r17: 키워드 우주 띠 두 칸, 선생님 화면 예시, 우리 글 세 묶음 ---------- */
-.sky-band { min-height: 0; display: block; }
-.sky-band-copy { padding-block: 72px 0; }
-.sky-band-copy .big-h2 { color: #fff; max-width: 8em; }
-.sky-band-map { position: relative; inset: auto; height: 500px; margin-top: 24px; }
+.sky-band { min-height: 0; display: flex; flex-direction: column; }
+.sky-band-copy { order: -1; padding-block: 72px 0; }
+.sky-band-copy .big-h2 { color: #fff; max-width: none; }
+.sky-band-map { position: relative; inset: auto; height: 520px; margin-top: 24px; }
 .sky-band::after { background: linear-gradient(180deg, #04040d 0%, transparent 12%, transparent 88%, #04040d 100%); }
 .sky-rank { display: grid; gap: 10px; max-width: 360px; margin: 32px 0 0; padding: 0; list-style: none; }
 .sky-rank li { display: grid; grid-template-columns: 7.5em 1fr 3em; align-items: center; gap: 12px; font-size: 16px; color: rgb(255 255 255 / 0.9); }
@@ -106,9 +106,10 @@ body:has(main.auth.is-bare) > header.topbar { display: none; }
 .sky-key .is-line::before { height: 2px; background: linear-gradient(90deg, transparent, #b9c8ff, transparent); }
 @media (min-width: 1024px) {
   .sky-band { min-height: 720px; display: flex; align-items: center; }
-  .sky-band-copy { padding-block: 96px; }
-  .sky-band-map { position: absolute; inset: 0 0 0 34%; height: auto; margin: 0; z-index: 0;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%); mask-image: linear-gradient(90deg, transparent 0, #000 22%); }
+  .sky-band-copy { order: 0; padding-block: 96px; }
+  .sky-band-map { position: absolute; inset: 24px 0 32px 34%; height: auto; margin: 0; z-index: 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; }
 }
 @media (max-width: 760px) {
   .sky-band { min-height: 0; }
@@ -159,4 +160,12 @@ body:has(main.auth.is-bare) > header.topbar { display: none; }
 @media (min-width: 720px) {
   .keep-list section { display: grid; grid-template-columns: 9em 1fr; gap: 16px; align-items: baseline; padding: 24px 0; }
   .keep-list h3 { margin: 0; }
+}
+
+/* 앱 키워드 우주: 시간 여행 막대 밑에 별이 숨지 않게, 별자리는 막대 위 칸에만 */
+.space-stage.has-time { padding-bottom: 84px; }
+.space-stage.has-time > svg.galaxy { height: auto; bottom: 84px; }
+@media (max-width: 860px) {
+  .space-stage.has-time { padding-bottom: 70px; }
+  .space-stage.has-time > svg.galaxy { bottom: 70px; }
 }
