@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 export async function POST(req: Request, { params }: Ctx) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, "say");
   if ("error" in ctx) return ctx.error;
   const x = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const text = str(x.text);
@@ -32,7 +32,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 export async function DELETE(req: Request, { params }: Ctx) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, "say");
   if ("error" in ctx) return ctx.error;
   const id = Number(new URL(req.url).searchParams.get("id"));
   if (!dropTalk(ctx.doc, ctx.user.id, id, roleIn(ctx.doc.team_id, ctx.user.id) !== "teacher")) return jsonError(404, "지울 수 없는 질문이에요.");

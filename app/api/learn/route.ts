@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { jsonError } from "@/lib/api";
+import { DEMO_READ_ONLY, jsonError } from "@/lib/api";
 import { learnState, setLearn } from "@/lib/learn";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return jsonError(401, "로그인이 필요해요.");
+  if (user.demo) return jsonError(403, DEMO_READ_ONLY);
   const d = await req.json().catch(() => null);
   if (typeof d?.on !== "boolean") return jsonError(400, "on 이 필요해요.");
   setLearn(user.id, d.on);

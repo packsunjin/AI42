@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: Params) {
 
 /** 댓글 달기: { body, quote? } — 선생님도 피드백 댓글을 달 수 있다 */
 export async function POST(req: Request, { params }: Params) {
-  const ctx = await docContext((await params).docId);
+  const ctx = await docContext((await params).docId, "say");
   if ("error" in ctx) return ctx.error;
   const data = await req.json().catch(() => null);
   const res = addComment(ctx.doc, ctx.user.id, String(data?.body ?? ""), String(data?.quote ?? ""), false);

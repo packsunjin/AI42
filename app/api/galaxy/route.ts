@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { jsonError } from "@/lib/api";
+import { DEMO_READ_ONLY, jsonError } from "@/lib/api";
 import { currentUser } from "@/lib/auth";
 import { docText, getDoc, listDocs } from "@/lib/docs";
 import { getTeamFor } from "@/lib/teams";
@@ -15,6 +15,7 @@ export const maxDuration = 120;
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return jsonError(401, "로그인이 필요해요.");
+  if (user.demo) return jsonError(403, DEMO_READ_ONLY);
   if (!serverAiEnabled()) return jsonError(503, "지금은 키 없이 쓰는 AI를 쓸 수 없어요.");
   const body = (await req.json().catch(() => ({}))) as { docId?: number; teamId?: number };
 

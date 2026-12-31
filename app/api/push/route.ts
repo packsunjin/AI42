@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentSession, currentUser } from "@/lib/auth";
-import { jsonError } from "@/lib/api";
+import { DEMO_READ_ONLY, jsonError } from "@/lib/api";
 import { dropPush, hasPush, pushKey, pushTo, savePush } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
   const user = await currentUser();
   const s = await currentSession();
   if (!user || !s) return jsonError(401, "로그인이 필요해요.");
+  if (user.demo) return jsonError(403, DEMO_READ_ONLY);
   if (s.shared) return jsonError(403, "같이 쓰는 컴퓨터에서는 폰 알림을 켤 수 없어요.");
   const d = await req.json().catch(() => null);
   if (!savePush(user.id, s.token, d?.sub)) return jsonError(400, "이 기기는 알림을 받을 수 없어요.");
