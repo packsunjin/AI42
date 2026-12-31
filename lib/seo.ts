@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 /** 검색과 공유: 실제 사이트 주소 (SITE_URL, 없으면 Render 가 넣어 주는 주소) */
-export const SITE = (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000").replace(/\/$/, "");
+export const SITE = (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || "https://ai42-workspace.onrender.com").replace(/\/$/, "");
 
 /** 단톡방·SNS 에 링크를 붙이면 뜨는 그림 (public/og.jpg, 1200×630) */
 export const OG_IMAGE = { url: "/og.jpg", width: 1200, height: 630, alt: "글자리: 네 명의 글이 별자리가 된다" };
