@@ -10,6 +10,7 @@ export type Team = {
   owner_id: number;
   teacher_code: string | null;
   created_at: string;
+  archived_at?: string | null; // 학년 끝내기 (읽기만, 왼쪽 줄에서 숨김)
 };
 
 export type Member = { id: number; name: string; email: string; role: string; joined_at: string };
@@ -61,10 +62,26 @@ export function teamByCode(raw: string): { id: number; name: string; role: "memb
   return t ? { id: t.id, name: t.name, role: t.invite_code === code ? "member" : "teacher" } : null;
 }
 
-/** 팀에서의 역할: 'owner' | 'member' | 'teacher', 팀원이 아니면 null */
+/**
+ * 팀에서의 역할: 'owner' | 'member' | 'teacher', 팀원이 아니면 null.
+ * 학년을 끝낸 모둠(teams.archived_at)은 모두 읽기만 하게 'teacher' 처럼 돌려준다. 진짜 역할은 realRoleIn
+ */
 export function roleIn(teamId: number, userId: number): string | null {
+  const r = get<{ role: string; archived_at: string | null }>(
+    "SELECT m.role, t.archived_at FROM team_members m JOIN teams t ON t.id = m.team_id WHERE m.team_id = ? AND m.user_id = ?",
+    teamId,
+    userId,
+  );
+  return r ? (r.archived_at ? "teacher" : r.role) : null;
+}
+
+/** 학년 끝내기와 상관없는 진짜 역할 (되살리기, 서로 평가 보기, 내 기록) */
+export function realRoleIn(teamId: number, userId: number): string | null {
   return get<{ role: string }>("SELECT role FROM team_members WHERE team_id = ? AND user_id = ?", teamId, userId)?.role ?? null;
 }
+
+/** 학년을 끝낸 때. 안 끝냈으면 null */
+export const archivedAt = (teamId: number) => get<{ archived_at: string | null }>("SELECT archived_at FROM teams WHERE id = ?", teamId)?.archived_at ?? null;
 
 export const TEACHER_READ_ONLY = "선생님은 읽기만 할 수 있어요.";
 

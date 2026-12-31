@@ -2,12 +2,15 @@
 
 import { useMemo, useState } from "react";
 import Sheet from "./Sheet";
-import { formatRefs, missingOf, refKey, type CiteStyle, type Meta } from "@/lib/cite";
+import { HOLE, dayOf, formatRefs, holesOf, refKey, type CiteStyle, type Hole, type Meta } from "@/lib/cite";
 
 /**
  * 참고문헌 정리 (lib/cite.ts). 주소, DOI, "저자, 제목, 연도" 줄을 붙여 넣으면 한 모양으로 맞춘다.
  * 주소·DOI는 출처 확인처럼 열어서 실제 제목·저자·연도를 가져온다. 참고 칸이 있으면 그 칸을 바꾸고, 없으면 끝에 칸을 만든다.
+ * 빠진 칸(저자, 연도, 제목, 본 날)은 줄마다 바로 채운다. 같은 글은 하나로 합친다.
  */
+type Fill = Record<string, Partial<Record<Hole, string>>>;
+const today = () => dayOf(new Date().toLocaleDateString("sv-SE"));
 export default function CiteDialog({ docId, start, onSave, onClose }: {
   docId: number;
   start: string; // 지금 참고 칸에 있는 줄들
@@ -23,9 +26,15 @@ export default function CiteDialog({ docId, start, onSave, onClose }: {
     }
   });
   const [meta, setMeta] = useState<Record<string, Meta>>({});
+  const [fill, setFill] = useState<Fill>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const out = useMemo(() => formatRefs(text, style, meta), [text, style, meta]);
+  const out = useMemo(() => formatRefs(text, style, meta, fill), [text, style, meta, fill]);
+  // 채우는 동안 칸이 사라지지 않게, 칸은 채우기 전 것으로 보여 준다
+  const asked = useMemo(() => new Map(formatRefs(text, style, meta).refs.map((r) => [r.key!, holesOf(r, style)] as const)), [text, style, meta]);
+  const put = (key: string, h: Hole, v: string) => setFill((f) => ({ ...f, [key]: { ...f[key], [h]: v } }));
+  const noDay = out.refs.filter((r) => holesOf(r, style).includes("seen"));
+  const holes = out.refs.reduce((n, r) => n + holesOf(r, style).length, 0);
   const links = out.refs.filter((r) => (r.url || r.doi) && !r.ai);
   const left = links.filter((r) => !meta[refKey(r)]).length;
 
@@ -48,7 +57,7 @@ export default function CiteDialog({ docId, start, onSave, onClose }: {
   };
 
   return (
-    <Sheet title="참고문헌 정리" onClose={onClose} wide>
+    <Sheet title="참고 자료 정리" onClose={onClose} wide>
       <textarea
         className="cite-in"
         aria-label="출처 붙여 넣기"
@@ -72,13 +81,42 @@ export default function CiteDialog({ docId, start, onSave, onClose }: {
       </div>
       {msg && <small role="status">{msg}</small>}
       {out.refs.length > 0 && (
+        <p className="row cite-sum" aria-live="polite">
+          <span>{out.lines.length}개</span>
+          {out.dup > 0 && <span>겹친 {out.dup}개 합침</span>}
+          {holes > 0 && <span className="cite-warn">채울 곳 {holes}개</span>}
+          {noDay.length > 0 && (
+            <button type="button" className="btn-sm btn-ghost" onClick={() => setFill((f) => Object.fromEntries([...Object.entries(f), ...noDay.map((r) => [r.key!, { ...f[r.key!], seen: today() }])]))}>
+              본 날 오늘로 {noDay.length}
+            </button>
+          )}
+        </p>
+      )}
+      {out.refs.length > 0 && (
         <ol className="cite-out" aria-label="정리한 참고문헌">
           {out.refs.map((r) => {
-            const miss = missingOf(r);
+            const k = r.key ?? refKey(r);
+            const miss = asked.get(k) ?? holesOf(r, style);
+            const still = holesOf(r, style);
             return (
-              <li key={refKey(r)} data-ai={r.ai || undefined}>
+              <li key={k} data-ai={r.ai || undefined}>
                 {r.ai ? <s>{r.raw}</s> : out.lines[out.refs.filter((x) => !x.ai).indexOf(r)]}
-                {miss.length > 0 && <small>{r.ai ? miss[0] : `빠진 것: ${miss.join(", ")}`}</small>}
+                {r.ai && <small>AI는 출처가 못 돼요</small>}
+                {miss.length > 0 && (
+                  <span className="cite-fill">
+                    {still.length > 0 && <small>빠진 것: {still.map((h) => HOLE[h]).join(", ")}</small>}
+                    {miss.map((h) => (
+                      <input
+                        key={h}
+                        aria-label={HOLE[h]}
+                        placeholder={h === "seen" ? today() : h === "year" ? "2024" : HOLE[h]}
+                        inputMode={h === "year" ? "numeric" : undefined}
+                        value={fill[k]?.[h] ?? ""}
+                        onChange={(e) => put(k, h, e.target.value)}
+                      />
+                    ))}
+                  </span>
+                )}
               </li>
             );
           })}

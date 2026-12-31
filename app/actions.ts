@@ -603,3 +603,35 @@ export async function sendTeacherFeedback(classId: number, docId: number, items:
   revalidatePath(`/classes/${classId}`);
   return { sent: list.length };
 }
+
+/* ── 학교 이름과 학년 끝내기 (lib/school.ts) ── */
+/** 설정 > 일반: 내 학교 (선택). 다른 AI에 보낼 때 가린다 */
+export async function setSchool(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { setMySchool } = await import("@/lib/school");
+  setMySchool(user.id, str(form, "school"));
+  revalidatePath("/settings");
+  return { message: str(form, "school") ? "저장했어요." : "지웠어요.", values: { school: str(form, "school") } };
+}
+
+/** 수업 화면: 선생님이 학교 이름을 적는다 */
+export async function setClassSchoolAction(classId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { setClassSchool } = await import("@/lib/school");
+  if (!setClassSchool(classId, user.id, str(form, "school"))) return { error: "이 수업을 고칠 수 없어요." };
+  revalidatePath(`/classes/${classId}`);
+  return { message: "저장했어요.", values: { school: str(form, "school") } };
+}
+
+/** 학년 끝내기 (on) / 되살리기. 팀장만 */
+export async function archiveTeam(teamId: number, on: boolean) {
+  const user = await requireUser();
+  const { realRoleIn } = await import("@/lib/teams");
+  const { setArchived } = await import("@/lib/school");
+  if (realRoleIn(teamId, user.id) !== "owner") return;
+  setArchived(teamId, on);
+  logActivity(teamId, user.id, on ? "team.archive" : "team.unarchive", "");
+  revalidatePath("/", "layout");
+  redirect(`/teams/${teamId}`);
+}
+/* ── 학교 이름과 학년 끝내기 끝 ── */

@@ -6,20 +6,22 @@ import { useEffect, useRef, useState } from "react";
 type Kind = "ok" | "error";
 const EV = "geuljari-toast";
 
-export function toast(msg: string, kind: Kind = "ok") {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EV, { detail: { msg, kind } }));
+type Act = { label: string; run: () => void };
+/** act: 한 번 누르는 단추 (되돌리기). 단추가 있으면 6초 동안 보인다 */
+export function toast(msg: string, kind: Kind = "ok", act?: Act) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EV, { detail: { msg, kind, act } }));
 }
 
 export default function Toast() {
-  const [now, setNow] = useState<{ msg: string; kind: Kind; n: number } | null>(null);
+  const [now, setNow] = useState<{ msg: string; kind: Kind; act?: Act; n: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     let n = 0;
     const on = (e: Event) => {
-      const { msg, kind } = (e as CustomEvent<{ msg: string; kind: Kind }>).detail;
-      setNow({ msg, kind, n: ++n });
+      const { msg, kind, act } = (e as CustomEvent<{ msg: string; kind: Kind; act?: Act }>).detail;
+      setNow({ msg, kind, act, n: ++n });
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setNow(null), kind === "error" ? 5000 : 2500);
+      timer.current = setTimeout(() => setNow(null), act ? 6000 : kind === "error" ? 5000 : 2500);
     };
     addEventListener(EV, on);
     return () => {
@@ -33,6 +35,11 @@ export default function Toast() {
       {now && (
         <p key={now.n} className={now.kind === "error" ? "ui-toast is-error" : "ui-toast"}>
           {now.msg}
+          {now.act && (
+            <button type="button" className="ui-toast-act" onClick={() => (setNow(null), now.act!.run())}>
+              {now.act.label}
+            </button>
+          )}
         </p>
       )}
     </div>

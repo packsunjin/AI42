@@ -86,6 +86,7 @@ export default function DocEditor({
   meName = "나",
   crew = [],
   teachers = [],
+  schools = [],
   alone = false,
   blank = false,
   rubric: rubricAt = "",
@@ -108,6 +109,7 @@ export default function DocEditor({
   meName?: string;
   crew?: string[]; // 모둠원 이름들: 키워드 별로 안 띄운다
   teachers?: string[]; // 이 모둠 선생님 이름: 다른 AI에 보낼 때 "선생님"으로 가린다
+  schools?: string[]; // 우리 학교 이름 (수업, 설정): 다른 AI에 보낼 때 [학교]로 가린다 (줄임 꼴까지)
   alone?: boolean; // 모둠에 나 혼자
   blank?: boolean; // 열었을 때 아직 아무것도 안 쓴 문서
   rubric?: string; // 붙여 넣은 채점 기준표 (lib/rubric.ts)
@@ -940,8 +942,9 @@ export default function DocEditor({
       const ai = heads.find((h) => /AI 활용/.test(lines[h]));
       edit = ai !== undefined ? [off(ai), off(ai), `참고 자료\n${body}\n\n`] : [now.length, now.length, `${now.endsWith("\n") || !now ? "" : "\n"}${now.trim() ? "\n" : ""}참고 자료\n${body}\n`];
     }
-    gapEdit.current?.put([edit]);
-    toast(`참고문헌 ${refs.length}개를 정리했어요`);
+    // 한 번에 되돌릴 수 있게 되돌리기 기록에 남는 길로 (빈 곳 채우기와 같은 것)
+    const undo = gapEdit.current?.edit([edit], []);
+    toast(`참고 자료 ${refs.length}개를 정리했어요`, "ok", undo && { label: "되돌리기", run: () => void (undo() || toast("되돌리지 못했어요", "error")) });
     setTimeout(() => showLine((ta.current?.value ?? "").slice(0, edit[0] + 1).split("\n").length - 1, false), 60);
   }
   /** 실험 일지를 표로: 표 넣기와 같은 길로 결과 칸 끝에 */
@@ -1130,7 +1133,7 @@ export default function DocEditor({
                   <ImageIcon size={20} strokeWidth={1.75} />
                   <span>사진</span>
                 </button>
-                <button type="button" className="tool cite-btn" aria-label="참고, 참고문헌 정리" data-tip="참고문헌 정리" onClick={openCite}>
+                <button type="button" className="tool cite-btn" aria-label="참고 자료, 참고문헌 정리" data-tip="참고 자료 정리" onClick={openCite}>
                   <BookMarked size={20} strokeWidth={1.75} />
                   <span>참고</span>
                 </button>
@@ -1356,7 +1359,7 @@ export default function DocEditor({
           text={applyEdits(ta.current?.value ?? "", unpaste(other.pasted))}
           bytes={limit}
           rubric={rub.items.map((x) => x.text + (x.points ? ` (${x.points}점)` : ""))}
-          names={[...teachers.map((name) => ({ name, as: "선생님" })), meName, ...crew, ...Object.values(authors.people)]}
+          names={[...teachers.map((name) => ({ name, as: "선생님" })), meName, ...crew, ...Object.values(authors.people), ...schools.map((school) => ({ school }))]}
           got={!!other.got}
           start={other.pasted?.text ?? ""}
           onPut={sendDraft}

@@ -14,7 +14,8 @@ import LearnSwitch from "@/components/LearnSwitch";
 import MyNumber from "@/components/MyNumber";
 import PushSwitch from "@/components/PushSwitch";
 import Time from "@/components/Time";
-import { changePassword, logout, newToken, removeToken, renewCal } from "../actions";
+import { changePassword, logout, newToken, removeToken, renewCal, setSchool } from "../actions";
+import { mySchool } from "@/lib/school";
 import { removeMe, rename } from "../people";
 
 export const dynamic = "force-dynamic";
@@ -149,6 +150,11 @@ async function body(part: Part, user: Awaited<ReturnType<typeof requireUser>>) {
           <Go href="/classes" label="수업" meta="선생님" />
           <li>
             <CareerForm career={user.career} />
+          </li>
+          <li id="school">
+            <Fold label="학교 (선택)">
+              <ActionForm action={setSchool} submit="저장" inline fields={[{ name: "school", label: "학교 이름 (다른 AI에 보낼 때 가려요)", value: mySchool(user.id), placeholder: "한빛고등학교" }]} />
+            </Fold>
           </li>
         </ul>
       </section>

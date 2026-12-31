@@ -6,6 +6,7 @@ import { authorship, docState, getDoc } from "@/lib/docs";
 import { toB64 } from "@/lib/b64";
 import { drillCounts, drillsOf } from "@/lib/drills";
 import Practice from "@/components/Practice";
+import { teamSchools } from "@/lib/school";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function PracticePage({ params }: { params: Promise<{ docId
         start={drillsOf(doc.id, user.id)}
         counts={drillCounts(doc.id)}
         readOnly={role === "teacher"}
+        schools={teamSchools(doc.team_id)}
       />
     </main>
   );

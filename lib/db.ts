@@ -602,3 +602,25 @@ db.exec(`CREATE TABLE IF NOT EXISTS doc_submissions (
 )`);
 db.exec("CREATE INDEX IF NOT EXISTS doc_submissions_doc ON doc_submissions(doc_id, id)");
 // ── 제출본 끝 ──
+
+// ── 학교 이름과 학년 끝내기 (lib/school.ts). 학교: 수업(선생님이 적음)과 학생 설정 (둘 다 선택). 끝낸 모둠은 읽기만 ──
+addColumn(db, "classes", "school", "TEXT NOT NULL DEFAULT ''");
+addColumn(db, "users", "school", "TEXT NOT NULL DEFAULT ''");
+addColumn(db, "teams", "archived_at", "TEXT");
+// ── 학교 이름과 학년 끝내기 끝 ──
+
+// ── 채팅으로 회의록 (lib/minutes.ts). 고른 때의 채팅에서 모은 글을 모둠이 고쳐 저장한다. day 는 한국 날짜, from_at/to_at 은 모은 범위 (UTC) ──
+db.exec(`CREATE TABLE IF NOT EXISTS team_minutes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  team_id    INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  day        TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  from_at    TEXT NOT NULL DEFAULT '',
+  to_at      TEXT NOT NULL DEFAULT '',
+  created_by INTEGER NOT NULL REFERENCES users(id),
+  updated_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS team_minutes_team ON team_minutes(team_id, day)");
+// ── 채팅으로 회의록 끝 ──

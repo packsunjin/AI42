@@ -82,7 +82,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
         </p>
       )}
       <PassNotice teamId={team.id} justPaid={justPaid} teacher={teacher} />
-      {teacher && <p className="ui-banner">선생님 보기 (읽기 전용)</p>}
+      {teacher && !team.archived_at && <p className="ui-banner">선생님 보기 (읽기 전용)</p>}
       {did && (
         <p className="ui-banner">
           <span>{did.head}</span>

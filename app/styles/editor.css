@@ -181,3 +181,8 @@ html[data-dragging], html[data-dragging] * { cursor: col-resize !important; user
   to { mask-image: none; }
 }
 /* ── 폰으로 쓰기 (W) 끝 ── */
+.cite-sum { gap: 12px; align-items: center; margin: 4px 0; font-size: 14px; color: var(--muted); }
+.cite-warn { color: var(--red); }
+.cite-fill { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.cite-fill small { flex-basis: 100%; }
+.cite-fill input { width: 9em; font: inherit; font-size: 16px; padding: 4px 8px; }

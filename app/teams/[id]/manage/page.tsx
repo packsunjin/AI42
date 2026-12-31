@@ -2,10 +2,10 @@ import "next/link"; // 속도: 이 화면 묶음에 Link를 넣는다 (없으면
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { students } from "@/lib/leave";
-import { getTeamFor, listMembers, roleIn, teacherCode } from "@/lib/teams";
+import { getTeamFor, listMembers, realRoleIn, roleIn, teacherCode } from "@/lib/teams";
 import { classOfTeam, liveSession } from "@/lib/classes";
 import { passOf } from "@/lib/plan";
-import { linkClass } from "@/app/actions";
+import { archiveTeam, linkClass } from "@/app/actions";
 import PokeButton from "@/components/PokeButton";
 import ActionForm from "@/components/ActionForm";
 import Avatar from "@/components/Avatar";
@@ -24,6 +24,7 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
   if (!team) notFound();
   const role = roleIn(team.id, user.id);
   const owner = role === "owner";
+  const realOwner = realRoleIn(team.id, user.id) === "owner"; // 학년을 끝낸 모둠도 팀장은 되살린다
   const members = listMembers(team.id);
   const klass = classOfTeam(team.id);
   const live = klass ? liveSession(klass.id) : null;
@@ -139,6 +140,24 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
               { name: "description", label: "탐구 주제 (선택)", textarea: true, value: team.description },
             ]}
           />
+        </section>
+      )}
+
+      {realOwner && (
+        <section className="ui-sheet" id="year">
+          <div className="ui-sheet-head">
+            <h2>학년 끝내기</h2>
+            {team.archived_at && <span className="ui-pill">끝냄</span>}
+          </div>
+          {team.archived_at ? (
+            <form action={archiveTeam.bind(null, team.id, false)}>
+              <button type="submit" className="btn">되살리기</button>
+            </form>
+          ) : (
+            <form action={archiveTeam.bind(null, team.id, true)}>
+              <ConfirmSubmit label="학년 끝내기" className="btn-quiet" question={`"${team.name}"의 학년을 끝낼까요? 글은 읽기만 되고 왼쪽 줄에서 빠져요. 내 기록과 검색에는 남고, 언제든 되살릴 수 있어요.`} />
+            </form>
+          )}
         </section>
       )}
 

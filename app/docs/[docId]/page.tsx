@@ -12,6 +12,7 @@ import { isBlank } from "@/lib/docView";
 import { kindOf } from "@/lib/templates";
 import { NO_DECK } from "@/lib/deckStore";
 import DocEditor from "@/components/DocEditor";
+import { teamSchools } from "@/lib/school";
 import OverlapNote from "@/components/OverlapNote";
 import ChatDock from "@/components/ChatDock";
 import { recentMessages } from "@/lib/messages";
@@ -157,6 +158,7 @@ export default async function DocPage({ params }: { params: Promise<{ docId: str
         meName={user.name}
         crew={members.map((m) => m.name)}
         teachers={members.filter((m) => m.role === "teacher").map((m) => m.name)}
+        schools={teamSchools(doc.team_id)}
         blank={isBlank(text)}
         alone={members.filter((m) => m.role !== "teacher").length < 2}
         rubric={doc.rubric}

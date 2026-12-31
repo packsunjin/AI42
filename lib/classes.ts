@@ -9,7 +9,7 @@ import { publish } from "./events";
  * (2026년부터 과제형 수행평가는 수업 시간 안에서 하도록 바뀜)
  */
 
-export type Klass = { id: number; name: string; teacher_id: number; code: string; created_at: string };
+export type Klass = { id: number; name: string; teacher_id: number; code: string; created_at: string; school?: string };
 export type Session = { id: number; class_id: number; started_at: string; ended_at: string | null };
 
 export function createClass(teacherId: number, name: string): number {

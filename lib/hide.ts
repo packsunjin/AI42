@@ -4,14 +4,15 @@
  */
 import { fitJosa } from "./josa";
 import { esc, nameForms, notSchool, PATTERNS, SHORT_SCHOOL } from "./learnPii";
+import { schoolForms } from "./schoolName";
 
 export type HideKind = "이름" | "번호" | "학교" | "메일" | "주소";
 /** 가린 것 하나. key 가 같으면 같은 것 (같은 사람, 같은 번호) */
 export type Hide = { key: string; kind: HideKind; what: string; as: string; n: number };
 type Span = { from: number; to: number; key: string; kind: HideKind; what: string; as: string };
-/** 가릴 사람. 이름만 주면 학생A, B … 차례, as 를 주면 그 이름표 (선생님 이름은 "선생님") */
-export type Person = string | { name: string; as: string };
-const nameOf = (p: Person) => (typeof p === "string" ? p : p.name);
+/** 가릴 사람. 이름만 주면 학생A, B … 차례, as 를 주면 그 이름표 (선생님 이름은 "선생님"). school: 우리 학교 이름 (줄임 꼴까지 [학교]) */
+export type Person = string | { name: string; as: string } | { school: string };
+const nameOf = (p: Person) => (typeof p === "string" ? p : "name" in p ? p.name : "");
 
 const KIND: Record<string, HideKind> = { "[메일]": "메일", "[전화]": "번호", "[번호]": "번호", "[학교]": "학교", "[주소]": "주소" };
 const ORDER: HideKind[] = ["이름", "번호", "학교", "주소", "메일"];
@@ -23,7 +24,7 @@ const SAID_ID = /학번\s?[:은는이]?\s?(\d{4,6})(?!\d)/g;
 function spans(text: string, names: Person[]): Span[] {
   const out: Span[] = [];
   const fixed = new Map<string, string>();
-  for (const n of names) if (typeof n !== "string" && n.name.trim()) fixed.set(n.name.trim(), n.as);
+  for (const n of names) if (typeof n !== "string" && "name" in n && n.name.trim()) fixed.set(n.name.trim(), n.as);
   // 이름: 사람마다 성까지, 이름만, 영어 이름 낱낱
   const people = [...new Set(names.map((n) => nameOf(n).trim()).filter(Boolean))];
   const named: Span[] = [];
@@ -39,6 +40,14 @@ function spans(text: string, names: Person[]): Span[] {
     }
   });
   out.push(...named);
+  // 우리 학교: 적어 둔 이름 그대로와 줄임 꼴 (한빛고등학교, 한빛고). 꼴이 달라도 한 학교는 key 하나
+  for (const n of names) {
+    if (typeof n === "string" || !("school" in n)) continue;
+    const forms = schoolForms(n.school);
+    if (!forms.length) continue;
+    const re = new RegExp([...forms].sort((a, b) => b.length - a.length).map(esc).join("|"), "g");
+    for (const m of text.matchAll(re)) out.push({ from: m.index, to: m.index + m[0].length, key: `학교:${forms[0]}`, kind: "학교", what: forms[0], as: "[학교]" });
+  }
   for (const [re, tag] of PATTERNS) {
     const kind = KIND[tag];
     if (!kind) continue; // 링크와 @는 출처일 수 있어 그대로 둔다

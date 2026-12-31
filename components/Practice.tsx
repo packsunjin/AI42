@@ -21,7 +21,7 @@ const REAL = 5; // "실전처럼"에서 묻는 수
 const SHOW = ["전체", "아직 못 한 것", "내가 안 쓴 부분"];
 
 /** 질문 연습: 글에서 뽑은 질문에 말로 답하고, 글에 쓴 것과 견준다. 점수는 없다 */
-export default function Practice({ docId, teamId, title, kind, state, me, people, runs, start, counts: saved, readOnly }: {
+export default function Practice({ docId, teamId, title, kind, state, me, people, runs, start, counts: saved, readOnly, schools = [] }: {
   docId: number;
   teamId: number;
   title: string;
@@ -29,6 +29,7 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
   state: string;
   me: number;
   people: Record<number, string>; // 학생들 이름
+  schools?: string[]; // 우리 학교 이름: 다른 AI에 보낼 때 [학교]로 가린다
   runs: { text: string; userId: number | null }[]; // 누가 쓴 글인지
   start: Drill[];
   counts: Record<number, number>;
@@ -38,7 +39,7 @@ export default function Practice({ docId, teamId, title, kind, state, me, people
   const team = Object.keys(people).length > 1;
   const asks = useMemo(() => asksOf(paperOf(text ?? "", { kind, title, cover: { ...COVER, ai: false }, ai: "" }), { kind, team }), [text, kind, title, team]);
   // 다른 AI에 보낼 부탁글은 이름과 학번을 가린다 (lib/hide.ts)
-  const hid = useHidden([title, text ?? "", ...asks.map((a) => a.q)], Object.values(people));
+  const hid = useHidden([title, text ?? "", ...asks.map((a) => a.q)], [...Object.values(people), ...schools.map((school) => ({ school }))]);
   const [hTitle, hText, ...hAsks] = hid.parts;
   const [done, setDone] = useState<Record<string, Drill>>(() => Object.fromEntries(start.map((d) => [d.qid, d])));
   const [counts, setCounts] = useState(saved);

@@ -84,6 +84,7 @@ a.ui-row:hover .ui-row-title { text-decoration: underline; text-underline-offset
 .ui-toast-at { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1000; pointer-events: none; }
 .ui-toast { margin: 0; max-width: min(90vw, 420px); padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); animation: ui-toast-in 0.18s ease-out; }
 .ui-toast.is-error { background: var(--red); }
+.ui-toast-act { pointer-events: auto; margin-left: 12px; padding: 2px 8px; border: 0; border-radius: 6px; background: rgb(255 255 255 / 0.16); color: #fff; font: inherit; cursor: pointer; }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 1023px) { .is-app .ui-toast-at { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 

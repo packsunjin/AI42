@@ -18,8 +18,10 @@ export const dynamic = "force-dynamic";
 
 export default async function TeamsPage() {
   const user = await requireUser();
-  const teams = listTeams(user.id);
-  const mine = myTasks(user.id).filter((t) => !t.due || daysTo(t.due) > 0); // 오늘까지인 일은 위 오늘 할 일에 (components/Now.tsx)
+  const every = listTeams(user.id);
+  const teams = every.filter((t) => !t.archived_at);
+  const ended = every.filter((t) => t.archived_at); // 학년을 끝낸 모둠: 아래에 접어 둔다
+  const mine = myTasks(user.id).filter((t) => (!t.due || daysTo(t.due) > 0) && !ended.some((e) => e.id === t.team_id)); // 오늘까지인 일은 위 오늘 할 일에 (components/Now.tsx)
   const [top, ...rest] = teams.filter((t) => roleIn(t.id, user.id) !== "teacher").flatMap((t) => todosOf(t.id, user.id, 5)).sort((a, b) => a.order - b.order);
   const myCls = myClasses(user.id);
   const classes = myCls.length > 0;
@@ -148,6 +150,24 @@ export default async function TeamsPage() {
             })}
           </ul>
       </section>
+      )}
+
+      {ended.length > 0 && (
+        <details className="home-more" id="ended">
+          <summary>끝낸 학년 {ended.length}</summary>
+          <ul className="ui-list">
+            {ended.map((t) => (
+              <li key={t.id}>
+                <Link href={`/teams/${t.id}`} className="ui-row">
+                  <span className="ui-row-main">
+                    <span className="ui-row-title">{t.name}</span>
+                    <span className="ui-row-meta">문서 {t.doc_count}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {team && (

@@ -60,6 +60,12 @@ export default async function TeamLayout({ children, params }: { children: React
           </div>
         </div>
         <TeamTabs teamId={team.id} />
+        {team.archived_at && (
+          <p className="ui-banner team-archived">
+            <span>학년을 끝낸 모둠이에요. 읽기만 할 수 있어요.</span>
+            <Link href={`${base}/manage#year`}>되살리기</Link>
+          </p>
+        )}
         <div className="team-space">
           <div className="team-main">{children}</div>
           <aside className="team-chat no-print" id="chat">

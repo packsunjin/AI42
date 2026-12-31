@@ -5,7 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { classBoard, classFor, liveSession, sessions } from "@/lib/classes";
 import { teamProgress } from "@/lib/next";
 import { peerReport } from "@/lib/peer";
-import { toggleClass } from "@/app/actions";
+import { setClassSchoolAction, toggleClass } from "@/app/actions";
+import ActionForm from "@/components/ActionForm";
 import CopyButton from "@/components/CopyButton";
 import Dday from "@/components/Dday";
 import Time from "@/components/Time";
@@ -263,6 +264,13 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="ui-sheet" id="school">
+        <div className="ui-sheet-head">
+          <h2>학교</h2>
+        </div>
+        <ActionForm action={setClassSchoolAction.bind(null, c.id)} submit="저장" inline fields={[{ name: "school", label: "학교 이름 (다른 AI에 보낼 때 가려요)", value: c.school ?? "", placeholder: "한빛고등학교" }]} />
       </section>
     </main>
   );

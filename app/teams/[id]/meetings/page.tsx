@@ -44,7 +44,12 @@ export default async function MeetingsPage({ params }: { params: Promise<{ id: s
           <h2 id="meetings-h">
             회의록{rows.length > 0 && <span className="ui-num">{rows.length}</span>}
           </h2>
-          {add}
+          <span className="mtg-people">
+            <Link href={`/teams/${team.id}/minutes`} className="btn btn-sm">
+              채팅으로 회의록
+            </Link>
+            {add}
+          </span>
         </div>
         {rows.length === 0 ? (
           <div className="ui-empty">

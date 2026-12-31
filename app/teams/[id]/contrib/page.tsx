@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getTeamFor, listMembers, roleIn } from "@/lib/teams";
+import { getTeamFor, listMembers, realRoleIn, roleIn } from "@/lib/teams";
 import { myPeer, PEER_ASKS, PEER_SCORES, peerReport } from "@/lib/peer";
 import { hasPass } from "@/lib/plan";
 import { today } from "@/lib/notify";
@@ -23,7 +23,8 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
   const shares = docShares(team.id);
   const report = teamReport(team.id, shares);
   const pass = hasPass(team.id);
-  const teacher = roleIn(team.id, user.id) === "teacher";
+  const teacher = realRoleIn(team.id, user.id) === "teacher"; // 학년을 끝낸 모둠에서도 서로 평가는 선생님만
+  const locked = roleIn(team.id, user.id) === "teacher"; // 선생님이거나 학년을 끝낸 모둠: 적기 없음
   const did = report.flatMap((r) => r.did.map((t) => ({ ...t, name: r.name })));
   const nameOf = new Map(report.map((r) => [r.id, r.name]));
   const peer = peerReport(team.id);
@@ -76,7 +77,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
                 </span>
                 {t.seen ? (
                   <span className="ui-pill is-ok">{t.seen} 확인</span>
-                ) : !teacher && t.user_id !== user.id ? (
+                ) : !locked && t.user_id !== user.id ? (
                   <form action={seeTask.bind(null, team.id, t.id)} className="no-print">
                     <button type="submit" className="btn-sm" aria-label={`${t.name}, ${t.title} 맞아요`}>
                       맞아요
@@ -89,7 +90,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
             ))}
           </ul>
         )}
-        {!teacher && (
+        {!locked && (
           <div className="no-print did-form">
             <ActionForm
               action={addDeed.bind(null, team.id)}
@@ -169,7 +170,7 @@ export default async function ContribPage({ params }: { params: Promise<{ id: st
           )}
         </section>
       ) : (
-        peer.total > 0 && (
+        peer.total > 0 && !locked && (
           <section className="ui-sheet no-print" id="peer">
             <div className="ui-sheet-head">
               <h2>

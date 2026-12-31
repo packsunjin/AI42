@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getDoc } from "@/lib/docs";
-import { getTeamFor, roleIn } from "@/lib/teams";
+import { getTeamFor, realRoleIn as roleIn } from "@/lib/teams"; // 학년을 끝낸 모둠도 내 기록은 본다
 import { SLOTS, summaryOf } from "@/lib/summary";
 import SummarySheet from "@/components/SummarySheet";
 
