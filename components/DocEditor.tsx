@@ -195,7 +195,14 @@ export default function DocEditor({
     setSheet(true);
     if (fold && window.matchMedia(WIDE).matches) setFold(false);
   };
-  useEffect(() => (ready ? whenIdle(() => setLate(true), 1500) : undefined), [ready]);
+  // 한가할 때 옆 칸 창을 미리 붙인다. 인터넷이 끊겼으면 받을 수 없으니 다시 이어질 때까지 기다린다
+  useEffect(() => {
+    if (!ready) return;
+    if (navigator.onLine) return whenIdle(() => setLate(true), 1500);
+    const on = () => setLate(true);
+    window.addEventListener("online", on, { once: true });
+    return () => window.removeEventListener("online", on);
+  }, [ready]);
   const closeSide = () => {
     setSheet(false);
     if (window.matchMedia(WIDE).matches) setFold(true);
