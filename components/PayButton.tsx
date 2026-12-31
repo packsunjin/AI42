@@ -24,7 +24,8 @@ function loadToss(): Promise<void> {
 }
 
 /** 토스페이먼츠 결제창을 연다. 주문은 서버에서 먼저 만든다. */
-export default function PayButton({ teamId, clientKey, label, refable = false }: { teamId: number; clientKey: string; label: string; refable?: boolean }) {
+/** quiet: 이미 패스가 있을 때 (기간 늘리기만). 눈에 덜 띄게 */
+export default function PayButton({ teamId, clientKey, label, refable = false, quiet = false }: { teamId: number; clientKey: string; label: string; refable?: boolean; quiet?: boolean }) {
   const [error, setError] = useState("");
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,6 +35,11 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
   async function pay() {
     setError("");
     setNote("");
+    if (!agree) {
+      setError("위 칸에 체크해 주세요.");
+      document.getElementById(`pay-agree-${teamId}`)?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const make = (again: boolean) =>
@@ -84,10 +90,12 @@ export default function PayButton({ teamId, clientKey, label, refable = false }:
         </p>
       )}
       <label className="pay-agree">
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>환불 규정과 이용약관을 읽었어요. 만 19세 미만이면 보호자에게 허락을 받았어요.</span>
+        <input type="checkbox" id={`pay-agree-${teamId}`} checked={agree} onChange={(e) => { setAgree(e.target.checked); if (e.target.checked) setError(""); }} />
+        <span>
+          <a href="/refund" target="_blank" rel="noreferrer">환불 규정</a>과 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>을 읽었어요. 만 19세 미만이면 보호자에게 허락을 받았어요.
+        </span>
       </label>
-      <button type="button" className="btn btn-primary btn-lg" onClick={pay} disabled={busy || !agree}>
+      <button type="button" className={quiet ? "btn" : "btn btn-primary btn-lg"} onClick={pay} disabled={busy} aria-busy={busy}>
         {busy ? "결제창 여는 중…" : label}
       </button>
       {error && <p role="alert">{error}</p>}
