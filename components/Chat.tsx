@@ -1,5 +1,6 @@
 "use client";
 
+import { isDemoReply } from "@/components/Demo";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Time from "./Time";
@@ -63,7 +64,8 @@ export default function Chat({
     setMessages((prev) => (prev.some((p) => p.id === m.id) ? prev.map((p) => (p.id === m.id ? m : p)) : [...prev, m]));
   /** 채팅에서 잘못 뽑힌 할 일 빼기, 끝냄 되돌리기 */
   async function undo(m: Message, t: TaskChip, made: boolean) {
-    await (made ? removeTask(teamId, t.id) : toggleTask(teamId, t.id));
+    const r: unknown = await (made ? removeTask(teamId, t.id) : toggleTask(teamId, t.id));
+    if (isDemoReply(r)) return; // 둘러보기: 저장 안 됐으니 화면도 그대로
     add({ ...m, made: m.made?.filter((x) => x.id !== t.id), did: m.did?.filter((x) => x.id !== t.id) });
   }
 
