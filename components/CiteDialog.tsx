@@ -82,12 +82,12 @@ export default function CiteDialog({ docId, start, onSave, onClose }: {
       {msg && <small role="status">{msg}</small>}
       {out.refs.length > 0 && (
         <p className="row cite-sum" aria-live="polite">
-          <span>{out.lines.length}개</span>
-          {out.dup > 0 && <span>겹친 {out.dup}개 합침</span>}
+          <span>자료 {out.lines.length}개</span>
+          {out.dup > 0 && <span>겹친 것 {out.dup}개 합침</span>}
           {holes > 0 && <span className="cite-warn">채울 곳 {holes}개</span>}
           {noDay.length > 0 && (
             <button type="button" className="btn-sm btn-ghost" onClick={() => setFill((f) => Object.fromEntries([...Object.entries(f), ...noDay.map((r) => [r.key!, { ...f[r.key!], seen: today() }])]))}>
-              본 날 오늘로 {noDay.length}
+              본 날을 오늘로 ({noDay.length}개)
             </button>
           )}
         </p>

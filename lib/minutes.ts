@@ -233,7 +233,11 @@ export function saveAsMeeting(teamId: number, userId: number, day: string, body:
 /** 수행평가 활동 기록 한 단락 (보통 회의록 화면의 복사 단추) */
 export function meetingRecord(m: Meeting, crew: { id: number; name: string }[], me: string): string {
   const who = attendNames(m.attend, crew);
-  const decided = m.decided.split("\n\n")[0];
-  const todo = m.todo.trim() ? `\n\n맡은 일\n${m.todo}` : "";
-  return recordOf(`${dayLabel(m.day)} 회의록\n참석: ${who.join(", ")}\n\n정한 것\n${decided}${todo}\n\n${m.decided.split("\n\n").slice(1).join("\n\n")}`, me);
+  // 정한 것 칸: 맨 앞 "- " 줄들, 그 뒤는 "남은 질문" 같은 이름 붙은 덩이
+  const parts = m.decided.split("\n\n");
+  const named = (x = "") => /^(남은 질문|공유한 자료|끝낸 일)\n/.test(x.trim());
+  const bullet = (x: string) => x.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => (/^[-*•·]/.test(l) ? l.replace(/^[*•·]/, "-") : `- ${l}`)).join("\n");
+  const head = named(parts[0]) ? "" : bullet(parts.shift() ?? "");
+  const todo = m.todo.trim() ? `\n\n맡은 일\n${bullet(m.todo)}` : "";
+  return recordOf(`${dayLabel(m.day)} 회의록\n참석: ${who.join(", ")}\n\n정한 것\n${head}${todo}\n\n${parts.join("\n\n")}`, me);
 }
