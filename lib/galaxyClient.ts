@@ -4,7 +4,8 @@ import { box } from "./box";
 import { later } from "./later";
 import type { AnalysisT } from "./galaxyAi";
 
-export const KEY_STORAGE = "ai42-anthropic-key";
+import { KEY_STORAGE } from "./keyStorage";
+export { KEY_STORAGE };
 
 function hash(s: string) {
   let h = 0;

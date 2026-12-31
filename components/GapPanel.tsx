@@ -7,13 +7,16 @@ import type { GapRequest, QuestionsT, WovenT } from "@/lib/gapAi";
 import { GROUPS, newNumbers, type Extra, type Gap } from "@/lib/gaps";
 import { box } from "@/lib/box";
 import { later } from "@/lib/later";
-import { KEY_STORAGE } from "@/lib/galaxyClient";
+import { KEY_STORAGE } from "@/lib/keyStorage";
 import { standardOf, updatedLabel } from "@/lib/standards";
 import { clean, formal, isNo, isUnsure, isYes } from "@/lib/tone";
 import { MODEL_URL, polish, warm } from "@/lib/polishClient";
-import { sendLearn } from "@/lib/learnClient";
-import LearnAsk from "./LearnAsk";
-import { lazyView } from "./Later";
+import { lazyView, nothing } from "./Later";
+import type { LearnSample } from "@/lib/learnTypes";
+
+// 학습 묻기와 보내기는 켠 사람만 쓰니 그때 받는다 (lib/learnClient.ts, lib/learnPii.ts)
+const LearnAsk = lazyView(() => import("./LearnAsk"), nothing);
+const sendLearn = (x: LearnSample, names: string[]) => import("@/lib/learnClient").then((m) => m.sendLearn(x, names)).catch(() => {});
 
 const OneByOne = lazyView(() => import("./OneByOne")); // "한 문제씩"을 누를 때 받는다
 
