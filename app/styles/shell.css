@@ -166,3 +166,10 @@ html[data-side="fold"] .app-team-row > a { padding: 0; }
 
 /* 모둠이 없을 때 큰 칸 아래 탐구 주제(선택) */
 .home-topic { display: block; width: 100%; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--grid); border-radius: 14px; font: inherit; font-size: 15px; resize: vertical; background: var(--paper); }
+
+/* ── 가입 없이 둘러보기 (lib/demo.ts): 화면 아래에 떠 있는 띠. 둘러보기는 읽기만 해서 가리는 입력 칸이 없다 ── */
+.demo-bar { position: fixed; z-index: 60; left: 50%; bottom: calc(var(--bottom) + 16px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; border: 1px solid var(--grid); box-shadow: 0 6px 24px rgb(0 0 0 / 0.12); }
+.demo-bar + * { margin-top: 0; }
+.demo-bar .btn { flex: none; min-height: 40px; }
+@media print { .demo-bar { display: none; } }
+/* ── 둘러보기 끝 ── */

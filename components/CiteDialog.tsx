@@ -67,10 +67,10 @@ export default function CiteDialog({ docId, start, onSave, onClose }: {
         onChange={(e) => setText(e.target.value)}
       />
       <div className="row cite-opts" role="radiogroup" aria-label="모양">
-        <label>
+        <label className="tick">
           <input type="radio" name="cite-style" checked={style === "school"} onChange={() => pick("school")} /> 학교
         </label>
-        <label>
+        <label className="tick">
           <input type="radio" name="cite-style" checked={style === "apa"} onChange={() => pick("apa")} /> APA
         </label>
         {links.length > 0 && (

@@ -28,7 +28,7 @@ export default function HideList({ hides, off, flip }: { hides: Hide[]; off: Rea
       <ul className="ui-list">
         {hides.map((h) => (
           <li key={h.key}>
-            <label>
+            <label className="tick">
               <input type="checkbox" checked={!off.has(h.key)} onChange={() => flip(h.key)} />
               <span>{h.what}</span> <b>{h.as}</b> <small>{h.n}곳</small>
             </label>

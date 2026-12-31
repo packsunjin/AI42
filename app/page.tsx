@@ -69,6 +69,9 @@ export default async function Home() {
               <Button asChild variant="highlight" size="lg">
                 <Link href="/signup">무료로 모둠 만들기</Link>
               </Button>
+              <Button asChild variant="onDark" size="lg">
+                <a href="/demo" rel="nofollow">가입 없이 둘러보기</a>
+              </Button>
             </div>
           </div>
           <Promo />

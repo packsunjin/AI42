@@ -85,6 +85,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </header>
         )}
+        {user?.demo && (
+          <p className="ui-banner demo-bar no-print" role="status">
+            <span>둘러보기 중, 가입하면 우리 모둠을 만들 수 있어요</span>
+            {/* <a>: Link 는 미리 불러오다 둘러보기를 끝낼 수 있다 */}
+            <a href="/demo?out=1" className="btn btn-primary btn-sm">
+              가입
+            </a>
+          </p>
+        )}
         {children}
         <Toast />
         <Tips />

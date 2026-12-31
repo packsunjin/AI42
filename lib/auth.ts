@@ -14,7 +14,7 @@ export type User = { id: number; email: string; name: string; career: string; de
 /* ── 가입 없이 둘러보기 (lib/demo.ts). 둘러보기 로그인은 토큰이 DEMO_PREFIX 로 시작하고 DEMO_EMAIL 사람만 된다.
    middleware.ts 가 이 토큰의 GET 아닌 요청을 모두 막는다. 같은 글자를 거기에도 적어 두었다 ── */
 export const DEMO_PREFIX = "demo_";
-export const DEMO_EMAIL = "guest@demo.invalid";
+export const DEMO_EMAIL = "guest@demo"; // 점 없는 주소: 가입 화면(signup)은 받지 않으니 진짜 사람이 이 주소를 가질 수 없다
 const DEMO_HOURS = 2;
 
 /** 둘러보기 로그인. 비밀번호가 없어서 이 사람으로는 따로 로그인할 수 없고, 기간도 늘어나지 않는다 (shared = 1) */

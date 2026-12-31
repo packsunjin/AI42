@@ -17,7 +17,7 @@ export default async function RolesPage({ params }: { params: Promise<{ docId: s
   if (role === "teacher") redirect(`/docs/${doc.id}`);
   return (
     <main data-full className="out-page">
-      <OutputBar back={`/docs/${doc.id}`} backLabel={doc.title} title={`역할 나누기: ${doc.title}`} />
+      <OutputBar back={`/docs/${doc.id}`} backLabel={doc.title} title="역할 나누기" />
       <div className="ui-page">
         <RoleSplit docId={doc.id} meId={user.id} initial={roleView(doc)} />
       </div>
