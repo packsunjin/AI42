@@ -1,7 +1,8 @@
 import { BUSINESS } from "@/lib/business";
 import Footer from "@/components/Footer";
+import { publicMeta } from "@/lib/seo";
 
-export const metadata = { title: "개인정보처리방침 — 글자리" };
+export const metadata = publicMeta("/privacy", "개인정보처리방침 | 글자리", "글자리가 모으는 정보, 쓰는 곳, 지우는 때를 적었어요.");
 
 export default function Privacy() {
   return (

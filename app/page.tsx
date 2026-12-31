@@ -13,6 +13,9 @@ import SkyDemo from "@/components/landing/SkyLazy";
 import Film from "@/components/landing/Film";
 import Promo from "@/components/landing/Promo";
 import { keywordGraph } from "@/lib/keywords";
+import { publicMeta } from "@/lib/seo";
+
+export const metadata = publicMeta("/", "글자리: 무임승차 없는 모둠 과제", "AI가 써 준 초안에서 빈 곳을 찾아 물어봐요. 답하면 우리 보고서가 되고, 한글 파일과 발표 자료까지 나와요. 누가 무엇을 했는지도 남아요.");
 
 const SAMPLE = `수업에서 먹이사슬을 배우고 바다 속 미세플라스틱이 궁금해졌다. 플랑크톤이 미세플라스틱을 먹고, 물고기가 플랑크톤을 먹으면서 먹이사슬을 따라 미세플라스틱이 쌓인다.
 비커 세 개에 물벼룩을 넣고 미세플라스틱 농도를 다르게 하여 실험했다. 농도가 높을수록 물벼룩이 미세플라스틱을 더 많이 먹었다. 물벼룩 실험은 세 번 반복했다.

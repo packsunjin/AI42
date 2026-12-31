@@ -33,6 +33,7 @@ import Tips from "@/components/Tips";
 import Keys from "@/components/Keys";
 import { DemoProvider } from "@/components/Demo";
 import { CALM_FIRST, HOLD_SUBMIT } from "@/lib/first";
+import { OG_IMAGE, SITE } from "@/lib/seo";
 
 /** 접어 둔 왼쪽 줄은 그리기 전에 접는다 (components/AppNav.tsx) */
 const SIDE_FIRST = `try{if(localStorage.getItem("geuljari-side")==="fold")document.documentElement.dataset.side="fold"}catch(e){}`;
@@ -44,9 +45,12 @@ export const metadata: Metadata = {
   description:
     "AI가 써 준 초안에서 빈 곳을 찾아 물어봐요. 답하면 우리 보고서가 되고, 한글 파일과 발표 자료까지 나와요. 누가 무엇을 했는지도 남아요.",
   applicationName: "글자리",
-  // 단톡방에 링크를 붙이면 제목과 그림이 뜬다 (그림: app/opengraph-image.jpg). Render 가 우리 주소를 넣어 준다
-  metadataBase: new URL(process.env.RENDER_EXTERNAL_URL || "http://localhost:3000"),
-  openGraph: { siteName: "글자리", locale: "ko_KR", type: "website" },
+  // 단톡방에 링크를 붙이면 제목과 그림이 뜬다 (그림: public/og.jpg, lib/seo.ts). 주소는 SITE_URL 이나 Render 가 넣어 준다
+  metadataBase: new URL(SITE),
+  openGraph: { siteName: "글자리", locale: "ko_KR", type: "website", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
+  // 로그인하고 쓰는 화면은 검색에 안 나오게. 로그인 없이 보는 화면은 publicMeta 로 켠다
+  robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "글자리", statusBarStyle: "default" },
 };
 

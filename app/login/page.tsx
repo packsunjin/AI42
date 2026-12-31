@@ -6,6 +6,9 @@ import AuthShell from "@/components/AuthShell";
 import DropCopies from "@/components/DropCopies";
 import { login } from "../actions";
 import { loginByNumber } from "../people";
+import { publicMeta } from "@/lib/seo";
+
+export const metadata = publicMeta("/login", "로그인 | 글자리", "글자리에 로그인하고 우리 모둠 보고서를 이어서 써요.");
 
 /** 학교 컴퓨터처럼 여럿이 쓰는 기기: 창을 닫거나 4시간이 지나면 로그아웃 */
 const SHARED = { name: "shared", label: "공용 컴퓨터", type: "checkbox" };

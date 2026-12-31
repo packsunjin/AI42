@@ -1,7 +1,8 @@
 import "next/link"; // 속도: 이 화면 묶음에 Link를 넣는다 (없으면 Next.js가 위쪽 화면의 JS를 같이 실어 보낸다)
 import { FAQ } from "@/lib/faq";
+import { publicMeta } from "@/lib/seo";
 
-export const metadata = { title: "도움말 | 글자리" };
+export const metadata = publicMeta("/help", "자주 묻는 질문 | 글자리", "글자리 쓰는 법, 모둠 패스, 선생님 초대, 개인정보까지 자주 묻는 질문을 모았어요.");
 
 /** 자주 묻는 질문. 로그인해도 볼 수 있다 */
 export default function HelpPage() {

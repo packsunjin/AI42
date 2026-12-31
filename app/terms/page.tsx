@@ -1,7 +1,8 @@
 import { PASS } from "@/lib/plan";
 import Footer from "@/components/Footer";
+import { publicMeta } from "@/lib/seo";
 
-export const metadata = { title: "이용약관 — 글자리" };
+export const metadata = publicMeta("/terms", "이용약관 | 글자리", "글자리와 모둠 패스를 쓸 때의 약속을 적었어요.");
 
 export default function Terms() {
   return (
