@@ -218,3 +218,8 @@
 .mtg-back a { min-height: 40px; padding-right: 8px; }
 .mtg-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 12px; }
 .mtg-foot .mtg-del { margin: 0; }
+
+/* 모둠 화면 보고서 제목: 폰에서 누르기 쉽게 (보이는 모양은 그대로, 눌리는 곳만 44px) */
+@media (pointer: coarse) {
+  a.ui-row-title[href^="/docs/"] { display: inline-block; padding-block: 11px; margin-block: -11px; }
+}
