@@ -4,11 +4,9 @@ import { demoTeam, demoUserId } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
-const go = (req: Request, to: string) => {
-  const res = NextResponse.redirect(new URL(to, req.url), 303);
-  res.headers.set("X-Robots-Tag", "noindex, nofollow");
-  return res;
-};
+// 상대 주소로 보낸다: 서버 안에서 본 req.url 은 localhost 라서 그대로 쓰면 실제 사이트에서 길을 잃는다
+const go = (_req: Request, to: string) =>
+  new NextResponse(null, { status: 303, headers: { Location: to, "X-Robots-Tag": "noindex, nofollow" } });
 
 /** 가입 없이 둘러보기: 읽기만 하는 로그인을 주고 지어낸 모둠으로. ?out=1 이면 둘러보기를 끝내고 가입으로 */
 export async function GET(req: Request) {

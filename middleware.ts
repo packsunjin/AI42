@@ -14,7 +14,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.json({ error: "둘러보기에서는 바꿀 수 없어요. 가입하면 우리 모둠을 만들 수 있어요." }, { status: 403 });
   }
   if (LEAVE.test(req.nextUrl.pathname)) {
-    const res = NextResponse.redirect(req.nextUrl, 303);
+    const res = new NextResponse(null, { status: 303, headers: { Location: req.nextUrl.pathname + req.nextUrl.search } });
     res.cookies.delete("session");
     return res;
   }
