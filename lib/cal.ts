@@ -55,19 +55,19 @@ export function calendar(token: string, origin: string): string | null {
   const from = new Date(Date.parse(today()) - 30 * 86400000).toISOString().slice(0, 10); // 지난 한 달 것까지
   const docs = all<{ id: number; title: string; due: string; team: string }>(
     `SELECT d.id, d.title, d.due, t.name team FROM docs d JOIN teams t ON t.id = d.team_id
-     JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? WHERE d.deleted_at IS NULL AND d.due >= ? ORDER BY d.due, d.id`,
+     JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? AND m.team_id NOT IN (SELECT id FROM teams WHERE archived_at IS NOT NULL) WHERE d.deleted_at IS NULL AND d.due >= ? ORDER BY d.due, d.id`,
     user.id,
     from,
   );
   const tasks = all<{ id: number; title: string; due: string; team_id: number; team: string }>(
     `SELECT k.id, k.title, k.due, k.team_id, t.name team FROM tasks k JOIN teams t ON t.id = k.team_id
-     JOIN team_members m ON m.team_id = k.team_id AND m.user_id = ?1 WHERE k.assignee_id = ?1 AND k.done = 0 AND k.due >= ?2 ORDER BY k.due, k.id`,
+     JOIN team_members m ON m.team_id = k.team_id AND m.user_id = ?1 AND m.team_id NOT IN (SELECT id FROM teams WHERE archived_at IS NOT NULL) WHERE k.assignee_id = ?1 AND k.done = 0 AND k.due >= ?2 ORDER BY k.due, k.id`,
     user.id,
     from,
   );
   const meets = all<{ id: number; day: string; from_h: number; to_h: number; place: string; team_id: number; team: string }>(
     `SELECT e.id, e.day, e.from_h, e.to_h, e.place, e.team_id, t.name team FROM meets e JOIN teams t ON t.id = e.team_id
-     JOIN team_members m ON m.team_id = e.team_id AND m.user_id = ? AND m.role != 'teacher' WHERE e.day >= ? ORDER BY e.day, e.from_h`,
+     JOIN team_members m ON m.team_id = e.team_id AND m.user_id = ? AND m.role != 'teacher' AND m.team_id NOT IN (SELECT id FROM teams WHERE archived_at IS NOT NULL) WHERE e.day >= ? ORDER BY e.day, e.from_h`,
     user.id,
     from,
   );

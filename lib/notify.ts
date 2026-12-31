@@ -166,7 +166,7 @@ export function dueReminders(userId: number, push = false) {
   const t0 = today();
   const tasks = all<{ id: number; team_id: number; title: string; due: string; team_name: string }>(
     `SELECT t.id, t.team_id, t.title, t.due, m.name team_name FROM tasks t JOIN teams m ON m.id = t.team_id
-     WHERE t.assignee_id = ? AND t.done = 0 AND t.due IS NOT NULL AND t.due <= date(?, '+1 day')`,
+     WHERE t.assignee_id = ? AND t.done = 0 AND m.archived_at IS NULL AND t.due IS NOT NULL AND t.due <= date(?, '+1 day')`,
     userId,
     t0,
   );
@@ -176,7 +176,7 @@ export function dueReminders(userId: number, push = false) {
     notify([userId], t.team_id, "due", text, `/teams/${t.team_id}#tasks`, `due:${t.id}:${t.due}:${stage}`, push);
   }
   const docs = all<{ id: number; team_id: number; title: string; due: string }>(
-    `SELECT d.id, d.team_id, d.title, d.due FROM docs d JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? AND m.role != 'teacher'
+    `SELECT d.id, d.team_id, d.title, d.due FROM docs d JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? AND m.role != 'teacher' AND m.team_id NOT IN (SELECT id FROM teams WHERE archived_at IS NOT NULL)
      WHERE d.deleted_at IS NULL AND d.due BETWEEN ? AND date(?, '+1 day')`,
     userId,
     t0,
@@ -186,7 +186,7 @@ export function dueReminders(userId: number, push = false) {
     notify([userId], d.team_id, "due", `${d.due === t0 ? "오늘" : "내일"} 내는 날: "${d.title}"`, `/docs/${d.id}`, `doc:${d.id}:${d.due}:${d.due === t0 ? "today" : "soon"}`, push);
   // 정한 모임 (lib/meet.ts): 전날과 그날. 이미 끝난 모임은 알리지 않는다
   const meets = all<{ id: number; team_id: number; day: string; from_h: number; to_h: number; place: string }>(
-    `SELECT e.id, e.team_id, e.day, e.from_h, e.to_h, e.place FROM meets e JOIN team_members m ON m.team_id = e.team_id AND m.user_id = ? AND m.role != 'teacher'
+    `SELECT e.id, e.team_id, e.day, e.from_h, e.to_h, e.place FROM meets e JOIN team_members m ON m.team_id = e.team_id AND m.user_id = ? AND m.role != 'teacher' AND m.team_id NOT IN (SELECT id FROM teams WHERE archived_at IS NOT NULL)
      WHERE e.day BETWEEN ? AND date(?, '+1 day')`,
     userId,
     t0,

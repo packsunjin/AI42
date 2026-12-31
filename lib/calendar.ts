@@ -11,14 +11,14 @@ export function calendarItems(userId: number, today: string): CalItem[] {
   const from = addDays(today, -120);
   const docs = all<{ id: number; title: string; due: string; team: string; klass: string | null }>(
     `SELECT d.id, d.title, d.due, t.name team, c.name klass FROM docs d JOIN teams t ON t.id = d.team_id LEFT JOIN classes c ON c.id = t.class_id
-     JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? AND m.role != 'teacher'
+     JOIN team_members m ON m.team_id = d.team_id AND m.user_id = ? AND m.role != 'teacher' AND m.team_id NOT IN (SELECT id FROM teams WHERE archived_at IS NOT NULL)
      WHERE d.deleted_at IS NULL AND d.due IS NOT NULL AND d.due >= ? ORDER BY d.due, d.id`,
     userId,
     from,
   );
   const tasks = all<{ id: number; title: string; due: string; team_id: number; team: string; klass: string | null }>(
     `SELECT k.id, k.title, k.due, k.team_id, t.name team, c.name klass FROM tasks k JOIN teams t ON t.id = k.team_id LEFT JOIN classes c ON c.id = t.class_id
-     JOIN team_members m ON m.team_id = k.team_id AND m.user_id = ?1
+     JOIN team_members m ON m.team_id = k.team_id AND m.user_id = ?1 AND m.team_id NOT IN (SELECT id FROM teams WHERE archived_at IS NOT NULL)
      WHERE k.assignee_id = ?1 AND k.done = 0 AND k.due IS NOT NULL AND k.due >= ?2 ORDER BY k.due, k.id`,
     userId,
     from,
